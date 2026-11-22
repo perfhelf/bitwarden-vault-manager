@@ -1,34 +1,25 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Build & packaging outputs
+dist/
+.nsgo/
+*.exe
+*.dll
+*.so
+*.dylib
+*.app
+*.dmg
+*.deb
+*.AppImage
+*.pkg.tar.gz
 
-node_modules
-dist
-dist-ssr
-*.local
+# Go test / coverage artifacts
+*.test
+*.out
+coverage.txt
 
-# Environment variables
-.env
-.env.*
-.env.local
-
-# Open source staging
-open-source/
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# OS & editor files
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-.vercel
-.wrangler-pages-build-local/
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo

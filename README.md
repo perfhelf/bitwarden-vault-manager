@@ -1,107 +1,161 @@
-# 🔐 Bitwarden Vault Manager
+<p align="center">
+  <img src="cmd/govault/assets/Icon.png" width="96" height="96" alt="GoVault icon">
+</p>
 
-一个功能强大的 Bitwarden 密码库管理面板，支持去重合并、健康分析、URL 失效检测、批量操作等高级功能。
+<h1 align="center">GoVault</h1>
 
-🌐 **在线演示**: [bitwarden.xuebz.com](https://bitwarden.xuebz.com/)（点击「演示模式」免登录体验）
+<p align="center">
+  A small, fast, native desktop client for <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> and Bitwarden-compatible servers.
+</p>
 
-**所有加密解密均在浏览器本地完成，服务端仅做 API 代理转发，不接触任何明文数据。**
+<p align="center">
+  <a href="https://github.com/txchen/govault/releases/latest"><img src="https://img.shields.io/github/v/release/txchen/govault?label=release" alt="Latest release"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/txchen/govault" alt="Go version"></a>
+  <img src="https://img.shields.io/badge/CGO-zero-2ea44f" alt="Zero CGO">
+  <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0a84ff" alt="macOS, Linux and Windows">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/txchen/govault" alt="MIT License"></a>
+</p>
 
-## ✨ 功能特性
+<p align="center">Built with <a href="https://nsgo.dev">NSGo</a>.</p>
 
-### 📊 总览仪表板
-- 密码库概览统计
-- 重复项/弱密码/空密码一目了然
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/vault-dark.png">
+    <img src="docs/screenshots/vault-light.png" width="800" alt="GoVault main window with the sidebar, item list and item details">
+  </picture>
+</p>
 
-### 🔗 URL 失效检测
-- **一次性全量扫描**：登录后自动检测所有条目的 URL 连通性
-- **多策略探测**：fetch (no-cors) + `<img>` favicon 双策略，智能识别 Cloudflare 等 Bot 防护
-- **大厂白名单**：内置 ~200 个主流域名（Google、Apple、Microsoft、Amazon、Meta、Netflix 等），自动跳过，支持父域名匹配
-- **实时进度条**：渐变动画进度条 + 域名计数，检测过程可视
-- **ID 去重**：同一条目绝不重复展示
-- **批量处理**：支持全选、批量删除、批量移动
+<p align="center"><sub>Follows the system appearance: <a href="docs/screenshots/vault-light.png">light</a> and <a href="docs/screenshots/vault-dark.png">dark</a>.</sub></p>
 
-### 🔍 智能去重
-- **完全重复检测**：URI + 用户名 + 密码三重匹配
-- **同站重复检测**：相同站点不同凭据（支持 Android/iOS App URI 同站识别）
-- **深度字段比较**：名称、TOTP、备注、自定义字段、通行密钥、收藏状态
-- **AB 两路合并策略**：
-  - **Path A (纯删除)**：100% 完全一致 → 保留一个，删除其余
-  - **Path B (Create-Then-Delete)**：有差异 → 合并数据后新建条目 → 验证成功后删除所有原条目（含通行密钥条目：保留 per-cipher Key + Fido2Credentials）
-- **智能标题选择**：中文优先，最短优先，淘汰标题保存到备注
-- **URL 精简**：自动去除 `www.` 前缀和多余路径
-- **安全保障**：全部软删除（30天可恢复），Path B 新建失败时原条目不删除
+## Install
 
-### 🏥 健康分析
-- 弱密码检测
-- 空密码检测（排除通行密钥条目）
-- 密码重复使用检测
-- 过期密码检测（>1年）
-- 不安全 URI 检测（http://）
+### macOS (Apple silicon)
 
-### 📝 条目管理
-- 查看/编辑所有字段（含自定义字段解密）
-- 批量移动文件夹
-- 批量删除
-- 文件夹创建/重命名/删除
-- 高级搜索和过滤
-- **按类型浏览**：支付卡 💳 / 身份 🪪 / 安全笔记 📝 / SSH 密钥 🔑 独立侧栏入口
-- **已损坏条目**：自动识别解密失败的条目
+With [Homebrew](https://brew.sh) (recommended):
 
-### ⚡ 乐观热更新
-- **即时 UI 反馈**：所有操作（删除、编辑、移动、文件夹管理）瞬间更新界面
-- **后台静默同步**：服务端操作在后台异步执行
-- **失败自动回滚**：服务端失败时 Toast 通知 + 自动 resync 恢复数据
-- **永久删除例外**：不可逆操作保持悲观模式（先确认服务端成功再更新 UI）
-
-### 🗑️ 回收站
-- 恢复已删除条目到指定文件夹
-- 永久删除
-- 批量操作
-
-### 🔒 安全特性
-- 支持密码登录 + API Key 登录
-- 支持 PBKDF2 + Argon2 密钥派生
-- 全端加密/解密（浏览器本地执行）
-- 会话持久化（sessionStorage）
-
-## 🚀 快速开始
-
-### 开发模式
-
-```bash
-npm install
-npm run dev
+```sh
+brew install --cask txchen/tap/govault
 ```
 
-### 部署到 Cloudflare Pages
+Or download `govault-<version>-macos-arm64.dmg` from [Releases](https://github.com/txchen/govault/releases/latest). The app is signed with a Developer ID and notarized by Apple. It updates itself; you can also choose **GoVault → Check for Updates…** at any time, even before signing in.
 
-```bash
-npm run build
-wrangler pages deploy dist --project-name bitwarden-vault-manager --branch main
+### Linux (x86_64 and arm64)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.3.1/scripts/install-linux.sh | sh
 ```
 
-项目使用 Cloudflare Pages Functions 代理 Bitwarden 官方 API（US + EU），无需配置任何环境变量。
+The script detects your distribution and installs:
 
-## 🏗️ 技术架构
+- the `.pkg.tar.gz` package with `pacman` on Arch, Manjaro and EndeavourOS,
+- the `.deb` package with `apt` on Debian, Ubuntu and derivatives,
+- the `.AppImage` everywhere else (Fedora, openSUSE and others), with a launcher entry and icon.
 
-- **前端**：纯 HTML + CSS + JavaScript（无框架依赖）
-- **构建**：Vite
-- **加密**：Web Crypto API + argon2-browser
-- **部署**：Cloudflare Pages（静态站点 + Pages Functions 代理）
+Before anything is installed, the script verifies the signature on the release's `checksums.txt` with `ssh-keygen` against the GoVault release key it pins ([`scripts/release-signing-key.pub`](scripts/release-signing-key.pub)), then checks the download against it. It needs OpenSSH 8.1 or later, and installs v0.3.0 and later releases, which are signed. Options go after `sh -s --`:
 
-### 项目结构
+| Option | Effect |
+|---|---|
+| `--version v0.3.0` | Install a specific release instead of the latest |
+| `--appimage` | Use the AppImage on any distribution |
+| `--system` | Install the AppImage for all users under `/usr/local` |
+| `--uninstall` | Remove GoVault (your vault cache and settings are kept) |
 
+For example: `curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.3.1/scripts/install-linux.sh | sh -s -- --appimage`
+
+GoVault needs GTK 4 on Linux; the AppImage also needs FUSE 2.
+
+### Windows (x64 and arm64)
+
+In PowerShell:
+
+```powershell
+irm https://github.com/txchen/govault/releases/latest/download/install.ps1 | iex
 ```
-src/
-├── app.js              # 主应用逻辑（含 URL 检测、乐观热更新）
-├── bitwarden-api.js    # Bitwarden API 客户端
-├── crypto.js           # 加密/解密引擎
-├── dedup-engine.js     # 去重检测与合并引擎
-├── health-engine.js    # 健康分析引擎
-├── search-engine.js    # 搜索与过滤引擎
-└── style.css           # 样式
+
+The script picks the installer for your processor, checks its SHA-256 and installs GoVault for your user account. You can also download `govault-<version>-windows-x64-setup.exe` (or `windows-arm64-setup.exe`) from [Releases](https://github.com/txchen/govault/releases/latest) and run it.
+
+The installer is not code-signed yet, so Windows SmartScreen may show a warning the first time you run it: choose **More info**, then **Run anyway**. GoVault updates itself; you can also choose **Check for Updates…** from the tray icon or the GoVault menu (press Alt to show the menu bar).
+
+### Try it without a server, or build from source
+
+You need Go (see [`go.mod`](go.mod) for the version).
+
+```sh
+git clone https://github.com/txchen/govault && cd govault
+go run ./cmd/govault --demo        # built-in sample vault, separate settings, no server needed
+CGO_ENABLED=0 go build ./cmd/govault
+go tool nsgo build -target macos_arm64 ./cmd/govault   # app bundle and installers
 ```
 
-## 📄 License
+## Why GoVault?
 
-MIT License - 详见 [LICENSE](LICENSE) 文件
+Bitwarden's mobile apps are native, but its desktop app is an Electron and Angular application: it ships a Chromium browser engine and Node.js, runs several processes, and is large to download and keep in memory. GoVault is a desktop client written in Go on native platform views (AppKit on macOS, GTK 4 on Linux, Win32 with Direct2D on Windows), with no CGO and a single process.
+
+| | GoVault 0.2.5 | Bitwarden Desktop 2026.10.4 |
+|---|---|---|
+| UI stack | Native views via [NSGo](https://nsgo.dev), Go, zero CGO | Electron (Chromium + Node.js) and Angular |
+| macOS download | 6.6 MB DMG (Apple silicon) | 350.7 MB DMG (universal) |
+| macOS app on disk | 21.5 MB | 1,033 MB (universal: x86_64 + arm64) |
+| Linux download (x86_64) | 7.0 MB `.deb`, 8.0 MB AppImage | 163.7 MB `.deb`, 215.8 MB AppImage |
+| Processes while idle | 1 | 4 (main, GPU, network, renderer) |
+| Memory, idle with the vault unlocked | 64 MB | 464 MB in total |
+| CPU, idle with the vault unlocked | under 0.1% | about 3% in total |
+
+<sub>Measured on an Apple silicon Mac running macOS 27.2. Memory is the physical footprint from `footprint`, summed over all of an app's processes. CPU is from seven `top` samples 5 seconds apart and from the CPU time each app used over the same 30 seconds. Both apps were signed in to the same account and vault (about 440 items), showing the main vault list with no item open, idle for at least 30 seconds (CPU time used: GoVault 0.02 s, Bitwarden 0.96 s). Download sizes are the release assets on GitHub.</sub>
+
+GoVault does not replace everything the official app does. It has no Intel Mac build, no Bitwarden Send and no browser-extension integration, and accounts are created on your server's web vault. GoVault keeps the passkeys stored in your vault, shows them on each item, and can remove them, but it cannot create passkeys or sign in with them. Use the Bitwarden browser extension for that.
+
+## Features
+
+**Compatible with your server**
+
+- Works with Vaultwarden and Bitwarden-compatible servers: PBKDF2 and Argon2id key derivation, AES-256-CBC with HMAC-SHA256 item encryption, per-item keys.
+- Real-time sync over the server's SignalR (MessagePack) channel, so changes from other devices appear immediately.
+- Offline first: the vault opens from an encrypted local cache when the server is unreachable.
+
+**Sign-in and security**
+
+- Two-step login with an authenticator app or email, with "remember this device".
+- Touch ID unlock on macOS, using a hardware-protected keychain item when the build is entitled to it.
+- Locks after inactivity and, on macOS, when the Mac sleeps or the screen locks.
+- Master password reprompt for sensitive items: revealing, copying, editing and showing verification codes ask again.
+- Copied secrets clear themselves from the clipboard. On macOS they are marked concealed and transient so clipboard managers skip them.
+- Releases macOS Secure Event Input as soon as a password field no longer needs it.
+
+**Your vault**
+
+- Logins (with live verification codes), cards, identities, secure notes and **SSH keys**, with an Ed25519 key generator and an optional read-only local `ssh-agent` (off by default).
+- **Attachments**: encrypted upload, download and delete. Downloads are written as private files.
+- **Password history** for logins.
+- **Passkeys**: each login shows its passkey (website and creation date) read-only, and you can remove it. GoVault keeps passkeys and every other field it does not display intact when you edit an item.
+- **Organizations and shared collections**, honoring read-only and hidden-password permissions.
+- **Vault Health**: reused and weak passwords, expiring cards and unsecured websites, checked entirely on your device.
+- **Encrypted backup**: export a password-protected, Bitwarden-compatible JSON file.
+- **Reviewed import**: import Bitwarden JSON exports and approve each change. Nothing in your vault is overwritten unless you choose to.
+- Clone items, empty Trash, folders, favorites, password and passphrase generator.
+- Website icons from your own server, with a switch to turn them off.
+
+**Native desktop**
+
+- Light and dark appearance, resizable three-pane layout.
+- Search from the toolbar (⌘F), scoped to the selected category or folder with one click to search everything.
+- Back and Forward through views and items, including the mouse side buttons on macOS.
+- Optional menu bar icon, launch at login, keyboard shortcuts throughout.
+- Signed automatic updates.
+
+## Security
+
+- **No plaintext on disk.** The vault is cached only as the server's encrypted data in an atomically written JSON snapshot, not in a database. The master password is never stored.
+- **Keys leave memory on lock.** Locking or logging out wipes the user key, organization keys and decrypted items, and cancels pending network work and secret actions.
+- **A UI-free core.** All cryptography, server communication and vault logic live in [`internal/vaultcore`](internal/vaultcore), which imports no GUI or platform code.
+
+More detail:
+
+- [Architecture and design](docs/architecture.md): system boundaries, security model and resource budget.
+- [`vaultcore` specification](docs/vaultcore-spec.md): interfaces, Vaultwarden HTTP and SignalR contracts, encryption and test vectors.
+- [UI and state machine](docs/ui-and-state-machine.md): screens, states, shortcuts and signal wiring.
+- [Official client and protocol research](docs/research/official-client-and-protocol.md): the source analysis behind the design.
+
+## License
+
+GoVault is released under the [MIT License](LICENSE). Built with [NSGo](https://nsgo.dev) (Apache License 2.0). Passphrases use the [EFF large wordlist](https://www.eff.org/dice) by the Electronic Frontier Foundation, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (dice numbers removed).

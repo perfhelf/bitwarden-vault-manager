@@ -1,0 +1,21 @@
+name: GoVault
+id: dev.txchen.govault
+version: 0.3.1
+
+icon:
+  png: assets/Icon.png
+
+dev:
+  target: native
+
+build:
+  output: ../../dist
+  installers: false
+  targets: [macos_arm64, linux_x64, linux_arm64, windows_x64, windows_arm64]
+
+release:
+  github: txchen/govault
+
+updates:
+  key: 6iugV37IcMOWY8WgrigDXu+OMdyasUYzUuTomJPWB2E=
+  automatic: true
