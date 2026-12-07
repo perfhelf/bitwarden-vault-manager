@@ -36,7 +36,7 @@ typeSSHKeys: SSH 金鑰
 
 # Sign in
 
-signInTitle: 登入 GoVault
+signInTitle: 登入 GoVault Plus
 signInSubtitle: 連線至您的 Bitwarden 或 Vaultwarden 伺服器。
 serverURL: 伺服器 URL
 email: 電子郵件
@@ -53,7 +53,7 @@ signInWithSSO: 使用 SSO 登入
 orSignInWith: 或
 ssoServerRequired: 使用 SSO 登入需要填寫伺服器 URL。
 ssoWaitingTitle: 請在瀏覽器中完成登入
-ssoWaitingDetail: 在已開啟的瀏覽器視窗中完成單一登入，然後返回 GoVault。
+ssoWaitingDetail: 在已開啟的瀏覽器視窗中完成單一登入，然後返回 GoVault Plus。
 ssoBrowserFailed: 無法開啟瀏覽器。請設定預設瀏覽器，然後重新登入。
 ssoOpenBrowserAgain: 重新開啟瀏覽器
 togglePasswordVisibility: 切換密碼顯示
@@ -87,7 +87,7 @@ twoFactorYubiKeyRequired: 請輕觸您的 YubiKey 以輸入驗證碼。
 twoFactorYubiKeyMalformed: 這不是來自 YubiKey 的驗證碼。請輕觸您的 YubiKey 以輸入新的驗證碼。
 twoFactorYubiKeyInvalid: 伺服器未接受此 YubiKey 驗證碼。請再次輕觸您的 YubiKey 以輸入新的驗證碼。
 twoFactorYubiKeyNotRegistered: 此 YubiKey 未註冊至您的帳戶。請使用您在網頁版密碼庫設定中新增的 YubiKey。
-twoFactorUnsupported: "此帳戶需要使用 {methods} 進行兩步驟登入，GoVault 目前尚未支援。請在網頁版密碼庫設定中啟用驗證器應用程式、電子郵件或 YubiKey 兩步驟登入，再於此處登入。"
+twoFactorUnsupported: "此帳戶需要使用 {methods} 進行兩步驟登入，GoVault Plus 目前尚未支援。請在網頁版密碼庫設定中啟用驗證器應用程式、電子郵件或 YubiKey 兩步驟登入，再於此處登入。"
 twoFactorEmailFailed: "無法傳送驗證郵件。{reason}"
 twoFactorEmailSentTo: "驗證碼已傳送至 {email}。"
 twoFactorEmailSent: 驗證碼已傳送至您的電子郵件。
@@ -101,12 +101,12 @@ newDeviceFootnote: 對於未啟用兩步驟登入的帳戶，Bitwarden 會在每
 
 # Lock screen
 
-lockedTitle: GoVault 已鎖定
+lockedTitle: GoVault Plus 已鎖定
 unlock: 解鎖
 unlockWith: "使用 {method} 解鎖"
 orUseMasterPassword: 或使用主密碼
 localUnlock: 應用程式專用密碼
-localUnlockDetail: 在此裝置上解鎖 GoVault。
+localUnlockDetail: 在此裝置上解鎖 GoVault Plus。
 setUpLocalUnlock: 設定…
 changeLocalUnlock: 變更…
 turnOffLocalUnlock: 關閉
@@ -122,17 +122,17 @@ localUnlockFailed: 應用程式專用密碼解鎖暫時無法使用。請重試�
 localUnlockCredentialStoreRequired: 本機解鎖需要存取系統憑證庫。
 orUseLocalCredential: 或使用應用程式專用密碼
 useLocalUnlockPassword: 使用應用程式專用密碼
-localSession: 僅在結束 GoVault 前有效。
-localPersistent: 重新啟動 GoVault 後仍有效。
-localPersistChoice: 重新啟動 GoVault 後仍可用應用程式密碼解鎖。短 PIN 沒有硬體防猜測保護。
+localSession: 僅在結束 GoVault Plus 前有效。
+localPersistent: 重新啟動 GoVault Plus 後仍有效。
+localPersistChoice: 重新啟動 GoVault Plus 後仍可用應用程式密碼解鎖。短 PIN 沒有硬體防猜測保護。
 logOutOrSwitchAccount: 登出或切換帳戶…
 logOutOrSwitchAccountLabel: 登出或切換帳戶
 lockFootnote: 鎖定的密碼庫在此裝置上保持靜態加密。
 masterPasswordRequired: 請輸入主密碼。
 biometricGeneric: 生物辨識
-biometricUnlockReason: 解鎖 GoVault
-biometricEnableReason: "為 GoVault 啟用 {method}"
-keychainPromptReason: 解鎖 GoVault
+biometricUnlockReason: 解鎖 GoVault Plus
+biometricEnableReason: "為 GoVault Plus 啟用 {method}"
+keychainPromptReason: 解鎖 GoVault Plus
 biometricKeyUnavailable: 已儲存的生物辨識金鑰無法使用，請使用主密碼解鎖。
 biometricKeyCorrupt: 生物辨識金鑰已損毀，請使用主密碼解鎖。
 biometricKeyInvalid: 生物辨識金鑰無效，請使用主密碼解鎖。
@@ -143,13 +143,13 @@ biometricDisableFailed: 無法關閉生物辨識解鎖
 biometricEnableFailed: 無法開啟生物辨識解鎖
 biometricDisabled: "已關閉 {method}"
 biometricEnabled: "已開啟 {method}"
-biometricEnabledDetail: "您現在可以使用 {method} 解鎖 GoVault。"
+biometricEnabledDetail: "您現在可以使用 {method} 解鎖 GoVault Plus。"
 vaultLocked: 密碼庫已鎖定
 vaultLockedInactivity: 因長時間無操作已自動鎖定。
 
 # Log out
 
-logOutTitle: 要登出 GoVault 嗎？
+logOutTitle: 要登出 GoVault Plus 嗎？
 logOutMessage: 此裝置上快取的加密密碼庫與已儲存的生物辨識金鑰將被移除。
 logOut: 登出
 loggedOut: 已登出
@@ -198,7 +198,7 @@ daysAgo: "{count, plural, other {# 天前}}"
 shortDate: "{date, date, ::MMMd}"
 signInAgainToSync: 請重新登入以進行同步。在此之前，您的密碼庫可離線使用。
 sessionExpiredBanner: 工作階段已逾期——您仍可檢視快取的密碼庫。請重新登入以恢復同步。
-signInNotSaved: 無法儲存登入憑證。請重新登入，以便 GoVault 在鎖定後仍能同步。
+signInNotSaved: 無法儲存登入憑證。請重新登入，以便 GoVault Plus 在鎖定後仍能同步。
 signInAgain: 重新登入
 
 # Item list
@@ -550,7 +550,7 @@ export: 匯出
 decrypt: 解密
 backupPasswordTooShort: "{count, plural, other {請至少使用 # 個字元。}}"
 backupPasswordsDiffer: 兩次輸入的密碼不相符。
-backupIncomplete: "{count, plural, other {有 # 個個人項目的格式 GoVault 無法讀取，因此備份將不完整。請改用 Bitwarden 網頁版密碼庫匯出。}}"
+backupIncomplete: "{count, plural, other {有 # 個個人項目的格式 GoVault Plus 無法讀取，因此備份將不完整。請改用 Bitwarden 網頁版密碼庫匯出。}}"
 exportFailed: 匯出失敗
 backupSaved: 加密備份已儲存
 backupSavedDetail: 請妥善保管備份密碼，忘記後無法復原。
@@ -594,7 +594,7 @@ importCannotUpdateUnmatchable: "無法更新：其欄位或網站無法安全比
 importReadOnly: 現有項目為唯讀
 importProtected: "受保護：更新需要輸入主密碼"
 importAlreadyIn: "已存在於{destination}"
-importUnsupported: GoVault 目前無法儲存此類型的項目，因此已略過。
+importUnsupported: GoVault Plus 目前無法儲存此類型的項目，因此已略過。
 importAmbiguous: 密碼庫中有多個同名項目，無法自動比對。請選擇「新增」以作為新項目加入。
 importArchivedNoPremium: 備份中為已封存項目；由於封存需要進階會員，將直接建立至您的密碼庫中。
 diffName: 名稱
@@ -616,7 +616,7 @@ diffCustomFields: 自訂欄位
 
 general: 一般
 language: 語言
-languageDetail: GoVault 顯示的語言。「系統預設」將跟隨系統的語言設定。
+languageDetail: GoVault Plus 顯示的語言。「系統預設」將跟隨系統的語言設定。
 systemDefault: 系統預設
 account: 帳戶
 addAccount: 新增帳戶…
@@ -666,15 +666,15 @@ menuBar: 選單列
 tray: 系統匣
 showMenuBarIcon: 顯示選單列圖示
 showTrayIcon: 顯示系統匣圖示
-menuBarIconDetail: 從選單列開啟、同步或鎖定 GoVault。
-trayIconDetail: 從系統匣開啟、同步或鎖定 GoVault。
+menuBarIconDetail: 從選單列開啟、同步或鎖定 GoVault Plus。
+trayIconDetail: 從系統匣開啟、同步或鎖定 GoVault Plus。
 launchAtLogin: 登入時啟動
-launchAtLoginDetail: 登入系統時自動啟動 GoVault。
+launchAtLoginDetail: 登入系統時自動啟動 GoVault Plus。
 hideDockIcon: 隱藏 Dock 圖示
-hideDockIconDetail: 僅在選單列中保留 GoVault。
-hideDockIconNeedsMenuBar: 請先開啟選單列圖示，以確保仍可存取 GoVault。
+hideDockIconDetail: 僅在選單列中保留 GoVault Plus。
+hideDockIconNeedsMenuBar: 請先開啟選單列圖示，以確保仍可存取 GoVault Plus。
 about: 關於
-appVersion: "GoVault {version}"
+appVersion: "GoVault Plus {version}"
 developmentVersion: "{version} (開發版)"
 development: "(開發版)"
 sshAgent: SSH 代理程式
@@ -696,38 +696,38 @@ sshAgentUnsupported: 此系統不支援 Unix 通訊端。
 commandLine: 命令列
 commandLineTool: gv 命令列工具
 commandLineToolNotInstalled: 在「終端機」與指令碼中使用 Bitwarden CLI 指令存取密碼庫。安裝會在 /usr/local/bin/gv 建立連結。
-commandLineToolInstalled: "已安裝於 {path}，會隨 GoVault 一併更新。"
-commandLineToolHomebrew: "由 Homebrew 安裝於 {path}，由 Homebrew 隨 GoVault 一併更新與移除。"
-commandLineToolBroken: "{path} 的連結指向已不存在的 GoVault 副本。"
-commandLineToolOtherCopy: "{path} 的連結指向另一個 GoVault 副本。"
-commandLineToolForeign: "{path} 已存在另一個名為 gv 的程式，GoVault 不會取代它。"
-commandLineToolUnavailable: 此 GoVault 副本不包含 gv 指令。
+commandLineToolInstalled: "已安裝於 {path}，會隨 GoVault Plus 一併更新。"
+commandLineToolHomebrew: "由 Homebrew 安裝於 {path}，由 Homebrew 隨 GoVault Plus 一併更新與移除。"
+commandLineToolBroken: "{path} 的連結指向已不存在的 GoVault Plus 副本。"
+commandLineToolOtherCopy: "{path} 的連結指向另一個 GoVault Plus 副本。"
+commandLineToolForeign: "{path} 已存在另一個名為 gv 的程式，GoVault Plus 不會取代它。"
+commandLineToolUnavailable: 此 GoVault Plus 副本不包含 gv 指令。
 commandLineToolShadowed: "預設 PATH 中位於 {path} 的另一個 gv 排在前面，「終端機」可能會改為執行它。"
-commandLineToolOtherOnPath: "預設 PATH 後方還有另一個位於 {path} 的 gv；在該 PATH 下，GoVault 的版本會優先執行。"
-commandLineToolUntrusted: 若要為此 Mac 的所有使用者安裝 gv 指令，請使用「應用程式」資料夾中經過簽章的 GoVault 正式版。
+commandLineToolOtherOnPath: "預設 PATH 後方還有另一個位於 {path} 的 gv；在該 PATH 下，GoVault Plus 的版本會優先執行。"
+commandLineToolUntrusted: 若要為此 Mac 的所有使用者安裝 gv 指令，請使用「應用程式」資料夾中經過簽章的 GoVault Plus 正式版。
 installCommandLineTool: 安裝
 repairCommandLineTool: 修復
 uninstallCommandLineTool: 解除安裝
-commandLineToolPrompt: GoVault 想要變更 /usr/local/bin 中的 gv 指令。
+commandLineToolPrompt: GoVault Plus 想要變更 /usr/local/bin 中的 gv 指令。
 commandLineToolChanged: gv 指令在此期間已變更。請檢視其狀態後重試。
 commandLineToolFailed: 無法變更 gv 指令
 biometricUnavailable: 此 Mac 上無法使用 Touch ID——請配對具備 Touch ID 的鍵盤或在「系統設定」中註冊指紋。
-windowsHelloDetail: 每次啟動 GoVault 並解鎖一次後，即可使用 Windows PIN、人臉或指紋解鎖。
-windowsHelloPersistent: 結束並重新開啟 GoVault 後仍可使用。
+windowsHelloDetail: 每次啟動 GoVault Plus 並解鎖一次後，即可使用 Windows PIN、人臉或指紋解鎖。
+windowsHelloPersistent: 結束並重新開啟 GoVault Plus 後仍可使用。
 windowsHelloRecovery: 請以主密碼解鎖以重新設定 Windows Hello。
 windowsHelloUnavailable: 無法使用 Windows Hello。請檢查 Windows 登入選項。
 biometricDetail: 在系統鑰匙圈中保存封裝金鑰以快速解鎖。
 biometricHardware: 硬體級保護：macOS 僅在通過 Touch ID 驗證後釋放金鑰。
-biometricAppGated: "應用層驗證：金鑰儲存在您的登入鑰匙圈中，GoVault 在讀取前會要求 {method} 驗證。"
+biometricAppGated: "應用層驗證：金鑰儲存在您的登入鑰匙圈中，GoVault Plus 在讀取前會要求 {method} 驗證。"
 promptAutomatically: 自動提示
 promptAutomaticallyDetail: "鎖定視窗開啟時立即要求 {method}。"
 
 # Menus
 
-openGoVault: 開啟 GoVault
+openGoVault: 開啟 GoVault Plus
 syncNowMenu: 立即同步
 lockNow: 立即鎖定
-quitGoVault: 結束 GoVault
+quitGoVault: 結束 GoVault Plus
 editMenu: 編輯
 windowMenu: 視窗
 
@@ -736,24 +736,24 @@ windowMenu: 視窗
 errorTwoFactorRequired: 此帳戶需要兩步驟登入。
 errorUnauthorized: 電子郵件或主密碼無效。
 errorOffline: 無法連線至伺服器，請檢查網路連線與伺服器 URL。
-errorRedirect: 伺服器重新導向至其他位址，GoVault 不會跟隨重新導向。
+errorRedirect: 伺服器重新導向至其他位址，GoVault Plus 不會跟隨重新導向。
 errorNotFound: 伺服器找不到此項目。請同步後重試。
 errorRevisionConflict: 此項目已在其他裝置上變更。請同步後重試。
 errorAttachmentTooLarge: 附件大小上限為 100 MiB。
 errorArchiveUnsupported: 此伺服器不支援封存功能，需要 Vaultwarden 1.36 或更新版本。
 errorPremiumRequired: 封存功能需要進階會員。
 errorAccountIDUnknown: 無法向伺服器確認您的帳戶 ID。請同步後重試。
-errorArchiveNotConfirmed: 伺服器未確認此變更。GoVault 已重新同步以顯示項目的目前位置。
+errorArchiveNotConfirmed: 伺服器未確認此變更。GoVault Plus 已重新同步以顯示項目的目前位置。
 errorCipherInTrash: 垃圾桶中的項目無法封存，請先還原該項目。
 errorLocked: 密碼庫已鎖定，請解鎖後重試。
 errorLoggedOut: 您尚未登入。
 errorCipherNotFound: 此項目已不在您的密碼庫中。
 errorFolderNotFound: 此資料夾已不在您的密碼庫中。
 errorReadOnly: 此項目為唯讀。
-errorOrganizationKey: GoVault 無法讀取此組織的項目。請同步後重試。
+errorOrganizationKey: GoVault Plus 無法讀取此組織的項目。請同步後重試。
 errorAttachmentNotFound: 此附件已不在該項目中。
 errorHiddenByOrganization: 您的組織隱藏了此項目的機密資訊。
-errorUnsupportedUpload: 伺服器要求使用 GoVault 不支援的附件上傳方式。
+errorUnsupportedUpload: 伺服器要求使用 GoVault Plus 不支援的附件上傳方式。
 errorServerMismatch: 已儲存的登入憑證屬於與目前密碼庫副本不同的伺服器，請重新登入。
 errorSignInRequired: 請重新登入以進行同步。在此之前，您的密碼庫可離線使用。
 errorDifferentAccount: 目前登入的帳戶與此裝置上的密碼庫不符。若要切換帳戶，請先登出。
@@ -765,15 +765,15 @@ errorSSOCallbackPortUnavailable: 無法啟動本機 SSO 回呼監聽（連接埠
 errorSSOStateMismatch: 無法驗證 SSO 回呼狀態，請重新嘗試登入。
 errorAccountChanged: 自確認以來帳戶已變更，請重試。
 errorSnapshotNotUpdated: 伺服器已儲存變更，但無法更新此裝置上的副本。請同步以重新整理。
-errorSealedField: 此項目包含加密資料，GoVault 無法將其複製至新金鑰下。
-errorUnsupportedCipher: 此項目使用了 GoVault 目前無法讀取的格式。
+errorSealedField: 此項目包含加密資料，GoVault Plus 無法將其複製至新金鑰下。
+errorUnsupportedCipher: 此項目使用了 GoVault Plus 目前無法讀取的格式。
 errorChangedSinceReview: 此項目在您檢視匯入後發生了變更，請重新檢視。
 errorRepromptRequired: 更新此受保護的項目需要輸入主密碼。
-errorUnsupportedType: GoVault 目前無法儲存此類型的項目。
-errorAmbiguousUpdate: GoVault 無法判斷備份項目對應哪些現有項目。
+errorUnsupportedType: GoVault Plus 目前無法儲存此類型的項目。
+errorAmbiguousUpdate: GoVault Plus 無法判斷備份項目對應哪些現有項目。
 errorUnreadablePasskey: 無法解密密碼金鑰。
 errorWrongBackupPassword: 備份密碼不正確。
-errorBackupTooLarge: 加密備份體積過大，GoVault 將無法重新匯入。
+errorBackupTooLarge: 加密備份體積過大，GoVault Plus 將無法重新匯入。
 errorServer: "伺服器回傳錯誤（{status}）：{detail}"
 errorWithDetail: "發生錯誤：{detail}"
 sortItems: 排序項目
@@ -786,7 +786,7 @@ selfHosted: 自架伺服器
 serverBitwardenUS: bitwarden.com (US)
 serverBitwardenEU: bitwarden.eu (EU)
 appearance: 外觀
-appearanceDetail: 以淺色或深色顯示 GoVault，或跟隨系統設定。
+appearanceDetail: 以淺色或深色顯示 GoVault Plus，或跟隨系統設定。
 appearanceSystem: 系統
 appearanceLight: 淺色
 appearanceDark: 深色
@@ -833,18 +833,21 @@ clientSecret: "Client Secret"
 clientSecretPlaceholder: "個人 API 金鑰 Secret"
 apiKeyFieldsRequired: "請填寫伺服器網址、電子郵件、Client ID、Client Secret 與主密碼。"
 apiKeyLocalKeyHint: "主密碼僅在本機衍生解密金鑰，絕不會傳送至伺服器。"
-importLoginProfile: "匯入登入設定檔 (.gvprofile)"
+importLoginProfile: "選擇憑證檔案 (.bwcred / .gvprofile)"
+loginDropTitle: "拖入憑證檔案直接登入"
+loginDropActiveTitle: "放開即可匯入並登入"
+loginDropSubtitle: "支援 .bwcred 一鍵登入與 .gvprofile 加密設定"
 exportLoginProfile: "匯出登入設定檔 (.gvprofile)"
 exportLoginProfileDetail: "匯出加密的 .gvprofile 登入設定檔（含伺服器、電子郵件及選用 API 金鑰，絕不含主密碼）。"
-profileDropSingle: "請拖入單一 .gvprofile 檔案。"
+profileDropSingle: "請拖入單個 .bwcred 或 .gvprofile 檔案。"
 profileReadFailed: "讀取設定檔失敗：{reason}"
 profilePickerTitle: "選擇登入設定檔"
-profilePickerTypes: "GoVault 登入設定檔"
+profilePickerTypes: "GoVault Plus 憑證檔案 (.bwcred / .gvprofile)"
 profileEnterPassphrase: "請輸入設定檔加密口令。"
 profileWrongPassphrase: "設定檔口令不正確。"
 profileDifferentEmail: "此設定檔的電子郵件與目前鎖定的密碼庫不符。"
 profileDifferentServer: "此設定檔的伺服器網址與目前鎖定的密碼庫不符。"
-profileInvalidFormat: "此檔案不是有效的 GoVault 登入設定檔。"
+profileInvalidFormat: "此檔案不是有效的 .bwcred 或 .gvprofile 登入檔案。"
 profileTooLarge: "設定檔過大（上限 64 KiB）。"
 profileImportTitle: "解密登入設定檔"
 profileImportDescNamed: "輸入口令以解密 {name}。"

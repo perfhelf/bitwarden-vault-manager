@@ -88,7 +88,7 @@ func TestLocalUnlockSettingsAndLockScreen(t *testing.T) {
 	app.Press("id:local-unlock-save")
 	app.WaitForGone("id:local-unlock-dialog", wait)
 	app.WaitFor("id:settings-local-unlock-disable", wait)
-	app.WaitFor("text:Only until GoVault quits.", wait)
+	app.WaitFor("text:Only until GoVault Plus quits.", wait)
 
 	app.Post(m.Lock)
 	app.WaitUntil(wait, func() bool {
@@ -122,7 +122,7 @@ func TestLocalUnlockSettingsAndLockScreen(t *testing.T) {
 	app.Type("id:local-unlock-credential", "coffee")
 	app.Type("id:local-unlock-confirmation", "coffee")
 	app.Submit("id:local-unlock-confirmation")
-	app.WaitFor("text:Available after restarting GoVault.", wait)
+	app.WaitFor("text:Available after restarting GoVault Plus.", wait)
 	app.WaitForGone("id:local-unlock-dialog", wait)
 	app.Post(m.Lock)
 	app.WaitFor("id:lock-switch-method", wait)

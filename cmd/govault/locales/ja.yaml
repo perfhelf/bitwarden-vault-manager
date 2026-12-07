@@ -36,7 +36,7 @@ typeSSHKeys: SSH キー
 
 # Sign in
 
-signInTitle: GoVault にログイン
+signInTitle: GoVault Plus にログイン
 signInSubtitle: Bitwarden または Vaultwarden サーバーに接続します。
 serverURL: サーバー URL
 email: メールアドレス
@@ -53,7 +53,7 @@ signInWithSSO: SSO でサインイン
 orSignInWith: または
 ssoServerRequired: SSO でサインインするにはサーバー URL が必要です。
 ssoWaitingTitle: ブラウザーでサインインを完了してください
-ssoWaitingDetail: 開いたブラウザーウィンドウでシングルサインオンを完了してから、GoVault に戻ってください。
+ssoWaitingDetail: 開いたブラウザーウィンドウでシングルサインオンを完了してから、GoVault Plus に戻ってください。
 ssoBrowserFailed: ブラウザーを開けませんでした。既定のブラウザーを設定して、もう一度サインインしてください。
 ssoOpenBrowserAgain: ブラウザーをもう一度開く
 togglePasswordVisibility: パスワードの表示を切り替え
@@ -87,7 +87,7 @@ twoFactorYubiKeyRequired: YubiKey にタッチしてコードを入力してく�
 twoFactorYubiKeyMalformed: YubiKey のコードではありません。YubiKey にタッチして新しいコードを入力してください。
 twoFactorYubiKeyInvalid: サーバーがこの YubiKey コードを受け入れませんでした。もう一度 YubiKey にタッチして新しいコードを入力してください。
 twoFactorYubiKeyNotRegistered: この YubiKey はアカウントに登録されていません。ウェブ保管庫の設定で追加した YubiKey を使用してください。
-twoFactorUnsupported: "このアカウントは {methods} による2段階認証が必要ですが、GoVault はまだ対応していません。ここでログインするには、ウェブ保管庫の設定で認証アプリ、メール、または YubiKey による2段階認証を有効にしてください。"
+twoFactorUnsupported: "このアカウントは {methods} による2段階認証が必要ですが、GoVault Plus はまだ対応していません。ここでログインするには、ウェブ保管庫の設定で認証アプリ、メール、または YubiKey による2段階認証を有効にしてください。"
 twoFactorEmailFailed: "認証メールを送信できませんでした。{reason}"
 twoFactorEmailSentTo: "認証コードを {email} に送信しました。"
 twoFactorEmailSent: 認証コードをメールで送信しました。
@@ -101,12 +101,12 @@ newDeviceFootnote: 2段階認証が有効でないアカウントでは、新し
 
 # Lock screen
 
-lockedTitle: GoVault はロックされています
+lockedTitle: GoVault Plus はロックされています
 unlock: ロック解除
 unlockWith: "{method} でロック解除"
 orUseMasterPassword: またはマスターパスワードを使用
 localUnlock: アプリパスワード
-localUnlockDetail: この端末で GoVault を解除します。
+localUnlockDetail: この端末で GoVault Plus を解除します。
 setUpLocalUnlock: 設定…
 changeLocalUnlock: 変更…
 turnOffLocalUnlock: 無効にする
@@ -122,7 +122,7 @@ localUnlockFailed: 解除できません。再試行するかマスターパス�
 localUnlockCredentialStoreRequired: システムの資格情報ストアへのアクセスが必要です。
 orUseLocalCredential: またはアプリパスワードを使用
 useLocalUnlockPassword: アプリパスワードを使用
-localSession: GoVault を終了するまで有効です。
+localSession: GoVault Plus を終了するまで有効です。
 localPersistent: 再起動後も有効です。
 localPersistChoice: 再起動後もアプリパスワードで解除する。短い PIN には推測攻撃に対するハードウェア保護がありません。
 logOutOrSwitchAccount: ログアウトまたはアカウント切り替え…
@@ -130,9 +130,9 @@ logOutOrSwitchAccountLabel: ログアウトまたはアカウント切り替え
 lockFootnote: ロックされた保管庫はこのデバイス上で暗号化されたまま保存されます。
 masterPasswordRequired: マスターパスワードを入力してください。
 biometricGeneric: 生体認証
-biometricUnlockReason: GoVault のロックを解除
-biometricEnableReason: "GoVault で {method} を有効化"
-keychainPromptReason: GoVault のロックを解除
+biometricUnlockReason: GoVault Plus のロックを解除
+biometricEnableReason: "GoVault Plus で {method} を有効化"
+keychainPromptReason: GoVault Plus のロックを解除
 biometricKeyUnavailable: 保存された生体認証キーを使用できません。マスターパスワードでロック解除してください。
 biometricKeyCorrupt: 生体認証キーが破損しています。マスターパスワードでロック解除してください。
 biometricKeyInvalid: 生体認証キーが無効です。マスターパスワードでロック解除してください。
@@ -143,13 +143,13 @@ biometricDisableFailed: 生体認証ロック解除をオフにできません�
 biometricEnableFailed: 生体認証ロック解除をオンにできませんでした
 biometricDisabled: "{method} をオフにしました"
 biometricEnabled: "{method} をオンにしました"
-biometricEnabledDetail: "{method} で GoVault のロックを解除できるようになりました。"
+biometricEnabledDetail: "{method} で GoVault Plus のロックを解除できるようになりました。"
 vaultLocked: 保管庫をロックしました
 vaultLockedInactivity: 一定時間操作がなかったため自動ロックされました。
 
 # Log out
 
-logOutTitle: GoVault からログアウトしますか？
+logOutTitle: GoVault Plus からログアウトしますか？
 logOutMessage: このデバイスに保存されている暗号化済み保管庫キャッシュと生体認証キーが削除されます。
 logOut: ログアウト
 loggedOut: ログアウトしました
@@ -550,7 +550,7 @@ export: エクスポート
 decrypt: 復号
 backupPasswordTooShort: "{count, plural, other {# 文字以上で入力してください。}}"
 backupPasswordsDiffer: パスワードが一致しません。
-backupIncomplete: "{count, plural, other {GoVault で読み取れない形式の個人アイテムが # 件あるため、バックアップが不完全になります。代わりに Bitwarden のウェブ保管庫からエクスポートしてください。}}"
+backupIncomplete: "{count, plural, other {GoVault Plus で読み取れない形式の個人アイテムが # 件あるため、バックアップが不完全になります。代わりに Bitwarden のウェブ保管庫からエクスポートしてください。}}"
 exportFailed: エクスポートに失敗しました
 backupSaved: 暗号化バックアップを保存しました
 backupSavedDetail: バックアップパスワードは安全に保管してください。忘れると復元できません。
@@ -594,7 +594,7 @@ importCannotUpdateUnmatchable: "更新不可：フィールドまたはウェブ
 importReadOnly: 既存のアイテムは読み取り専用です
 importProtected: "保護済み：更新にはマスターパスワードが必要です"
 importAlreadyIn: "{destination}に既存"
-importUnsupported: GoVault はこの種類のアイテムをまだ保存できないためスキップされました。
+importUnsupported: GoVault Plus はこの種類のアイテムをまだ保存できないためスキップされました。
 importAmbiguous: 保管庫に同じ名前のアイテムが複数あるため一致させられません。新しいアイテムとして追加するには「新規作成」を選んでください。
 importArchivedNoPremium: バックアップではアーカイブ済みですが、アーカイブ機能にはプレミアムプランが必要なため通常の保管庫に作成されます。
 diffName: 名前
@@ -616,7 +616,7 @@ diffCustomFields: カスタムフィールド
 
 general: 一般
 language: 言語
-languageDetail: GoVault の表示言語。「システム設定に従う」はシステムの言語を使用します。
+languageDetail: GoVault Plus の表示言語。「システム設定に従う」はシステムの言語を使用します。
 systemDefault: システム設定に従う
 account: アカウント
 addAccount: アカウントを追加…
@@ -666,15 +666,15 @@ menuBar: メニューバー
 tray: トレイ
 showMenuBarIcon: メニューバーアイコンを表示
 showTrayIcon: トレイアイコンを表示
-menuBarIconDetail: メニューバーから GoVault を開く・同期・ロックできます。
-trayIconDetail: トレイから GoVault を開く・同期・ロックできます。
+menuBarIconDetail: メニューバーから GoVault Plus を開く・同期・ロックできます。
+trayIconDetail: トレイから GoVault Plus を開く・同期・ロックできます。
 launchAtLogin: ログイン時に起動
-launchAtLoginDetail: サインイン時に GoVault を自動で起動します。
+launchAtLoginDetail: サインイン時に GoVault Plus を自動で起動します。
 hideDockIcon: Dock アイコンを隠す
-hideDockIconDetail: GoVault をメニューバーのみに表示します。
-hideDockIconNeedsMenuBar: GoVault にアクセスできるよう、先にメニューバーアイコンをオンにしてください。
+hideDockIconDetail: GoVault Plus をメニューバーのみに表示します。
+hideDockIconNeedsMenuBar: GoVault Plus にアクセスできるよう、先にメニューバーアイコンをオンにしてください。
 about: このアプリについて
-appVersion: "GoVault {version}"
+appVersion: "GoVault Plus {version}"
 developmentVersion: "{version} (開発版)"
 development: "(開発版)"
 sshAgent: SSH エージェント
@@ -696,38 +696,38 @@ sshAgentUnsupported: このシステムでは Unix ソケットがサポート�
 commandLine: コマンドライン
 commandLineTool: gv コマンドラインツール
 commandLineToolNotInstalled: ターミナルやスクリプトから Bitwarden CLI コマンドで保管庫を利用できます。インストールすると /usr/local/bin/gv にリンクを作成します。
-commandLineToolInstalled: "{path} にインストール済みです。GoVault と一緒にアップデートされます。"
-commandLineToolHomebrew: "Homebrew により {path} にインストール済みです。GoVault と一緒に Homebrew が更新・削除します。"
-commandLineToolBroken: "{path} のリンク先にある GoVault が見つかりません。"
-commandLineToolOtherCopy: "{path} のリンクは別の GoVault を指しています。"
-commandLineToolForeign: "{path} に別の gv プログラムが存在します。GoVault は上書きしません。"
-commandLineToolUnavailable: この GoVault には gv コマンドが含まれていません。
+commandLineToolInstalled: "{path} にインストール済みです。GoVault Plus と一緒にアップデートされます。"
+commandLineToolHomebrew: "Homebrew により {path} にインストール済みです。GoVault Plus と一緒に Homebrew が更新・削除します。"
+commandLineToolBroken: "{path} のリンク先にある GoVault Plus が見つかりません。"
+commandLineToolOtherCopy: "{path} のリンクは別の GoVault Plus を指しています。"
+commandLineToolForeign: "{path} に別の gv プログラムが存在します。GoVault Plus は上書きしません。"
+commandLineToolUnavailable: この GoVault Plus には gv コマンドが含まれていません。
 commandLineToolShadowed: "デフォルトの PATH で {path} の別の gv が先にあるため、ターミナルではそちらが実行される場合があります。"
-commandLineToolOtherOnPath: "デフォルトの PATH の後ろに {path} の別の gv がありますが、この PATH では GoVault のものが先に実行されます。"
-commandLineToolUntrusted: この Mac のすべてのユーザー向けに gv コマンドをインストールするには、「アプリケーション」フォルダにある署名済みの GoVault リリース版を使用してください。
+commandLineToolOtherOnPath: "デフォルトの PATH の後ろに {path} の別の gv がありますが、この PATH では GoVault Plus のものが先に実行されます。"
+commandLineToolUntrusted: この Mac のすべてのユーザー向けに gv コマンドをインストールするには、「アプリケーション」フォルダにある署名済みの GoVault Plus リリース版を使用してください。
 installCommandLineTool: インストール
 repairCommandLineTool: 修復
 uninstallCommandLineTool: アンインストール
-commandLineToolPrompt: GoVault が /usr/local/bin の gv コマンドを変更しようとしています。
+commandLineToolPrompt: GoVault Plus が /usr/local/bin の gv コマンドを変更しようとしています。
 commandLineToolChanged: gv コマンドの状態が途中で変更されました。状態を確認してやり直してください。
 commandLineToolFailed: gv コマンドを変更できませんでした
 biometricUnavailable: この Mac では Touch ID を利用できません。Touch ID 対応キーボードをペアリングするか、「システム設定」で登録してください。
-windowsHelloDetail: GoVault の起動後に一度ロックを解除すると、Windows の PIN、顔認証、指紋認証を使えます。
-windowsHelloPersistent: GoVault を終了して再度開いた後も使えます。
+windowsHelloDetail: GoVault Plus の起動後に一度ロックを解除すると、Windows の PIN、顔認証、指紋認証を使えます。
+windowsHelloPersistent: GoVault Plus を終了して再度開いた後も使えます。
 windowsHelloRecovery: マスターパスワードで解除して Windows Hello を再設定してください。
 windowsHelloUnavailable: Windows Hello を利用できません。Windows のサインイン オプションを確認してください。
 biometricDetail: すばやくロック解除できるよう、ラップされたキーをシステムキーチェーンに保存します。
 biometricHardware: ハードウェアレベルの保護：macOS は Touch ID 認証後にのみキーを解放します。
-biometricAppGated: "アプリレベルの認証：キーはログインキーチェーンに保存され、GoVault が読み取り前に {method} を要求します。"
+biometricAppGated: "アプリレベルの認証：キーはログインキーチェーンに保存され、GoVault Plus が読み取り前に {method} を要求します。"
 promptAutomatically: 自動で認証を求める
 promptAutomaticallyDetail: "ロック画面が開いたらすぐに {method} を要求します。"
 
 # Menus
 
-openGoVault: GoVault を開く
+openGoVault: GoVault Plus を開く
 syncNowMenu: 今すぐ同期
 lockNow: 今すぐロック
-quitGoVault: GoVault を終了
+quitGoVault: GoVault Plus を終了
 editMenu: 編集
 windowMenu: ウインドウ
 
@@ -736,7 +736,7 @@ windowMenu: ウインドウ
 errorTwoFactorRequired: このアカウントは2段階認証が必要です。
 errorUnauthorized: メールアドレスまたはマスターパスワードが無効です。
 errorOffline: サーバーに接続できません。接続とサーバー URL を確認してください。
-errorRedirect: サーバーが別のアドレスにリダイレクトしました。GoVault はリダイレクトを追従しません。
+errorRedirect: サーバーが別のアドレスにリダイレクトしました。GoVault Plus はリダイレクトを追従しません。
 errorNotFound: サーバー上でこのアイテムが見つかりませんでした。同期してからやり直してください。
 errorRevisionConflict: このアイテムは別のデバイスで変更されました。同期してからやり直してください。
 errorAttachmentTooLarge: 添付ファイルの上限は 100 MiB です。
@@ -750,10 +750,10 @@ errorLoggedOut: ログインしていません。
 errorCipherNotFound: このアイテムは保管庫にもう存在しません。
 errorFolderNotFound: このフォルダーは保管庫にもう存在しません。
 errorReadOnly: このアイテムは読み取り専用です。
-errorOrganizationKey: GoVault はこの組織のアイテムを読み取れません。同期してからやり直してください。
+errorOrganizationKey: GoVault Plus はこの組織のアイテムを読み取れません。同期してからやり直してください。
 errorAttachmentNotFound: この添付ファイルはアイテムにもう存在しません。
 errorHiddenByOrganization: 組織によってこのアイテムのシークレットが非表示になっています。
-errorUnsupportedUpload: サーバーが GoVault 未対応の添付ファイルアップロード方式を要求しました。
+errorUnsupportedUpload: サーバーが GoVault Plus 未対応の添付ファイルアップロード方式を要求しました。
 errorServerMismatch: 保存されたログイン情報は、この保管庫コピーとは異なるサーバーのものです。再ログインしてください。
 errorSignInRequired: 同期するには再ログインしてください。それまではオフラインで保管庫を利用できます。
 errorDifferentAccount: このログインはこのデバイス上の保管庫とは別のアカウントです。別のアカウントを使うには先にログアウトしてください。
@@ -765,15 +765,15 @@ errorSSOCallbackPortUnavailable: ローカルの SSO コールバック待受を
 errorSSOStateMismatch: SSO コールバックを検証できませんでした。もう一度サインインしてください。
 errorAccountChanged: 確認後にアカウントが変更されました。やり直してください。
 errorSnapshotNotUpdated: サーバーには変更が保存されましたが、このデバイスのコピーを更新できませんでした。同期して更新してください。
-errorSealedField: このアイテムには、GoVault が新しい鍵へコピーできない暗号化データが含まれています。
-errorUnsupportedCipher: このアイテムは GoVault がまだ読み取れない形式です。
+errorSealedField: このアイテムには、GoVault Plus が新しい鍵へコピーできない暗号化データが含まれています。
+errorUnsupportedCipher: このアイテムは GoVault Plus がまだ読み取れない形式です。
 errorChangedSinceReview: インポート確認後にアイテムが変更されました。もう一度確認してください。
 errorRepromptRequired: この保護されたアイテムを更新するにはマスターパスワードが必要です。
-errorUnsupportedType: GoVault はこの種類のアイテムをまだ保存できません。
+errorUnsupportedType: GoVault Plus はこの種類のアイテムをまだ保存できません。
 errorAmbiguousUpdate: バックアップアイテムがどの既存アイテムに対応するか判別できません。
 errorUnreadablePasskey: パスキーを復号できませんでした。
 errorWrongBackupPassword: バックアップパスワードが正しくありません。
-errorBackupTooLarge: 暗号化バックアップが大きすぎるため、GoVault で再インポートできません。
+errorBackupTooLarge: 暗号化バックアップが大きすぎるため、GoVault Plus で再インポートできません。
 errorServer: "サーバーエラー（{status}）：{detail}"
 errorWithDetail: "エラーが発生しました：{detail}"
 sortItems: アイテムを並べ替え
@@ -786,7 +786,7 @@ selfHosted: セルフホスト
 serverBitwardenUS: bitwarden.com (US)
 serverBitwardenEU: bitwarden.eu (EU)
 appearance: 外観
-appearanceDetail: GoVault をライトまたはダークで表示するか、システム設定に従います。
+appearanceDetail: GoVault Plus をライトまたはダークで表示するか、システム設定に従います。
 appearanceSystem: システム
 appearanceLight: ライト
 appearanceDark: ダーク
@@ -833,18 +833,21 @@ clientSecret: "クライアントシークレット"
 clientSecretPlaceholder: "個人用 API キーシークレット"
 apiKeyFieldsRequired: "サーバー URL、メール、クライアント ID、シークレット、マスターパスワードを入力してください。"
 apiKeyLocalKeyHint: "マスターパスワードはローカルでの復号にのみ使用され、サーバーには送信されません。"
-importLoginProfile: "ログインプロファイルをインポート (.gvprofile)"
+importLoginProfile: "ファイルを選択 (.bwcred / .gvprofile)"
+loginDropTitle: "認証ファイルをドロップしてログイン"
+loginDropActiveTitle: "ドロップして読み込み・ログイン"
+loginDropSubtitle: ".bwcred ワンステップログイン・暗号化 .gvprofile 対応"
 exportLoginProfile: "ログインプロファイルをエクスポート"
 exportLoginProfileDetail: "サーバー URL、メール、任意の API キーを暗号化 .gvprofile として保存します（マスターパスワードは含まれません）。"
-profileDropSingle: ".gvprofile ファイルは 1 つだけドロップしてください。"
+profileDropSingle: ".bwcred または .gvprofile ファイルを 1 つだけドロップしてください。"
 profileReadFailed: "プロファイルを読み込めませんでした: {reason}"
 profilePickerTitle: "ログインプロファイルを選択"
-profilePickerTypes: "GoVault ログインプロファイル"
+profilePickerTypes: "GoVault Plus 認証ファイル (.bwcred, .gvprofile)"
 profileEnterPassphrase: "プロファイルのパスフレーズを入力してください。"
 profileWrongPassphrase: "パスフレーズが正しくありません。"
 profileDifferentEmail: "このプロファイルはロック中の保管庫と異なるメールアドレスです。"
 profileDifferentServer: "このプロファイルはロック中の保管庫と異なるサーバーです。"
-profileInvalidFormat: "有効な GoVault ログインプロファイルではありません。"
+profileInvalidFormat: "有効な .bwcred または .gvprofile ログインファイルではありません。"
 profileTooLarge: "プロファイルが大きすぎます（最大 64 KiB）。"
 profileImportTitle: "ログインプロファイルを解除"
 profileImportDescNamed: "{name} を復号するパスフレーズを入力してください。"

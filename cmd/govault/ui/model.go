@@ -494,6 +494,8 @@ type AppModel struct {
 	LoginBusy             *core.Signal[bool]
 	LoginError            *core.Signal[string]
 	LoginShowPW           *core.Signal[bool]
+	LoginDropActive       *core.Signal[bool]
+	loginDropDepth        int
 
 	// Encrypted .gvprofile login profile import/export state
 	ProfileImportOpen         *core.Signal[bool]
@@ -793,6 +795,7 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		LoginBusy:                 core.NewSignal(app, false),
 		LoginError:                core.NewSignal(app, ""),
 		LoginShowPW:               core.NewSignal(app, false),
+		LoginDropActive:           core.NewSignal(app, false),
 		ProfileImportOpen:         core.NewSignal(app, false),
 		ProfileImportName:         core.NewSignal(app, ""),
 		ProfileImportPW:           core.NewSignal(app, ""),

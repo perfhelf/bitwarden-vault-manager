@@ -26,6 +26,7 @@ Thumbs.db
 
 # Local guardian, backups & secrets
 .claude-guardian/
+*.bwcred
 *.gvprofile
 .env
 .env.*

@@ -25,8 +25,31 @@ func (m *AppModel) showingSignInScreen() bool {
 		m.TwoFactor.Get() == nil && m.NewDevice.Get() == nil && !m.SSOWaiting.Get()
 }
 
+func (m *AppModel) FileDragEnter() {
+	if !m.showingSignInScreen() || m.LoginBusy.Get() || m.ProfileImportBusy.Get() {
+		return
+	}
+	m.loginDropDepth++
+	m.LoginDropActive.Set(true)
+}
+
+func (m *AppModel) FileDragLeave() {
+	if m.loginDropDepth > 0 {
+		m.loginDropDepth--
+	}
+	if m.loginDropDepth == 0 {
+		m.LoginDropActive.Set(false)
+	}
+}
+
+func (m *AppModel) resetFileDrag() {
+	m.loginDropDepth = 0
+	m.LoginDropActive.Set(false)
+}
+
 func (m *AppModel) clearProfileImportState() {
 	m.profileImportOp++
+	m.resetFileDrag()
 	if m.profileImportPending != nil {
 		crypto.ZeroBytes(m.profileImportPending)
 		m.profileImportPending = nil
@@ -63,6 +86,7 @@ func (m *AppModel) CloseProfileExportDialog() {
 }
 
 func (m *AppModel) DropLoginProfile(uris []string) {
+	m.resetFileDrag()
 	if !m.showingSignInScreen() || m.LoginBusy.Get() || m.ProfileImportBusy.Get() || len(uris) == 0 {
 		return
 	}
@@ -87,7 +111,7 @@ func (m *AppModel) PickLoginProfile(cx *core.Scope) {
 	cx.PickFiles(core.PickFilesOptions{
 		Title:     locales.ProfilePickerTitle(cx),
 		Button:    locales.ImportButton(cx),
-		Types:     []string{".gvprofile", ".json"},
+		Types:     []string{".bwcred", ".gvprofile", ".json"},
 		TypesName: locales.ProfilePickerTypes(cx),
 	}, func(files []core.File, err error) {
 		if gen != m.LockGeneration() || op != m.profileImportOp || !m.showingSignInScreen() {
@@ -112,36 +136,114 @@ func (m *AppModel) loadLoginProfileFile(f core.File) {
 	gen := m.LockGeneration()
 	m.profileImportOp++
 	op := m.profileImportOp
+	m.ProfileImportBusy.Set(true)
 
 	go func() {
 		data, err := readBoundedProfileFile(f)
-		m.Scope.Post(func() {
-			if gen != m.LockGeneration() || op != m.profileImportOp || !m.showingSignInScreen() {
-				crypto.ZeroBytes(data)
-				return
-			}
-			if err != nil {
-				crypto.ZeroBytes(data)
+		if err != nil {
+			crypto.ZeroBytes(data)
+			m.Scope.Post(func() {
+				if gen != m.LockGeneration() || op != m.profileImportOp || !m.showingSignInScreen() {
+					return
+				}
+				m.ProfileImportBusy.Set(false)
 				m.LoginError.Set(m.profileLoadError(err))
-				return
-			}
-			if err := loginprofile.ValidateContainer(data); err != nil {
-				crypto.ZeroBytes(data)
-				m.LoginError.Set(m.profileLoadError(err))
-				return
-			}
-			if m.profileImportPending != nil {
-				crypto.ZeroBytes(m.profileImportPending)
-			}
-			m.profileImportPending = data
-			m.LoginError.Set("")
-			m.ProfileImportName.Set(f.Name)
-			m.ProfileImportPW.Set("")
-			m.ProfileImportError.Set("")
-			m.ProfileImportBusy.Set(false)
-			m.ProfileImportOpen.Set(true)
-		})
+			})
+			return
+		}
+
+		switch loginprofile.DetectFileKind(data) {
+		case loginprofile.FileKindGVProfile:
+			m.Scope.Post(func() {
+				if gen != m.LockGeneration() || op != m.profileImportOp || !m.showingSignInScreen() {
+					crypto.ZeroBytes(data)
+					return
+				}
+				m.ProfileImportBusy.Set(false)
+				if err := loginprofile.ValidateContainer(data); err != nil {
+					crypto.ZeroBytes(data)
+					m.LoginError.Set(m.profileLoadError(err))
+					return
+				}
+				if m.profileImportPending != nil {
+					crypto.ZeroBytes(m.profileImportPending)
+				}
+				m.profileImportPending = data
+				m.LoginError.Set("")
+				m.ProfileImportName.Set(f.Name)
+				m.ProfileImportPW.Set("")
+				m.ProfileImportError.Set("")
+				m.ProfileImportOpen.Set(true)
+			})
+		case loginprofile.FileKindBWCred:
+			cred, decErr := loginprofile.DecryptBWCred(data)
+			crypto.ZeroBytes(data)
+			m.Scope.Post(func() {
+				if gen != m.LockGeneration() || op != m.profileImportOp || !m.showingSignInScreen() {
+					return
+				}
+				m.ProfileImportBusy.Set(false)
+				if decErr != nil {
+					m.LoginError.Set(m.profileLoadError(decErr))
+					return
+				}
+				m.applyBWCred(cred)
+			})
+		default:
+			crypto.ZeroBytes(data)
+			m.Scope.Post(func() {
+				if gen != m.LockGeneration() || op != m.profileImportOp || !m.showingSignInScreen() {
+					return
+				}
+				m.ProfileImportBusy.Set(false)
+				m.LoginError.Set(m.profileLoadError(loginprofile.ErrInvalidProfile))
+			})
+		}
 	}()
+}
+
+func (m *AppModel) applyBWCred(cred *loginprofile.BWCred) {
+	if cred == nil {
+		return
+	}
+	if m.signInPinned() {
+		acct := m.Core.Account()
+		if crypto.NormalizeEmail(cred.Email) != crypto.NormalizeEmail(acct.Email) {
+			m.LoginError.Set(locales.ProfileDifferentEmail(m.Scope))
+			return
+		}
+		if trusted := m.ReSignInServer.Get(); trusted != "" && !sameServerOrigin(trusted, cred.ServerURL) {
+			m.LoginError.Set(locales.ProfileDifferentServer(m.Scope))
+			return
+		}
+	}
+
+	m.CloseProfileImportDialog()
+	m.LoginError.Set("")
+	m.LoginShowPW.Set(false)
+	m.LoginShowClientSecret.Set(false)
+	if !m.signInPinned() || m.ReSignInServer.Get() == "" {
+		m.LoginServer.Set(cred.ServerURL)
+		m.LoginPreset.Set(ServerPresetOf(cred.ServerURL))
+	}
+	if !m.signInPinned() {
+		m.LoginEmail.Set(cred.Email)
+	}
+	m.LoginAuthMode.Set(AuthModeAPIKey)
+	m.LoginClientID.Set(cred.ClientID)
+	m.LoginClientSecret.Set(cred.ClientSecret)
+	m.LoginPassword.Set(cred.Password)
+
+	if cred.Password != "" {
+		m.Login()
+		return
+	}
+	m.LoginPasswordRef.Focus()
+	m.Scope.Post(func() {
+		if m.showingSignInScreen() && !m.ProfileImportOpen.Get() {
+			m.LoginPasswordRef.Focus()
+		}
+	})
 }
 
 func readBoundedProfileFile(f core.File) ([]byte, error) {
@@ -538,7 +640,7 @@ func (m *AppModel) profileLoadError(err error) string {
 	switch {
 	case errors.Is(err, loginprofile.ErrProfileTooLarge):
 		return locales.ProfileTooLarge(m.Scope)
-	case errors.Is(err, loginprofile.ErrInvalidProfile):
+	case errors.Is(err, loginprofile.ErrInvalidProfile), errors.Is(err, loginprofile.ErrInvalidBWCred):
 		return locales.ProfileInvalidFormat(m.Scope)
 	case errors.Is(err, loginprofile.ErrWrongPassphrase):
 		return locales.ProfileWrongPassphrase(m.Scope)

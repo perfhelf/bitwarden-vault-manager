@@ -118,7 +118,7 @@ func TestUnsavedCredentialsShowABanner(t *testing.T) {
 	app, m, _ := startSecurityApp(t, svc, PlatformHooks{})
 	app.Post(m.RefreshVaultData)
 	app.WaitFor("id:signin-banner", 2*time.Second)
-	app.Find("text:Your sign-in could not be saved. Sign in again so GoVault can still sync after you lock.")
+	app.Find("text:Your sign-in could not be saved. Sign in again so GoVault Plus can still sync after you lock.")
 }
 
 func TestSnapshotMetadataNeverSetsTheServer(t *testing.T) {

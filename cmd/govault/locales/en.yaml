@@ -63,7 +63,7 @@ typeSSHKeys:
 
 # Sign in
 
-signInTitle: Sign in to GoVault
+signInTitle: Sign in to GoVault Plus
 signInSubtitle: Connect to your Bitwarden or Vaultwarden server.
 serverURL: Server URL
 email: Email
@@ -92,7 +92,7 @@ orSignInWith:
   description: Short divider word between password sign-in and SSO sign-in buttons.
 ssoServerRequired: Server URL is required to sign in with SSO.
 ssoWaitingTitle: Complete sign-in in your browser
-ssoWaitingDetail: Finish single sign-on in the browser window that opened, then return to GoVault.
+ssoWaitingDetail: Finish single sign-on in the browser window that opened, then return to GoVault Plus.
 ssoBrowserFailed: Could not open the browser. Set a default browser and try signing in again.
 ssoOpenBrowserAgain: Open browser again
 togglePasswordVisibility:
@@ -159,7 +159,7 @@ twoFactorYubiKeyNotRegistered:
   message: This YubiKey is not registered with your account. Use a YubiKey you added in your vault web settings.
   description: Shown when the server says the YubiKey that typed the code is not one of the account's keys.
 twoFactorUnsupported:
-  message: "This account requires two-step login with {methods}, which GoVault does not support yet. Enable Authenticator App, Email or YubiKey two-step login in your vault web settings to sign in here."
+  message: "This account requires two-step login with {methods}, which GoVault Plus does not support yet. Enable Authenticator App, Email or YubiKey two-step login in your vault web settings to sign in here."
   description: methods lists the account's two-step login methods, separated by commas.
 twoFactorEmailFailed:
   message: "Could not send the verification email. {reason}"
@@ -184,7 +184,7 @@ newDeviceFootnote:
 
 # Lock screen
 
-lockedTitle: GoVault is Locked
+lockedTitle: GoVault Plus is Locked
 unlock:
   message: Unlock
   description: The button that unlocks the vault (verb).
@@ -193,7 +193,7 @@ unlockWith:
   description: method is Touch ID, Face ID, Windows Hello or the word for biometrics.
 orUseMasterPassword: or use your master password
 localUnlock: App password
-localUnlockDetail: Unlock GoVault on this device.
+localUnlockDetail: Unlock GoVault Plus on this device.
 setUpLocalUnlock: Set Up…
 changeLocalUnlock: Change…
 turnOffLocalUnlock: Turn Off
@@ -209,9 +209,9 @@ localUnlockFailed: App password unlock is unavailable. Try again or use your mas
 localUnlockCredentialStoreRequired: Local unlock requires access to the system credential store.
 orUseLocalCredential: or use your app password
 useLocalUnlockPassword: Use app password
-localSession: Only until GoVault quits.
-localPersistent: Available after restarting GoVault.
-localPersistChoice: Unlock with the app password after restarting GoVault. A short PIN has no hardware-backed guess protection.
+localSession: Only until GoVault Plus quits.
+localPersistent: Available after restarting GoVault Plus.
+localPersistChoice: Unlock with the app password after restarting GoVault Plus. A short PIN has no hardware-backed guess protection.
 logOutOrSwitchAccount: Log Out or Switch Account…
 logOutOrSwitchAccountLabel:
   message: Log Out or Switch Account
@@ -222,13 +222,13 @@ biometricGeneric:
   message: Biometrics
   description: Fingerprint or face unlock, where the system has no name of its own such as Touch ID.
 biometricUnlockReason:
-  message: Unlock GoVault
+  message: Unlock GoVault Plus
   description: Why the system's Touch ID or Windows Hello prompt asks.
 biometricEnableReason:
-  message: "Enable {method} for GoVault"
+  message: "Enable {method} for GoVault Plus"
   description: Why the system's Touch ID or Windows Hello prompt asks, when the user turns biometric unlock on.
 keychainPromptReason:
-  message: unlock GoVault
+  message: unlock GoVault Plus
   description: Ends the system's Touch ID prompt, which reads “GoVault is trying to unlock GoVault.”
 biometricKeyUnavailable: Saved biometric key unavailable. Unlock with master password.
 biometricKeyCorrupt: Corrupt biometric key. Unlock with master password.
@@ -244,13 +244,13 @@ biometricDisabled:
 biometricEnabled:
   message: "{method} turned on"
   description: method is Touch ID, Face ID, Windows Hello or the word for biometrics.
-biometricEnabledDetail: "You can now unlock GoVault with {method}."
+biometricEnabledDetail: "You can now unlock GoVault Plus with {method}."
 vaultLocked: Vault locked
 vaultLockedInactivity: Locked automatically due to inactivity.
 
 # Log out
 
-logOutTitle: Log out of GoVault?
+logOutTitle: Log out of GoVault Plus?
 logOutMessage: Your local encrypted vault cache and saved biometric key will be removed from this device.
 logOut:
   message: Log Out
@@ -337,7 +337,7 @@ shortDate:
   description: A date without its year, as a relative time for something older than a week.
 signInAgainToSync: Sign in again to sync. Your vault is available offline until then.
 sessionExpiredBanner: Session expired — your cached vault is still readable. Sign in again to resume syncing.
-signInNotSaved: Your sign-in could not be saved. Sign in again so GoVault can still sync after you lock.
+signInNotSaved: Your sign-in could not be saved. Sign in again so GoVault Plus can still sync after you lock.
 signInAgain: Sign In Again
 
 # Item list
@@ -867,7 +867,7 @@ decrypt:
   description: The button that opens a password-protected backup (verb).
 backupPasswordTooShort: "{count, plural, one {Use at least # character.} other {Use at least # characters.}}"
 backupPasswordsDiffer: The passwords do not match.
-backupIncomplete: "{count, plural, one {# personal item is in a format GoVault cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.} other {# personal items are in a format GoVault cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.}}"
+backupIncomplete: "{count, plural, one {# personal item is in a format GoVault Plus cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.} other {# personal items are in a format GoVault Plus cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.}}"
 exportFailed: Export failed
 backupSaved: Encrypted backup saved
 backupSavedDetail: Keep the backup password safe; it cannot be recovered.
@@ -941,7 +941,7 @@ importProtected: "protected: Update asks for your master password"
 importAlreadyIn:
   message: "Already in {destination}"
   description: destination is where the vault item lives.
-importUnsupported: GoVault cannot save this type of item yet, so it is skipped.
+importUnsupported: GoVault Plus cannot save this type of item yet, so it is skipped.
 importAmbiguous: Several vault items have this name, so it is not matched to any. Choose Create to add it as a new item.
 importArchivedNoPremium: Archived in the backup; it is created in your vault, since Archive needs a premium membership.
 diffName: Name
@@ -967,7 +967,7 @@ general:
   message: General
   description: The settings section with the language.
 language: Language
-languageDetail: The language GoVault shows. System default follows your system’s language.
+languageDetail: The language GoVault Plus shows. System default follows your system’s language.
 systemDefault:
   message: System default
   description: The language choice that follows the system's language.
@@ -1037,16 +1037,16 @@ tray:
   description: The settings section for the Windows and Linux tray icon and starting at login.
 showMenuBarIcon: Show menu bar icon
 showTrayIcon: Show tray icon
-menuBarIconDetail: Open GoVault, sync or lock from the menu bar.
-trayIconDetail: Open GoVault, sync or lock from the tray.
+menuBarIconDetail: Open GoVault Plus, sync or lock from the menu bar.
+trayIconDetail: Open GoVault Plus, sync or lock from the tray.
 launchAtLogin: Launch at login
-launchAtLoginDetail: Start GoVault automatically when you sign in.
+launchAtLoginDetail: Start GoVault Plus automatically when you sign in.
 hideDockIcon: Hide Dock icon
-hideDockIconDetail: Keep GoVault in the menu bar only.
-hideDockIconNeedsMenuBar: Turn on the menu bar icon first, so GoVault stays reachable.
+hideDockIconDetail: Keep GoVault Plus in the menu bar only.
+hideDockIconNeedsMenuBar: Turn on the menu bar icon first, so GoVault Plus stays reachable.
 about: About
 appVersion:
-  message: "GoVault {version}"
+  message: "GoVault Plus {version}"
   description: The app's name and version.
 developmentVersion:
   message: "{version} (development)"
@@ -1082,28 +1082,28 @@ commandLineTool:
   description: gv is the name of the command and is not translated.
 commandLineToolNotInstalled: Use your vault from Terminal and scripts with Bitwarden CLI commands. Installing adds a link at /usr/local/bin/gv.
 commandLineToolInstalled:
-  message: "Installed at {path}. It updates with GoVault."
+  message: "Installed at {path}. It updates with GoVault Plus."
   description: path is where the gv command is, such as /usr/local/bin/gv.
 commandLineToolHomebrew:
-  message: "Installed by Homebrew at {path}. Homebrew updates and removes it with GoVault."
+  message: "Installed by Homebrew at {path}. Homebrew updates and removes it with GoVault Plus."
   description: path is where Homebrew linked the gv command.
 commandLineToolBroken:
-  message: "The link at {path} points to a copy of GoVault that is no longer there."
+  message: "The link at {path} points to a copy of GoVault Plus that is no longer there."
   description: path is the gv link.
 commandLineToolOtherCopy:
-  message: "The link at {path} points to another copy of GoVault."
+  message: "The link at {path} points to another copy of GoVault Plus."
   description: path is the gv link.
 commandLineToolForeign:
-  message: "Another program named gv is at {path}. GoVault does not replace it."
+  message: "Another program named gv is at {path}. GoVault Plus does not replace it."
   description: path is the other program.
-commandLineToolUnavailable: This copy of GoVault does not include the gv command.
+commandLineToolUnavailable: This copy of GoVault Plus does not include the gv command.
 commandLineToolShadowed:
   message: "Another gv at {path} comes first on the default PATH, so Terminal may run it instead."
   description: Shown under the gv tool's status when another gv is in a directory the default PATH searches first. path is that program.
 commandLineToolOtherOnPath:
-  message: "Another gv is at {path}, later on the default PATH; with that PATH, GoVault's runs first."
+  message: "Another gv is at {path}, later on the default PATH; with that PATH, GoVault Plus's runs first."
   description: Shown under the gv tool's status when another gv is in a directory the default PATH searches after GoVault's link. path is that program.
-commandLineToolUntrusted: To install the gv command for all users of this Mac, use the signed GoVault release in the Applications folder.
+commandLineToolUntrusted: To install the gv command for all users of this Mac, use the signed GoVault Plus release in the Applications folder.
 installCommandLineTool:
   message: Install
   description: A button that installs the gv command-line tool.
@@ -1114,31 +1114,31 @@ uninstallCommandLineTool:
   message: Uninstall
   description: A button that removes the gv link.
 commandLineToolPrompt:
-  message: GoVault wants to change the gv command in /usr/local/bin.
+  message: GoVault Plus wants to change the gv command in /usr/local/bin.
   description: The reason macOS shows when it asks for an administrator password.
 commandLineToolChanged: The gv command changed in the meantime. Review its status and try again.
 commandLineToolFailed: Could not change the gv command
 biometricUnavailable: Touch ID unavailable on this Mac — pair a Touch ID keyboard or enroll in System Settings.
-windowsHelloDetail: After unlocking GoVault once per launch, use your Windows PIN, face, or fingerprint.
-windowsHelloPersistent: Works after you quit and reopen GoVault.
+windowsHelloDetail: After unlocking GoVault Plus once per launch, use your Windows PIN, face, or fingerprint.
+windowsHelloPersistent: Works after you quit and reopen GoVault Plus.
 windowsHelloRecovery: Unlock with your master password to set up Windows Hello again.
 windowsHelloUnavailable: Windows Hello is unavailable. Check your Windows sign-in options.
 biometricDetail: Keeps a wrapped key in the system keychain for fast unlock.
 biometricHardware: "Hardware-enforced: macOS releases the key only after Touch ID."
-biometricAppGated: "App-gated: the key is in your login keychain and GoVault asks for {method} before reading it."
+biometricAppGated: "App-gated: the key is in your login keychain and GoVault Plus asks for {method} before reading it."
 promptAutomatically: Prompt automatically
 promptAutomaticallyDetail: "Ask for {method} as soon as the locked window opens."
 
 # Menus
 
-openGoVault: Open GoVault
+openGoVault: Open GoVault Plus
 syncNowMenu:
   message: Sync Now
   description: The tray menu item that syncs the vault (verb).
 lockNow:
   message: Lock Now
   description: The tray menu item that locks the vault (verb).
-quitGoVault: Quit GoVault
+quitGoVault: Quit GoVault Plus
 editMenu:
   message: Edit
   description: The macOS menu bar's Edit menu.
@@ -1151,24 +1151,24 @@ windowMenu:
 errorTwoFactorRequired: Two-step login is required for this account.
 errorUnauthorized: Invalid email or master password.
 errorOffline: Server unreachable. Check your connection and server URL.
-errorRedirect: The server redirected to another address, which GoVault does not follow.
+errorRedirect: The server redirected to another address, which GoVault Plus does not follow.
 errorNotFound: The server could not find this item. Sync and try again.
 errorRevisionConflict: This item changed on another device. Sync and try again.
 errorAttachmentTooLarge: Attachments are limited to 100 MiB.
 errorArchiveUnsupported: This server does not support Archive. It needs Vaultwarden 1.36 or later.
 errorPremiumRequired: Archive needs a premium membership.
 errorAccountIDUnknown: Could not confirm your account ID with the server. Sync and try again.
-errorArchiveNotConfirmed: The server did not confirm the change. GoVault synced to show where the item is now.
+errorArchiveNotConfirmed: The server did not confirm the change. GoVault Plus synced to show where the item is now.
 errorCipherInTrash: Items in Trash cannot be archived. Restore the item first.
 errorLocked: The vault is locked. Unlock it and try again.
 errorLoggedOut: You are not signed in.
 errorCipherNotFound: This item is no longer in your vault.
 errorFolderNotFound: This folder is no longer in your vault.
 errorReadOnly: This item is read-only.
-errorOrganizationKey: GoVault cannot read this organization’s items. Sync and try again.
+errorOrganizationKey: GoVault Plus cannot read this organization’s items. Sync and try again.
 errorAttachmentNotFound: This attachment is no longer in the item.
 errorHiddenByOrganization: Your organization hides this item’s secrets.
-errorUnsupportedUpload: The server asked for an attachment upload GoVault does not support.
+errorUnsupportedUpload: The server asked for an attachment upload GoVault Plus does not support.
 errorServerMismatch: The saved sign-in belongs to a different server than this vault copy. Sign in again.
 errorSignInRequired: Sign in again to sync. Your vault is available offline until then.
 errorDifferentAccount: This signs in to a different account than the vault on this device. To use a different account, log out first.
@@ -1180,15 +1180,15 @@ errorSSOCallbackPortUnavailable: Could not start the local SSO callback listener
 errorSSOStateMismatch: The SSO callback could not be verified. Try signing in again.
 errorAccountChanged: The account changed since this was confirmed. Try again.
 errorSnapshotNotUpdated: The server has the change, but the copy on this device could not be updated. Sync to refresh it.
-errorSealedField: This item holds encrypted data GoVault cannot copy to a new key.
-errorUnsupportedCipher: This item is in a format GoVault cannot read yet.
+errorSealedField: This item holds encrypted data GoVault Plus cannot copy to a new key.
+errorUnsupportedCipher: This item is in a format GoVault Plus cannot read yet.
 errorChangedSinceReview: The item changed after you reviewed the import. Review it again.
 errorRepromptRequired: Updating this protected item needs your master password.
-errorUnsupportedType: GoVault cannot save this type of item yet.
-errorAmbiguousUpdate: GoVault cannot tell which existing items the backup items are.
+errorUnsupportedType: GoVault Plus cannot save this type of item yet.
+errorAmbiguousUpdate: GoVault Plus cannot tell which existing items the backup items are.
 errorUnreadablePasskey: A passkey could not be decrypted.
 errorWrongBackupPassword: The backup password is incorrect.
-errorBackupTooLarge: The encrypted backup would be too large for GoVault to import back.
+errorBackupTooLarge: The encrypted backup would be too large for GoVault Plus to import back.
 errorServer:
   message: "The server reported an error ({status}): {detail}"
   description: status is an HTTP status code; detail is the server's own message, untranslated.
@@ -1225,7 +1225,7 @@ serverBitwardenEU:
 appearance:
   message: Appearance
   description: Settings row that chooses a light or dark look for GoVault.
-appearanceDetail: Show GoVault light or dark, or follow the system.
+appearanceDetail: Show GoVault Plus light or dark, or follow the system.
 appearanceSystem:
   message: System
   description: Appearance choice that follows the system's light or dark setting.
@@ -1324,18 +1324,21 @@ clientSecret: "Client Secret"
 clientSecretPlaceholder: "Personal API Key secret"
 apiKeyFieldsRequired: "Enter server URL, email, Client ID, Client Secret, and master password."
 apiKeyLocalKeyHint: "Master password is used locally only to decrypt your vault and is never sent to the server."
-importLoginProfile: "Import Login Profile (.gvprofile)"
+importLoginProfile: "Choose File (.bwcred / .gvprofile)"
+loginDropTitle: "Drop Credential File to Sign In"
+loginDropActiveTitle: "Release to Import & Sign In"
+loginDropSubtitle: "Supports .bwcred one-step login & encrypted .gvprofile"
 exportLoginProfile: "Export Login Profile"
 exportLoginProfileDetail: "Save an encrypted .gvprofile with server URL, email, and optional API Key (never your master password)."
-profileDropSingle: "Drop a single .gvprofile file."
+profileDropSingle: "Drop a single .bwcred or .gvprofile file."
 profileReadFailed: "Could not read profile file: {reason}"
 profilePickerTitle: "Import Login Profile"
-profilePickerTypes: "GoVault Login Profile"
+profilePickerTypes: "GoVault Plus Credentials (.bwcred, .gvprofile)"
 profileEnterPassphrase: "Enter the profile passphrase."
 profileWrongPassphrase: "Incorrect profile passphrase."
 profileDifferentEmail: "This profile belongs to a different email address than the locked vault."
 profileDifferentServer: "This profile points to a different server than the locked vault."
-profileInvalidFormat: "This file is not a valid GoVault login profile."
+profileInvalidFormat: "This file is not a valid .bwcred or .gvprofile login file."
 profileTooLarge: "The profile file is too large (max 64 KiB)."
 profileImportTitle: "Unlock Login Profile"
 profileImportDescNamed: "Enter the passphrase to decrypt {name}."

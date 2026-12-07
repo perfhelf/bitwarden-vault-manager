@@ -36,7 +36,7 @@ typeSSHKeys: Ключи SSH
 
 # Sign in
 
-signInTitle: Вход в GoVault
+signInTitle: Вход в GoVault Plus
 signInSubtitle: Подключитесь к серверу Bitwarden или Vaultwarden.
 serverURL: URL сервера
 email: Эл. почта
@@ -53,7 +53,7 @@ signInWithSSO: Войти через SSO
 orSignInWith: или
 ssoServerRequired: Для входа через SSO укажите URL сервера.
 ssoWaitingTitle: Завершите вход в браузере
-ssoWaitingDetail: Пройдите единый вход в открывшемся окне браузера, затем вернитесь в GoVault.
+ssoWaitingDetail: Пройдите единый вход в открывшемся окне браузера, затем вернитесь в GoVault Plus.
 ssoBrowserFailed: Не удалось открыть браузер. Назначьте браузер по умолчанию и попробуйте войти снова.
 ssoOpenBrowserAgain: Открыть браузер снова
 togglePasswordVisibility: Показать или скрыть пароль
@@ -87,7 +87,7 @@ twoFactorYubiKeyRequired: Прикоснитесь к YubiKey, чтобы вве
 twoFactorYubiKeyMalformed: Это не код YubiKey. Прикоснитесь к YubiKey, чтобы ввести новый код.
 twoFactorYubiKeyInvalid: Сервер не принял этот код YubiKey. Прикоснитесь к YubiKey ещё раз, чтобы ввести новый код.
 twoFactorYubiKeyNotRegistered: Этот YubiKey не зарегистрирован в вашем аккаунте. Используйте YubiKey, добавленный в веб-настройках хранилища.
-twoFactorUnsupported: "Для этого аккаунта требуется двухэтапная аутентификация ({methods}), которую GoVault пока не поддерживает. Включите приложение-аутентификатор, эл. почту или YubiKey в веб-настройках хранилища, чтобы войти здесь."
+twoFactorUnsupported: "Для этого аккаунта требуется двухэтапная аутентификация ({methods}), которую GoVault Plus пока не поддерживает. Включите приложение-аутентификатор, эл. почту или YubiKey в веб-настройках хранилища, чтобы войти здесь."
 twoFactorEmailFailed: "Не удалось отправить письмо с кодом. {reason}"
 twoFactorEmailSentTo: "Код подтверждения отправлен на {email}."
 twoFactorEmailSent: Код подтверждения отправлен на вашу эл. почту.
@@ -101,12 +101,12 @@ newDeviceFootnote: Bitwarden запрашивает этот код на каж�
 
 # Lock screen
 
-lockedTitle: GoVault заблокирован
+lockedTitle: GoVault Plus заблокирован
 unlock: Разблокировать
 unlockWith: "Разблокировать с {method}"
 orUseMasterPassword: или используйте мастер-пароль
 localUnlock: Пароль приложения
-localUnlockDetail: Разблокируйте GoVault на этом устройстве.
+localUnlockDetail: Разблокируйте GoVault Plus на этом устройстве.
 setUpLocalUnlock: Настроить…
 changeLocalUnlock: Изменить…
 turnOffLocalUnlock: Отключить
@@ -122,7 +122,7 @@ localUnlockFailed: Разблокировка недоступна. Повтор
 localUnlockCredentialStoreRequired: Требуется доступ к системному хранилищу учётных данных.
 orUseLocalCredential: или используйте пароль приложения
 useLocalUnlockPassword: Использовать пароль приложения
-localSession: Только до выхода из GoVault.
+localSession: Только до выхода из GoVault Plus.
 localPersistent: Доступен и после перезапуска.
 localPersistChoice: Разблокировать паролем приложения после перезапуска. У короткого PIN-кода нет аппаратной защиты от подбора.
 logOutOrSwitchAccount: Выйти или сменить аккаунт…
@@ -130,9 +130,9 @@ logOutOrSwitchAccountLabel: Выйти или сменить аккаунт
 lockFootnote: Заблокированное хранилище остаётся зашифрованным на этом устройстве.
 masterPasswordRequired: Введите мастер-пароль.
 biometricGeneric: Биометрия
-biometricUnlockReason: Разблокировать GoVault
-biometricEnableReason: "Включить {method} для GoVault"
-keychainPromptReason: разблокировать GoVault
+biometricUnlockReason: Разблокировать GoVault Plus
+biometricEnableReason: "Включить {method} для GoVault Plus"
+keychainPromptReason: разблокировать GoVault Plus
 biometricKeyUnavailable: Сохранённый биометрический ключ недоступен. Разблокируйте мастер-паролем.
 biometricKeyCorrupt: Биометрический ключ повреждён. Разблокируйте мастер-паролем.
 biometricKeyInvalid: Неверный биометрический ключ. Разблокируйте мастер-паролем.
@@ -143,13 +143,13 @@ biometricDisableFailed: Не удалось отключить биометри�
 biometricEnableFailed: Не удалось включить биометрическую разблокировку
 biometricDisabled: "{method} отключён"
 biometricEnabled: "{method} включён"
-biometricEnabledDetail: "Теперь вы можете разблокировать GoVault с помощью {method}."
+biometricEnabledDetail: "Теперь вы можете разблокировать GoVault Plus с помощью {method}."
 vaultLocked: Хранилище заблокировано
 vaultLockedInactivity: Автоматически заблокировано из-за бездействия.
 
 # Log out
 
-logOutTitle: Выйти из GoVault?
+logOutTitle: Выйти из GoVault Plus?
 logOutMessage: Локальный зашифрованный кэш хранилища и сохранённый биометрический ключ будут удалены с этого устройства.
 logOut: Выйти
 loggedOut: Выход выполнен
@@ -198,7 +198,7 @@ daysAgo: "{count, plural, one {# день назад} few {# дня назад} 
 shortDate: "{date, date, ::MMMd}"
 signInAgainToSync: Войдите снова для синхронизации. Пока хранилище доступно офлайн.
 sessionExpiredBanner: Сессия истекла — кэшированное хранилище доступно для чтения. Войдите снова для синхронизации.
-signInNotSaved: Не удалось сохранить вход. Войдите снова, чтобы GoVault мог синхронизироваться после блокировки.
+signInNotSaved: Не удалось сохранить вход. Войдите снова, чтобы GoVault Plus мог синхронизироваться после блокировки.
 signInAgain: Войти снова
 
 # Item list
@@ -550,7 +550,7 @@ export: Экспорт
 decrypt: Расшифровать
 backupPasswordTooShort: "{count, plural, one {Минимум # символ.} few {Минимум # символа.} many {Минимум # символов.} other {Минимум # символа.}}"
 backupPasswordsDiffer: Пароли не совпадают.
-backupIncomplete: "{count, plural, one {# личный элемент имеет формат, который GoVault не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.} few {# личных элемента имеют формат, который GoVault не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.} many {# личных элементов имеют формат, который GoVault не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.} other {# личного элемента имеют формат, который GoVault не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.}}"
+backupIncomplete: "{count, plural, one {# личный элемент имеет формат, который GoVault Plus не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.} few {# личных элемента имеют формат, который GoVault Plus не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.} many {# личных элементов имеют формат, который GoVault Plus не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.} other {# личного элемента имеют формат, который GoVault Plus не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.}}"
 exportFailed: Ошибка экспорта
 backupSaved: Зашифрованная копия сохранена
 backupSavedDetail: Храните пароль от копии в надёжном месте — восстановить его нельзя.
@@ -594,7 +594,7 @@ importCannotUpdateUnmatchable: "нельзя обновить: поля или �
 importReadOnly: существующий элемент только для чтения
 importProtected: "защищено: для обновления нужен мастер-пароль"
 importAlreadyIn: "Уже есть в {destination}"
-importUnsupported: GoVault пока не поддерживает сохранение таких элементов, поэтому он пропущен.
+importUnsupported: GoVault Plus пока не поддерживает сохранение таких элементов, поэтому он пропущен.
 importAmbiguous: Найдено несколько элементов с таким названием. Выберите «Создать», чтобы добавить как новый.
 importArchivedNoPremium: В копии архивирован; будет создан в хранилище, так как для архива нужен Premium.
 diffName: Название
@@ -616,7 +616,7 @@ diffCustomFields: Пользовательские поля
 
 general: Основные
 language: Язык
-languageDetail: Язык интерфейса GoVault. «Системный» следует языку системы.
+languageDetail: Язык интерфейса GoVault Plus. «Системный» следует языку системы.
 systemDefault: Системный
 account: Аккаунт
 addAccount: Добавить аккаунт…
@@ -666,15 +666,15 @@ menuBar: Строка меню
 tray: Трей
 showMenuBarIcon: Значок в строке меню
 showTrayIcon: Значок в трее
-menuBarIconDetail: Открывать, синхронизировать и блокировать GoVault из строки меню.
-trayIconDetail: Открывать, синхронизировать и блокировать GoVault из трея.
+menuBarIconDetail: Открывать, синхронизировать и блокировать GoVault Plus из строки меню.
+trayIconDetail: Открывать, синхронизировать и блокировать GoVault Plus из трея.
 launchAtLogin: Запускать при входе
-launchAtLoginDetail: Автоматически запускать GoVault при входе в систему.
+launchAtLoginDetail: Автоматически запускать GoVault Plus при входе в систему.
 hideDockIcon: Скрыть значок в Dock
-hideDockIconDetail: Показывать GoVault только в строке меню.
-hideDockIconNeedsMenuBar: Сначала включите значок в строке меню, чтобы сохранить доступ к GoVault.
+hideDockIconDetail: Показывать GoVault Plus только в строке меню.
+hideDockIconNeedsMenuBar: Сначала включите значок в строке меню, чтобы сохранить доступ к GoVault Plus.
 about: О приложении
-appVersion: "GoVault {version}"
+appVersion: "GoVault Plus {version}"
 developmentVersion: "{version} (разработка)"
 development: "(разработка)"
 sshAgent: SSH-агент
@@ -696,38 +696,38 @@ sshAgentUnsupported: Unix-сокеты не поддерживаются в эт
 commandLine: Командная строка
 commandLineTool: Утилита командной строки gv
 commandLineToolNotInstalled: Работайте с хранилищем из Терминала и скриптов командами Bitwarden CLI. Установка создаст ссылку /usr/local/bin/gv.
-commandLineToolInstalled: "Установлена в {path}. Обновляется вместе с GoVault."
-commandLineToolHomebrew: "Установлена через Homebrew в {path}. Homebrew обновляет и удаляет её вместе с GoVault."
-commandLineToolBroken: "Ссылка в {path} указывает на копию GoVault, которой больше нет."
-commandLineToolOtherCopy: "Ссылка в {path} указывает на другую копию GoVault."
-commandLineToolForeign: "По пути {path} находится другая программа gv. GoVault не заменяет её."
-commandLineToolUnavailable: Эта копия GoVault не включает команду gv.
+commandLineToolInstalled: "Установлена в {path}. Обновляется вместе с GoVault Plus."
+commandLineToolHomebrew: "Установлена через Homebrew в {path}. Homebrew обновляет и удаляет её вместе с GoVault Plus."
+commandLineToolBroken: "Ссылка в {path} указывает на копию GoVault Plus, которой больше нет."
+commandLineToolOtherCopy: "Ссылка в {path} указывает на другую копию GoVault Plus."
+commandLineToolForeign: "По пути {path} находится другая программа gv. GoVault Plus не заменяет её."
+commandLineToolUnavailable: Эта копия GoVault Plus не включает команду gv.
 commandLineToolShadowed: "Другой gv в {path} стоит раньше в стандартном PATH, поэтому в Терминале может запускаться он."
-commandLineToolOtherOnPath: "Другой gv находится в {path}, дальше в стандартном PATH; с этим PATH сначала запускается версия GoVault."
-commandLineToolUntrusted: Чтобы установить команду gv для всех пользователей этого Mac, используйте подписанный релиз GoVault в папке «Программы».
+commandLineToolOtherOnPath: "Другой gv находится в {path}, дальше в стандартном PATH; с этим PATH сначала запускается версия GoVault Plus."
+commandLineToolUntrusted: Чтобы установить команду gv для всех пользователей этого Mac, используйте подписанный релиз GoVault Plus в папке «Программы».
 installCommandLineTool: Установить
 repairCommandLineTool: Исправить
 uninstallCommandLineTool: Удалить
-commandLineToolPrompt: GoVault хочет изменить команду gv в /usr/local/bin.
+commandLineToolPrompt: GoVault Plus хочет изменить команду gv в /usr/local/bin.
 commandLineToolChanged: Команда gv тем временем изменилась. Проверьте её состояние и повторите попытку.
 commandLineToolFailed: Не удалось изменить команду gv
 biometricUnavailable: Touch ID недоступен на этом Mac — подключите клавиатуру с Touch ID или настройте его в Системных настройках.
-windowsHelloDetail: После первой разблокировки GoVault при каждом запуске можно использовать ПИН-код Windows, лицо или отпечаток пальца.
-windowsHelloPersistent: Работает после перезапуска GoVault.
+windowsHelloDetail: После первой разблокировки GoVault Plus при каждом запуске можно использовать ПИН-код Windows, лицо или отпечаток пальца.
+windowsHelloPersistent: Работает после перезапуска GoVault Plus.
 windowsHelloRecovery: Разблокируйте хранилище мастер-паролем, чтобы снова настроить Windows Hello.
 windowsHelloUnavailable: Windows Hello недоступен. Проверьте параметры входа в Windows.
 biometricDetail: Хранит защищённый ключ в системной связке ключей для быстрой разблокировки.
 biometricHardware: "Аппаратная защита: macOS выдаёт ключ только после проверки Touch ID."
-biometricAppGated: "Проверка приложением: ключ хранится в связке ключей входа, и GoVault запрашивает {method} перед чтением."
+biometricAppGated: "Проверка приложением: ключ хранится в связке ключей входа, и GoVault Plus запрашивает {method} перед чтением."
 promptAutomatically: Запрашивать автоматически
 promptAutomaticallyDetail: "Запрашивать {method} сразу при открытии заблокированного окна."
 
 # Menus
 
-openGoVault: Открыть GoVault
+openGoVault: Открыть GoVault Plus
 syncNowMenu: Синхронизировать
 lockNow: Заблокировать
-quitGoVault: Завершить GoVault
+quitGoVault: Завершить GoVault Plus
 editMenu: Правка
 windowMenu: Окно
 
@@ -736,21 +736,21 @@ windowMenu: Окно
 errorTwoFactorRequired: Для этого аккаунта требуется двухэтапная аутентификация.
 errorUnauthorized: Неверная эл. почта или мастер-пароль.
 errorOffline: Сервер недоступен. Проверьте подключение и URL сервера.
-errorRedirect: Сервер перенаправил на другой адрес; GoVault не переходит по перенаправлениям.
+errorRedirect: Сервер перенаправил на другой адрес; GoVault Plus не переходит по перенаправлениям.
 errorNotFound: Сервер не нашёл этот элемент. Синхронизируйте и повторите попытку.
 errorRevisionConflict: Этот элемент был изменён на другом устройстве. Синхронизируйте и повторите попытку.
 errorAttachmentTooLarge: Максимальный размер вложения — 100 MiB.
 errorArchiveUnsupported: Этот сервер не поддерживает архив. Требуется Vaultwarden 1.36 или новее.
 errorPremiumRequired: Для архива требуется подписка Premium.
 errorAccountIDUnknown: Не удалось подтвердить ID аккаунта на сервере. Синхронизируйте и повторите попытку.
-errorArchiveNotConfirmed: Сервер не подтвердил изменение. GoVault выполнил синхронизацию для обновления состояния.
+errorArchiveNotConfirmed: Сервер не подтвердил изменение. GoVault Plus выполнил синхронизацию для обновления состояния.
 errorCipherInTrash: Элементы в корзине нельзя архивировать. Сначала восстановите элемент.
 errorLocked: Хранилище заблокировано. Разблокируйте его и повторите попытку.
 errorLoggedOut: Вы не вошли в аккаунт.
 errorCipherNotFound: Этого элемента больше нет в вашем хранилище.
 errorFolderNotFound: Этой папки больше нет в вашем хранилище.
 errorReadOnly: Этот элемент доступен только для чтения.
-errorOrganizationKey: GoVault не может прочитать элементы этой организации. Синхронизируйте и повторите попытку.
+errorOrganizationKey: GoVault Plus не может прочитать элементы этой организации. Синхронизируйте и повторите попытку.
 errorAttachmentNotFound: Этого вложения больше нет в элементе.
 errorHiddenByOrganization: Ваша организация скрывает секреты этого элемента.
 errorUnsupportedUpload: Сервер запросил неподдерживаемый способ загрузки вложения.
@@ -765,15 +765,15 @@ errorSSOCallbackPortUnavailable: Не удалось запустить лока
 errorSSOStateMismatch: Не удалось проверить ответ SSO. Попробуйте войти снова.
 errorAccountChanged: Аккаунт изменился после подтверждения. Повторите попытку.
 errorSnapshotNotUpdated: Сервер сохранил изменение, но локальную копию обновить не удалось. Синхронизируйте для обновления.
-errorSealedField: Этот элемент содержит зашифрованные данные, которые GoVault не может перенести под новый ключ.
-errorUnsupportedCipher: Этот элемент имеет формат, который GoVault пока не поддерживает.
+errorSealedField: Этот элемент содержит зашифрованные данные, которые GoVault Plus не может перенести под новый ключ.
+errorUnsupportedCipher: Этот элемент имеет формат, который GoVault Plus пока не поддерживает.
 errorChangedSinceReview: Элемент изменился после просмотра импорта. Просмотрите снова.
 errorRepromptRequired: Для обновления этого защищённого элемента требуется мастер-пароль.
-errorUnsupportedType: GoVault пока не может сохранять элементы этого типа.
-errorAmbiguousUpdate: GoVault не может определить, каким существующим элементам соответствуют элементы копии.
+errorUnsupportedType: GoVault Plus пока не может сохранять элементы этого типа.
+errorAmbiguousUpdate: GoVault Plus не может определить, каким существующим элементам соответствуют элементы копии.
 errorUnreadablePasskey: Не удалось расшифровать Passkey.
 errorWrongBackupPassword: Неверный пароль резервной копии.
-errorBackupTooLarge: Зашифрованная копия слишком велика для повторного импорта в GoVault.
+errorBackupTooLarge: Зашифрованная копия слишком велика для повторного импорта в GoVault Plus.
 errorServer: "Ошибка сервера ({status}): {detail}"
 errorWithDetail: "Произошла ошибка: {detail}"
 sortItems: Сортировать элементы
@@ -786,7 +786,7 @@ selfHosted: Свой сервер
 serverBitwardenUS: bitwarden.com (US)
 serverBitwardenEU: bitwarden.eu (EU)
 appearance: Оформление
-appearanceDetail: Светлое или тёмное оформление GoVault, либо как в системе.
+appearanceDetail: Светлое или тёмное оформление GoVault Plus, либо как в системе.
 appearanceSystem: Системная
 appearanceLight: Светлая
 appearanceDark: Тёмная
@@ -833,18 +833,21 @@ clientSecret: "Client Secret"
 clientSecretPlaceholder: "Секрет личного ключа API"
 apiKeyFieldsRequired: "Введите адрес сервера, эл. почту, Client ID, Client Secret и мастер-пароль."
 apiKeyLocalKeyHint: "Мастер-пароль используется только локально для расшифровки и никогда не отправляется на сервер."
-importLoginProfile: "Импорт профиля входа (.gvprofile)"
+importLoginProfile: "Выбрать файл (.bwcred / .gvprofile)"
+loginDropTitle: "Перетащите файл учётных данных"
+loginDropActiveTitle: "Отпустите для импорта и входа"
+loginDropSubtitle: "Поддерживает быстрый вход .bwcred и шифрованный .gvprofile"
 exportLoginProfile: "Экспорт профиля входа"
 exportLoginProfileDetail: "Сохраняет зашифрованный .gvprofile с сервером, почтой и ключом API (без мастер-пароля)."
-profileDropSingle: "Перетащите только один файл .gvprofile."
+profileDropSingle: "Перетащите один файл .bwcred или .gvprofile."
 profileReadFailed: "Не удалось прочитать профиль: {reason}"
 profilePickerTitle: "Выбор профиля входа"
-profilePickerTypes: "Профиль входа GoVault"
+profilePickerTypes: "Учётные данные GoVault Plus (.bwcred, .gvprofile)"
 profileEnterPassphrase: "Введите кодовую фразу профиля."
 profileWrongPassphrase: "Неверная кодовая фраза профиля."
 profileDifferentEmail: "Этот профиль относится к другой почте, не совпадающей с заблокированным хранилищем."
 profileDifferentServer: "Этот профиль указывает на другой сервер."
-profileInvalidFormat: "Файл не является корректным профилем входа GoVault."
+profileInvalidFormat: "Этот файл не является корректным файлом входа .bwcred или .gvprofile."
 profileTooLarge: "Файл профиля слишком велик (макс. 64 КиБ)."
 profileImportTitle: "Разблокировка профиля входа"
 profileImportDescNamed: "Введите кодовую фразу для расшифровки {name}."

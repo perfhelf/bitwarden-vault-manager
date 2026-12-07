@@ -2287,6 +2287,9 @@ const (
 	textApiKeyFieldsRequired
 	textApiKeyLocalKeyHint
 	textImportLoginProfile
+	textLoginDropTitle
+	textLoginDropActiveTitle
+	textLoginDropSubtitle
 	textExportLoginProfile
 	textExportLoginProfileDetail
 	textProfileDropSingle
@@ -3045,6 +3048,9 @@ var keyOfText = [numTexts]string{
 	"apiKeyFieldsRequired",
 	"apiKeyLocalKeyHint",
 	"importLoginProfile",
+	"loginDropTitle",
+	"loginDropActiveTitle",
+	"loginDropSubtitle",
 	"exportLoginProfile",
 	"exportLoginProfileDetail",
 	"profileDropSingle",
@@ -3185,7 +3191,7 @@ var textsEn = i18n.NewTexts(""+
 	"Identities"+
 	"Secure Notes"+
 	"SSH Keys"+
-	"Sign in to GoVault"+
+	"Sign in to GoVault Plus"+
 	"Connect to your Bitwarden or Vaultwarden server."+
 	"Server URL"+
 	"Email"+
@@ -3202,7 +3208,7 @@ var textsEn = i18n.NewTexts(""+
 	"or"+
 	"Server URL is required to sign in with SSO."+
 	"Complete sign-in in your browser"+
-	"Finish single sign-on in the browser window that opened, then return to GoVault."+
+	"Finish single sign-on in the browser window that opened, then return to GoVault Plus."+
 	"Could not open the browser. Set a default browser and try signing in again."+
 	"Open browser again"+
 	"Toggle password visibility"+
@@ -3235,11 +3241,11 @@ var textsEn = i18n.NewTexts(""+
 	"Verify your identity"+
 	"Invalid or expired verification code. Check the code, or choose Resend Code to get a new one."+
 	"Bitwarden asks for this code on each new device for accounts without two-step login."+
-	"GoVault is Locked"+
+	"GoVault Plus is Locked"+
 	"Unlock"+
 	"or use your master password"+
 	"App password"+
-	"Unlock GoVault on this device."+
+	"Unlock GoVault Plus on this device."+
 	"Set Up…"+
 	"Change…"+
 	"Turn Off"+
@@ -3255,16 +3261,16 @@ var textsEn = i18n.NewTexts(""+
 	"Local unlock requires access to the system credential store."+
 	"or use your app password"+
 	"Use app password"+
-	"Only until GoVault quits."+
-	"Available after restarting GoVault."+
-	"Unlock with the app password after restarting GoVault. A short PIN has no hardware-backed guess protection."+
+	"Only until GoVault Plus quits."+
+	"Available after restarting GoVault Plus."+
+	"Unlock with the app password after restarting GoVault Plus. A short PIN has no hardware-backed guess protection."+
 	"Log Out or Switch Account…"+
 	"Log Out or Switch Account"+
 	"Locked vaults stay encrypted at rest on this device."+
 	"Enter your master password."+
 	"Biometrics"+
-	"Unlock GoVault"+
-	"unlock GoVault"+
+	"Unlock GoVault Plus"+
+	"unlock GoVault Plus"+
 	"Saved biometric key unavailable. Unlock with master password."+
 	"Corrupt biometric key. Unlock with master password."+
 	"Invalid biometric key. Unlock with master password."+
@@ -3275,7 +3281,7 @@ var textsEn = i18n.NewTexts(""+
 	"Could not turn on biometric unlock"+
 	"Vault locked"+
 	"Locked automatically due to inactivity."+
-	"Log out of GoVault?"+
+	"Log out of GoVault Plus?"+
 	"Your local encrypted vault cache and saved biometric key will be removed from this device."+
 	"Log Out"+
 	"Logged out"+
@@ -3315,7 +3321,7 @@ var textsEn = i18n.NewTexts(""+
 	"just now"+
 	"Sign in again to sync. Your vault is available offline until then."+
 	"Session expired — your cached vault is still readable. Sign in again to resume syncing."+
-	"Your sign-in could not be saved. Sign in again so GoVault can still sync after you lock."+
+	"Your sign-in could not be saved. Sign in again so GoVault Plus can still sync after you lock."+
 	"Sign In Again"+
 	"Items in Trash can be restored."+
 	"Empty Trash"+
@@ -3612,7 +3618,7 @@ var textsEn = i18n.NewTexts(""+
 	"cannot update: its fields or websites cannot be matched safely"+
 	"existing item is read-only"+
 	"protected: Update asks for your master password"+
-	"GoVault cannot save this type of item yet, so it is skipped."+
+	"GoVault Plus cannot save this type of item yet, so it is skipped."+
 	"Several vault items have this name, so it is not matched to any. Choose Create to add it as a new item."+
 	"Archived in the backup; it is created in your vault, since Archive needs a premium membership."+
 	"Name"+
@@ -3631,7 +3637,7 @@ var textsEn = i18n.NewTexts(""+
 	"Custom Fields"+
 	"General"+
 	"Language"+
-	"The language GoVault shows. System default follows your system’s language."+
+	"The language GoVault Plus shows. System default follows your system’s language."+
 	"System default"+
 	"Account"+
 	"Add Account…"+
@@ -3675,13 +3681,13 @@ var textsEn = i18n.NewTexts(""+
 	"Tray"+
 	"Show menu bar icon"+
 	"Show tray icon"+
-	"Open GoVault, sync or lock from the menu bar."+
-	"Open GoVault, sync or lock from the tray."+
+	"Open GoVault Plus, sync or lock from the menu bar."+
+	"Open GoVault Plus, sync or lock from the tray."+
 	"Launch at login"+
-	"Start GoVault automatically when you sign in."+
+	"Start GoVault Plus automatically when you sign in."+
 	"Hide Dock icon"+
-	"Keep GoVault in the menu bar only."+
-	"Turn on the menu bar icon first, so GoVault stays reachable."+
+	"Keep GoVault Plus in the menu bar only."+
+	"Turn on the menu bar icon first, so GoVault Plus stays reachable."+
 	"About"+
 	"(development)"+
 	"SSH Agent"+
@@ -3702,49 +3708,49 @@ var textsEn = i18n.NewTexts(""+
 	"Command Line"+
 	"gv command-line tool"+
 	"Use your vault from Terminal and scripts with Bitwarden CLI commands. Installing adds a link at /usr/local/bin/gv."+
-	"This copy of GoVault does not include the gv command."+
-	"To install the gv command for all users of this Mac, use the signed GoVault release in the Applications folder."+
+	"This copy of GoVault Plus does not include the gv command."+
+	"To install the gv command for all users of this Mac, use the signed GoVault Plus release in the Applications folder."+
 	"Install"+
 	"Repair"+
 	"Uninstall"+
-	"GoVault wants to change the gv command in /usr/local/bin."+
+	"GoVault Plus wants to change the gv command in /usr/local/bin."+
 	"The gv command changed in the meantime. Review its status and try again."+
 	"Could not change the gv command"+
 	"Touch ID unavailable on this Mac — pair a Touch ID keyboard or enroll in System Settings."+
-	"After unlocking GoVault once per launch, use your Windows PIN, face, or fingerprint."+
-	"Works after you quit and reopen GoVault."+
+	"After unlocking GoVault Plus once per launch, use your Windows PIN, face, or fingerprint."+
+	"Works after you quit and reopen GoVault Plus."+
 	"Unlock with your master password to set up Windows Hello again."+
 	"Windows Hello is unavailable. Check your Windows sign-in options."+
 	"Keeps a wrapped key in the system keychain for fast unlock."+
 	"Hardware-enforced: macOS releases the key only after Touch ID."+
 	"Prompt automatically"+
-	"Open GoVault"+
+	"Open GoVault Plus"+
 	"Sync Now"+
 	"Lock Now"+
-	"Quit GoVault"+
+	"Quit GoVault Plus"+
 	"Edit"+
 	"Window"+
 	"Two-step login is required for this account."+
 	"Invalid email or master password."+
 	"Server unreachable. Check your connection and server URL."+
-	"The server redirected to another address, which GoVault does not follow."+
+	"The server redirected to another address, which GoVault Plus does not follow."+
 	"The server could not find this item. Sync and try again."+
 	"This item changed on another device. Sync and try again."+
 	"Attachments are limited to 100 MiB."+
 	"This server does not support Archive. It needs Vaultwarden 1.36 or later."+
 	"Archive needs a premium membership."+
 	"Could not confirm your account ID with the server. Sync and try again."+
-	"The server did not confirm the change. GoVault synced to show where the item is now."+
+	"The server did not confirm the change. GoVault Plus synced to show where the item is now."+
 	"Items in Trash cannot be archived. Restore the item first."+
 	"The vault is locked. Unlock it and try again."+
 	"You are not signed in."+
 	"This item is no longer in your vault."+
 	"This folder is no longer in your vault."+
 	"This item is read-only."+
-	"GoVault cannot read this organization’s items. Sync and try again."+
+	"GoVault Plus cannot read this organization’s items. Sync and try again."+
 	"This attachment is no longer in the item."+
 	"Your organization hides this item’s secrets."+
-	"The server asked for an attachment upload GoVault does not support."+
+	"The server asked for an attachment upload GoVault Plus does not support."+
 	"The saved sign-in belongs to a different server than this vault copy. Sign in again."+
 	"Sign in again to sync. Your vault is available offline until then."+
 	"This signs in to a different account than the vault on this device. To use a different account, log out first."+
@@ -3756,15 +3762,15 @@ var textsEn = i18n.NewTexts(""+
 	"The SSO callback could not be verified. Try signing in again."+
 	"The account changed since this was confirmed. Try again."+
 	"The server has the change, but the copy on this device could not be updated. Sync to refresh it."+
-	"This item holds encrypted data GoVault cannot copy to a new key."+
-	"This item is in a format GoVault cannot read yet."+
+	"This item holds encrypted data GoVault Plus cannot copy to a new key."+
+	"This item is in a format GoVault Plus cannot read yet."+
 	"The item changed after you reviewed the import. Review it again."+
 	"Updating this protected item needs your master password."+
-	"GoVault cannot save this type of item yet."+
-	"GoVault cannot tell which existing items the backup items are."+
+	"GoVault Plus cannot save this type of item yet."+
+	"GoVault Plus cannot tell which existing items the backup items are."+
 	"A passkey could not be decrypted."+
 	"The backup password is incorrect."+
-	"The encrypted backup would be too large for GoVault to import back."+
+	"The encrypted backup would be too large for GoVault Plus to import back."+
 	"Sort items"+
 	"Name A–Z"+
 	"Name Z–A"+
@@ -3775,7 +3781,7 @@ var textsEn = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"Appearance"+
-	"Show GoVault light or dark, or follow the system."+
+	"Show GoVault Plus light or dark, or follow the system."+
 	"System"+
 	"Light"+
 	"Dark"+
@@ -3800,17 +3806,20 @@ var textsEn = i18n.NewTexts(""+
 	"Personal API Key secret"+
 	"Enter server URL, email, Client ID, Client Secret, and master password."+
 	"Master password is used locally only to decrypt your vault and is never sent to the server."+
-	"Import Login Profile (.gvprofile)"+
+	"Choose File (.bwcred / .gvprofile)"+
+	"Drop Credential File to Sign In"+
+	"Release to Import & Sign In"+
+	"Supports .bwcred one-step login & encrypted .gvprofile"+
 	"Export Login Profile"+
 	"Save an encrypted .gvprofile with server URL, email, and optional API Key (never your master password)."+
-	"Drop a single .gvprofile file."+
+	"Drop a single .bwcred or .gvprofile file."+
 	"Import Login Profile"+
-	"GoVault Login Profile"+
+	"GoVault Plus Credentials (.bwcred, .gvprofile)"+
 	"Enter the profile passphrase."+
 	"Incorrect profile passphrase."+
 	"This profile belongs to a different email address than the locked vault."+
 	"This profile points to a different server than the locked vault."+
-	"This file is not a valid GoVault login profile."+
+	"This file is not a valid .bwcred or .gvprofile login file."+
 	"The profile file is too large (max 64 KiB)."+
 	"Unlock Login Profile"+
 	"Enter the passphrase used to encrypt this profile."+
@@ -3938,7 +3947,7 @@ var textsEn = i18n.NewTexts(""+
 		10,
 		12,
 		8,
-		18,
+		23,
 		48,
 		10,
 		5,
@@ -3955,7 +3964,7 @@ var textsEn = i18n.NewTexts(""+
 		2,
 		43,
 		32,
-		80,
+		85,
 		75,
 		18,
 		26,
@@ -3988,11 +3997,11 @@ var textsEn = i18n.NewTexts(""+
 		20,
 		93,
 		84,
-		17,
+		22,
 		6,
 		27,
 		12,
-		30,
+		35,
 		9,
 		9,
 		8,
@@ -4008,16 +4017,16 @@ var textsEn = i18n.NewTexts(""+
 		60,
 		24,
 		16,
-		25,
-		35,
-		107,
+		30,
+		40,
+		112,
 		28,
 		25,
 		52,
 		27,
 		10,
-		14,
-		14,
+		19,
+		19,
 		61,
 		51,
 		51,
@@ -4028,7 +4037,7 @@ var textsEn = i18n.NewTexts(""+
 		34,
 		12,
 		39,
-		19,
+		24,
 		90,
 		7,
 		10,
@@ -4068,7 +4077,7 @@ var textsEn = i18n.NewTexts(""+
 		8,
 		66,
 		89,
-		88,
+		93,
 		13,
 		31,
 		11,
@@ -4365,7 +4374,7 @@ var textsEn = i18n.NewTexts(""+
 		62,
 		26,
 		47,
-		60,
+		65,
 		103,
 		94,
 		4,
@@ -4384,7 +4393,7 @@ var textsEn = i18n.NewTexts(""+
 		13,
 		7,
 		8,
-		76,
+		81,
 		14,
 		7,
 		14,
@@ -4428,13 +4437,13 @@ var textsEn = i18n.NewTexts(""+
 		4,
 		18,
 		14,
-		45,
-		41,
+		50,
+		46,
 		15,
-		45,
+		50,
 		14,
-		34,
-		60,
+		39,
+		65,
 		5,
 		13,
 		9,
@@ -4455,49 +4464,49 @@ var textsEn = i18n.NewTexts(""+
 		12,
 		20,
 		114,
-		53,
-		111,
+		58,
+		116,
 		7,
 		6,
 		9,
-		57,
+		62,
 		72,
 		31,
 		91,
-		84,
-		40,
+		89,
+		45,
 		63,
 		65,
 		59,
 		62,
 		20,
-		12,
+		17,
 		8,
 		8,
-		12,
+		17,
 		4,
 		6,
 		44,
 		33,
 		57,
-		72,
+		77,
 		56,
 		56,
 		35,
 		73,
 		35,
 		70,
-		84,
+		89,
 		58,
 		45,
 		22,
 		37,
 		39,
 		23,
-		68,
+		73,
 		41,
 		46,
-		67,
+		72,
 		84,
 		66,
 		110,
@@ -4509,15 +4518,15 @@ var textsEn = i18n.NewTexts(""+
 		61,
 		56,
 		96,
-		64,
-		49,
+		69,
+		54,
 		64,
 		56,
-		42,
-		62,
-		33,
-		33,
+		47,
 		67,
+		33,
+		33,
+		72,
 		10,
 		10,
 		10,
@@ -4528,7 +4537,7 @@ var textsEn = i18n.NewTexts(""+
 		18,
 		17,
 		10,
-		49,
+		54,
 		6,
 		5,
 		4,
@@ -4553,17 +4562,20 @@ var textsEn = i18n.NewTexts(""+
 		23,
 		71,
 		91,
-		33,
+		34,
+		31,
+		27,
+		54,
 		20,
 		103,
-		30,
+		41,
 		20,
-		21,
+		46,
 		29,
 		29,
 		72,
 		64,
-		47,
+		58,
 		43,
 		20,
 		50,
@@ -4694,7 +4706,7 @@ var textsDe = i18n.NewTexts(""+
 	"Identitäten"+
 	"Sichere Notizen"+
 	"SSH-Schlüssel"+
-	"Bei GoVault anmelden"+
+	"Bei GoVault Plus anmelden"+
 	"Mit deinem Bitwarden- oder Vaultwarden-Server verbinden."+
 	"Server-URL"+
 	"E-Mail"+
@@ -4711,7 +4723,7 @@ var textsDe = i18n.NewTexts(""+
 	"oder"+
 	"Für die Anmeldung mit SSO ist eine Server-URL erforderlich."+
 	"Anmeldung im Browser abschließen"+
-	"Schließe das Single Sign-On im geöffneten Browserfenster ab und kehre dann zu GoVault zurück."+
+	"Schließe das Single Sign-On im geöffneten Browserfenster ab und kehre dann zu GoVault Plus zurück."+
 	"Der Browser konnte nicht geöffnet werden. Legen Sie einen Standardbrowser fest und melden Sie sich erneut an."+
 	"Browser erneut öffnen"+
 	"Passwort ein- oder ausblenden"+
@@ -4744,11 +4756,11 @@ var textsDe = i18n.NewTexts(""+
 	"Verifiziere deine Identität"+
 	"Ungültiger oder abgelaufener Verifizierungscode. Prüfe den Code oder wähle „Code erneut senden“."+
 	"Bei Konten ohne Zwei-Faktor-Authentifizierung fragt Bitwarden auf jedem neuen Gerät nach diesem Code."+
-	"GoVault ist gesperrt"+
+	"GoVault Plus ist gesperrt"+
 	"Entsperren"+
 	"oder Master-Passwort verwenden"+
 	"App-Passwort"+
-	"GoVault auf diesem Gerät entsperren."+
+	"GoVault Plus auf diesem Gerät entsperren."+
 	"Einrichten…"+
 	"Ändern…"+
 	"Ausschalten"+
@@ -4764,7 +4776,7 @@ var textsDe = i18n.NewTexts(""+
 	"Der Zugriff auf den Anmeldedatenspeicher ist erforderlich."+
 	"oder App-Passwort verwenden"+
 	"App-Passwort verwenden"+
-	"Nur bis zum Beenden von GoVault."+
+	"Nur bis zum Beenden von GoVault Plus."+
 	"Auch nach einem Neustart verfügbar."+
 	"Nach Neustarts mit App-Passwort entsperren. Eine kurze PIN hat keinen hardwaregestützten Schutz vor Rateversuchen."+
 	"Abmelden oder Konto wechseln…"+
@@ -4772,8 +4784,8 @@ var textsDe = i18n.NewTexts(""+
 	"Gesperrte Tresore bleiben auf diesem Gerät verschlüsselt."+
 	"Gib dein Master-Passwort ein."+
 	"Biometrie"+
-	"GoVault entsperren"+
-	"GoVault zu entsperren"+
+	"GoVault Plus entsperren"+
+	"GoVault Plus zu entsperren"+
 	"Gespeicherter biometrischer Schlüssel nicht verfügbar. Mit Master-Passwort entsperren."+
 	"Beschädigter biometrischer Schlüssel. Mit Master-Passwort entsperren."+
 	"Ungültiger biometrischer Schlüssel. Mit Master-Passwort entsperren."+
@@ -4784,7 +4796,7 @@ var textsDe = i18n.NewTexts(""+
 	"Biometrisches Entsperren konnte nicht aktiviert werden"+
 	"Tresor gesperrt"+
 	"Automatisch wegen Inaktivität gesperrt."+
-	"Von GoVault abmelden?"+
+	"Von GoVault Plus abmelden?"+
 	"Dein lokaler verschlüsselter Tresor-Cache und der gespeicherte biometrische Schlüssel werden von diesem Gerät entfernt."+
 	"Abmelden"+
 	"Abgemeldet"+
@@ -4824,7 +4836,7 @@ var textsDe = i18n.NewTexts(""+
 	"gerade eben"+
 	"Zum Synchronisieren erneut anmelden. Bis dahin ist dein Tresor offline verfügbar."+
 	"Sitzung abgelaufen – dein lokaler Tresor ist weiter lesbar. Melde dich erneut an, um wieder zu synchronisieren."+
-	"Deine Anmeldung konnte nicht gespeichert werden. Melde dich erneut an, damit GoVault nach dem Sperren weiter synchronisieren kann."+
+	"Deine Anmeldung konnte nicht gespeichert werden. Melde dich erneut an, damit GoVault Plus nach dem Sperren weiter synchronisieren kann."+
 	"Erneut anmelden"+
 	"Einträge im Papierkorb können wiederhergestellt werden."+
 	"Papierkorb leeren"+
@@ -5121,7 +5133,7 @@ var textsDe = i18n.NewTexts(""+
 	"Aktualisierung nicht möglich: Felder oder Websites lassen sich nicht sicher zuordnen"+
 	"Vorhandener Eintrag ist schreibgeschützt"+
 	"Geschützt: Aktualisieren fragt dein Master-Passwort ab"+
-	"GoVault kann diesen Eintragstyp noch nicht speichern, daher wird er übersprungen."+
+	"GoVault Plus kann diesen Eintragstyp noch nicht speichern, daher wird er übersprungen."+
 	"Mehrere Einträge tragen diesen Namen, daher keine automatische Zuordnung. Wähle „Erstellen“, um ihn neu anzulegen."+
 	"Im Backup archiviert; wird im Tresor erstellt, da Archiv Premium erfordert."+
 	"Name"+
@@ -5140,7 +5152,7 @@ var textsDe = i18n.NewTexts(""+
 	"Benutzerdefinierte Felder"+
 	"Allgemein"+
 	"Sprache"+
-	"Die Anzeigesprache von GoVault. „Systemstandard“ folgt der Systemsprache."+
+	"Die Anzeigesprache von GoVault Plus. „Systemstandard“ folgt der Systemsprache."+
 	"Systemstandard"+
 	"Konto"+
 	"Konto hinzufügen…"+
@@ -5184,13 +5196,13 @@ var textsDe = i18n.NewTexts(""+
 	"Infoleiste"+
 	"Menüleisten-Symbol anzeigen"+
 	"Infoleisten-Symbol anzeigen"+
-	"GoVault über die Menüleiste öffnen, synchronisieren oder sperren."+
-	"GoVault über die Infoleiste öffnen, synchronisieren oder sperren."+
+	"GoVault Plus über die Menüleiste öffnen, synchronisieren oder sperren."+
+	"GoVault Plus über die Infoleiste öffnen, synchronisieren oder sperren."+
 	"Bei Anmeldung starten"+
-	"Startet GoVault automatisch beim Anmelden."+
+	"Startet GoVault Plus automatisch beim Anmelden."+
 	"Dock-Symbol ausblenden"+
-	"GoVault nur in der Menüleiste anzeigen."+
-	"Aktiviere zuerst das Menüleisten-Symbol, damit GoVault erreichbar bleibt."+
+	"GoVault Plus nur in der Menüleiste anzeigen."+
+	"Aktiviere zuerst das Menüleisten-Symbol, damit GoVault Plus erreichbar bleibt."+
 	"Über"+
 	"(Entwicklung)"+
 	"SSH-Agent"+
@@ -5211,49 +5223,49 @@ var textsDe = i18n.NewTexts(""+
 	"Befehlszeile"+
 	"Befehlszeilentool gv"+
 	"Nutze deinen Tresor im Terminal und in Skripten mit Bitwarden-CLI-Befehlen. Die Installation legt einen Link unter /usr/local/bin/gv an."+
-	"Diese Kopie von GoVault enthält den Befehl gv nicht."+
-	"Um den Befehl gv für alle Benutzer dieses Mac zu installieren, verwende die signierte GoVault-Version im Ordner „Programme“."+
+	"Diese Kopie von GoVault Plus enthält den Befehl gv nicht."+
+	"Um den Befehl gv für alle Benutzer dieses Mac zu installieren, verwende die signierte GoVault Plus-Version im Ordner „Programme“."+
 	"Installieren"+
 	"Reparieren"+
 	"Deinstallieren"+
-	"GoVault möchte den Befehl gv in /usr/local/bin ändern."+
+	"GoVault Plus möchte den Befehl gv in /usr/local/bin ändern."+
 	"Der Befehl gv wurde inzwischen geändert. Prüfe den Status und versuche es erneut."+
 	"Befehl gv konnte nicht geändert werden"+
 	"Touch ID auf diesem Mac nicht verfügbar – kopple eine Touch ID-Tastatur oder richte es in den Systemeinstellungen ein."+
-	"Nach dem ersten Entsperren von GoVault verwenden Sie bis zum Beenden Ihre Windows-PIN, Ihr Gesicht oder Ihren Fingerabdruck."+
-	"Funktioniert auch nach einem Neustart von GoVault."+
+	"Nach dem ersten Entsperren von GoVault Plus verwenden Sie bis zum Beenden Ihre Windows-PIN, Ihr Gesicht oder Ihren Fingerabdruck."+
+	"Funktioniert auch nach einem Neustart von GoVault Plus."+
 	"Entsperre mit deinem Master-Passwort, um Windows Hello erneut einzurichten."+
 	"Windows Hello ist nicht verfügbar. Prüfe die Windows-Anmeldeoptionen."+
 	"Speichert einen geschützten Schlüssel im System-Schlüsselbund zum schnellen Entsperren."+
 	"Hardware-Schutz: macOS gibt den Schlüssel erst nach Touch ID frei."+
 	"Automatisch abfragen"+
-	"GoVault öffnen"+
+	"GoVault Plus öffnen"+
 	"Jetzt synchronisieren"+
 	"Jetzt sperren"+
-	"GoVault beenden"+
+	"GoVault Plus beenden"+
 	"Bearbeiten"+
 	"Fenster"+
 	"Dieses Konto erfordert Zwei-Faktor-Authentifizierung."+
 	"Ungültige E-Mail oder falsches Master-Passwort."+
 	"Server nicht erreichbar. Prüfe Verbindung und Server-URL."+
-	"Der Server hat auf eine andere Adresse weitergeleitet; GoVault folgt keinen Weiterleitungen."+
+	"Der Server hat auf eine andere Adresse weitergeleitet; GoVault Plus folgt keinen Weiterleitungen."+
 	"Der Server konnte diesen Eintrag nicht finden. Synchronisiere und versuche es erneut."+
 	"Dieser Eintrag wurde auf einem anderen Gerät geändert. Synchronisiere und versuche es erneut."+
 	"Anhänge dürfen höchstens 100 MiB groß sein."+
 	"Dieser Server unterstützt kein Archiv. Erfordert Vaultwarden 1.36 oder neuer."+
 	"Das Archiv erfordert eine Premium-Mitgliedschaft."+
 	"Deine Konto-ID konnte vom Server nicht bestätigt werden. Synchronisiere und versuche es erneut."+
-	"Der Server hat die Änderung nicht bestätigt. GoVault hat synchronisiert, um den aktuellen Stand anzuzeigen."+
+	"Der Server hat die Änderung nicht bestätigt. GoVault Plus hat synchronisiert, um den aktuellen Stand anzuzeigen."+
 	"Einträge im Papierkorb können nicht archiviert werden. Stelle den Eintrag zuerst wieder her."+
 	"Der Tresor ist gesperrt. Entsperre ihn und versuche es erneut."+
 	"Du bist nicht angemeldet."+
 	"Dieser Eintrag ist nicht mehr in deinem Tresor."+
 	"Dieser Ordner ist nicht mehr in deinem Tresor."+
 	"Dieser Eintrag ist schreibgeschützt."+
-	"GoVault kann die Einträge dieser Organisation nicht lesen. Synchronisiere und versuche es erneut."+
+	"GoVault Plus kann die Einträge dieser Organisation nicht lesen. Synchronisiere und versuche es erneut."+
 	"Dieser Anhang ist nicht mehr im Eintrag vorhanden."+
 	"Deine Organisation blendet die Geheimnisse dieses Eintrags aus."+
-	"Der Server verlangt einen Anhang-Upload, den GoVault nicht unterstützt."+
+	"Der Server verlangt einen Anhang-Upload, den GoVault Plus nicht unterstützt."+
 	"Die gespeicherte Anmeldung gehört zu einem anderen Server als diese Tresorkopie. Melde dich erneut an."+
 	"Zum Synchronisieren erneut anmelden. Bis dahin ist dein Tresor offline verfügbar."+
 	"Diese Anmeldung gehört zu einem anderen Konto als der Tresor auf diesem Gerät. Melde dich zuerst ab, um das Konto zu wechseln."+
@@ -5265,15 +5277,15 @@ var textsDe = i18n.NewTexts(""+
 	"Der SSO-Callback konnte nicht überprüft werden. Versuche dich erneut anzumelden."+
 	"Das Konto hat sich seit der Bestätigung geändert. Versuche es erneut."+
 	"Der Server hat die Änderung, aber die lokale Kopie konnte nicht aktualisiert werden. Synchronisiere zum Aktualisieren."+
-	"Dieser Eintrag enthält verschlüsselte Daten, die GoVault nicht auf einen neuen Schlüssel kopieren kann."+
-	"Dieser Eintrag hat ein Format, das GoVault noch nicht lesen kann."+
+	"Dieser Eintrag enthält verschlüsselte Daten, die GoVault Plus nicht auf einen neuen Schlüssel kopieren kann."+
+	"Dieser Eintrag hat ein Format, das GoVault Plus noch nicht lesen kann."+
 	"Der Eintrag wurde nach der Importprüfung geändert. Prüfe ihn erneut."+
 	"Zum Aktualisieren dieses geschützten Eintrags ist dein Master-Passwort erforderlich."+
-	"GoVault kann diesen Eintragstyp noch nicht speichern."+
-	"GoVault kann nicht erkennen, welchen vorhandenen Einträgen die Backup-Einträge entsprechen."+
+	"GoVault Plus kann diesen Eintragstyp noch nicht speichern."+
+	"GoVault Plus kann nicht erkennen, welchen vorhandenen Einträgen die Backup-Einträge entsprechen."+
 	"Ein Passkey konnte nicht entschlüsselt werden."+
 	"Das Backup-Passwort ist falsch."+
-	"Das verschlüsselte Backup wäre zu groß für den erneuten Import in GoVault."+
+	"Das verschlüsselte Backup wäre zu groß für den erneuten Import in GoVault Plus."+
 	"Einträge sortieren"+
 	"Name A–Z"+
 	"Name Z–A"+
@@ -5284,7 +5296,7 @@ var textsDe = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"Erscheinungsbild"+
-	"GoVault hell oder dunkel anzeigen oder dem System folgen."+
+	"GoVault Plus hell oder dunkel anzeigen oder dem System folgen."+
 	"System"+
 	"Hell"+
 	"Dunkel"+
@@ -5309,17 +5321,20 @@ var textsDe = i18n.NewTexts(""+
 	"Persönlicher API-Schlüssel"+
 	"Gib Server-URL, E-Mail, Client-ID, Client-Secret und Master-Passwort ein."+
 	"Das Master-Passwort wird nur lokal zum Entschlüsseln verwendet und nie an den Server gesendet."+
-	"Anmeldeprofil importieren (.gvprofile)"+
+	"Datei wählen (.bwcred / .gvprofile)"+
+	"Anmeldedatei zum Anmelden ablegen"+
+	"Loslassen zum Importieren & Anmelden"+
+	"Unterstützt .bwcred-Sofortanmeldung & verschlüsselte .gvprofile"+
 	"Anmeldeprofil exportieren"+
 	"Speichert eine verschlüsselte .gvprofile-Datei mit Server, E-Mail und optionalem API-Schlüssel (ohne Master-Passwort)."+
-	"Lege nur eine einzelne .gvprofile-Datei ab."+
+	"Bitte nur eine einzelne .bwcred- oder .gvprofile-Datei ablegen."+
 	"Anmeldeprofil importieren"+
-	"GoVault-Anmeldeprofil"+
+	"GoVault Plus-Anmeldedateien (.bwcred, .gvprofile)"+
 	"Gib die Profil-Passphrase ein."+
 	"Falsche Profil-Passphrase."+
 	"Dieses Profil gehört zu einer anderen E-Mail-Adresse als der gesperrte Tresor."+
 	"Dieses Profil verweist auf einen anderen Server als der gesperrte Tresor."+
-	"Diese Datei ist kein gültiges GoVault-Anmeldeprofil."+
+	"Diese Datei ist keine gültige .bwcred- oder .gvprofile-Anmeldedatei."+
 	"Die Profildatei ist zu groß (max. 64 KiB)."+
 	"Anmeldeprofil entsperren"+
 	"Gib die Passphrase zum Entschlüsseln dieses Profils ein."+
@@ -5447,7 +5462,7 @@ var textsDe = i18n.NewTexts(""+
 		12,
 		15,
 		14,
-		20,
+		25,
 		56,
 		10,
 		6,
@@ -5464,7 +5479,7 @@ var textsDe = i18n.NewTexts(""+
 		4,
 		60,
 		33,
-		96,
+		101,
 		110,
 		22,
 		29,
@@ -5497,11 +5512,11 @@ var textsDe = i18n.NewTexts(""+
 		28,
 		103,
 		102,
-		20,
+		25,
 		10,
 		30,
 		12,
-		37,
+		42,
 		13,
 		10,
 		11,
@@ -5517,7 +5532,7 @@ var textsDe = i18n.NewTexts(""+
 		58,
 		27,
 		22,
-		32,
+		37,
 		36,
 		115,
 		31,
@@ -5525,8 +5540,8 @@ var textsDe = i18n.NewTexts(""+
 		59,
 		29,
 		9,
-		18,
-		21,
+		23,
+		26,
 		88,
 		71,
 		69,
@@ -5537,7 +5552,7 @@ var textsDe = i18n.NewTexts(""+
 		54,
 		15,
 		40,
-		21,
+		26,
 		122,
 		8,
 		10,
@@ -5577,7 +5592,7 @@ var textsDe = i18n.NewTexts(""+
 		11,
 		82,
 		113,
-		130,
+		135,
 		15,
 		57,
 		17,
@@ -5874,7 +5889,7 @@ var textsDe = i18n.NewTexts(""+
 		85,
 		41,
 		55,
-		82,
+		87,
 		120,
 		75,
 		4,
@@ -5893,7 +5908,7 @@ var textsDe = i18n.NewTexts(""+
 		25,
 		9,
 		7,
-		77,
+		82,
 		14,
 		5,
 		20,
@@ -5937,13 +5952,13 @@ var textsDe = i18n.NewTexts(""+
 		10,
 		28,
 		27,
-		68,
-		67,
+		73,
+		72,
 		21,
-		42,
+		47,
 		22,
-		40,
-		74,
+		45,
+		79,
 		5,
 		13,
 		9,
@@ -5964,49 +5979,49 @@ var textsDe = i18n.NewTexts(""+
 		12,
 		20,
 		136,
-		53,
-		129,
+		58,
+		134,
 		12,
 		10,
 		14,
-		56,
+		61,
 		83,
 		39,
 		121,
-		124,
-		50,
+		129,
+		55,
 		75,
 		71,
 		90,
 		67,
 		20,
-		15,
+		20,
 		21,
 		13,
-		15,
+		20,
 		10,
 		7,
 		53,
 		48,
 		58,
-		92,
+		97,
 		85,
 		95,
 		47,
 		78,
 		49,
 		96,
-		109,
+		114,
 		94,
 		62,
 		25,
 		47,
 		46,
 		37,
-		98,
+		103,
 		50,
 		63,
-		72,
+		77,
 		103,
 		82,
 		128,
@@ -6018,15 +6033,15 @@ var textsDe = i18n.NewTexts(""+
 		82,
 		71,
 		119,
-		106,
-		65,
+		111,
+		70,
 		71,
 		85,
-		53,
-		93,
+		58,
+		98,
 		47,
 		31,
-		78,
+		83,
 		19,
 		10,
 		10,
@@ -6037,7 +6052,7 @@ var textsDe = i18n.NewTexts(""+
 		18,
 		17,
 		16,
-		57,
+		62,
 		6,
 		4,
 		6,
@@ -6062,17 +6077,20 @@ var textsDe = i18n.NewTexts(""+
 		28,
 		73,
 		95,
-		38,
+		36,
+		33,
+		36,
+		65,
 		25,
 		120,
-		43,
+		63,
 		25,
-		21,
+		49,
 		30,
 		26,
 		79,
 		73,
-		53,
+		69,
 		43,
 		24,
 		57,
@@ -6203,7 +6221,7 @@ var textsEs = i18n.NewTexts(""+
 	"Identidades"+
 	"Notas seguras"+
 	"Claves SSH"+
-	"Iniciar sesión en GoVault"+
+	"Iniciar sesión en GoVault Plus"+
 	"Conéctate a tu servidor Bitwarden o Vaultwarden."+
 	"URL del servidor"+
 	"Correo electrónico"+
@@ -6220,7 +6238,7 @@ var textsEs = i18n.NewTexts(""+
 	"o"+
 	"Se requiere la URL del servidor para iniciar sesión con SSO."+
 	"Completa el inicio de sesión en tu navegador"+
-	"Completa el inicio de sesión único en la ventana del navegador que se abrió y vuelve a GoVault."+
+	"Completa el inicio de sesión único en la ventana del navegador que se abrió y vuelve a GoVault Plus."+
 	"No se pudo abrir el navegador. Configura un navegador predeterminado e intenta iniciar sesión de nuevo."+
 	"Volver a abrir el navegador"+
 	"Mostrar u ocultar contraseña"+
@@ -6253,11 +6271,11 @@ var textsEs = i18n.NewTexts(""+
 	"Verifica tu identidad"+
 	"Código de verificación no válido o caducado. Compruébalo o elige “Reenviar código” para obtener uno nuevo."+
 	"Bitwarden pide este código en cada dispositivo nuevo para cuentas sin autenticación en dos pasos."+
-	"GoVault está bloqueado"+
+	"GoVault Plus está bloqueado"+
 	"Desbloquear"+
 	"o usa tu contraseña maestra"+
 	"Contraseña de la aplicación"+
-	"Desbloquea GoVault en este dispositivo."+
+	"Desbloquea GoVault Plus en este dispositivo."+
 	"Configurar…"+
 	"Cambiar…"+
 	"Desactivar"+
@@ -6273,7 +6291,7 @@ var textsEs = i18n.NewTexts(""+
 	"Se necesita acceso al almacén de credenciales del sistema."+
 	"o usa la contraseña de la aplicación"+
 	"Usar contraseña de la aplicación"+
-	"Solo hasta cerrar GoVault."+
+	"Solo hasta cerrar GoVault Plus."+
 	"Disponible incluso después de reiniciar."+
 	"Desbloquear con la contraseña de la aplicación después de reiniciar. Un PIN corto no tiene protección por hardware contra intentos de adivinación."+
 	"Cerrar sesión o cambiar cuenta…"+
@@ -6281,8 +6299,8 @@ var textsEs = i18n.NewTexts(""+
 	"Las cajas fuertes bloqueadas permanecen cifradas en este dispositivo."+
 	"Introduce tu contraseña maestra."+
 	"Biometría"+
-	"Desbloquear GoVault"+
-	"desbloquear GoVault"+
+	"Desbloquear GoVault Plus"+
+	"desbloquear GoVault Plus"+
 	"Clave biométrica guardada no disponible. Desbloquea con tu contraseña maestra."+
 	"Clave biométrica dañada. Desbloquea con tu contraseña maestra."+
 	"Clave biométrica no válida. Desbloquea con tu contraseña maestra."+
@@ -6293,7 +6311,7 @@ var textsEs = i18n.NewTexts(""+
 	"No se pudo activar el desbloqueo biométrico"+
 	"Caja fuerte bloqueada"+
 	"Bloqueado automáticamente por inactividad."+
-	"¿Cerrar sesión en GoVault?"+
+	"¿Cerrar sesión en GoVault Plus?"+
 	"Se eliminarán de este dispositivo la caché cifrada local de la caja fuerte y la clave biométrica guardada."+
 	"Cerrar sesión"+
 	"Sesión cerrada"+
@@ -6333,7 +6351,7 @@ var textsEs = i18n.NewTexts(""+
 	"ahora mismo"+
 	"Inicia sesión de nuevo para sincronizar. Mientras tanto tu caja fuerte está disponible sin conexión."+
 	"Sesión caducada — tu caja fuerte en caché sigue siendo legible. Inicia sesión de nuevo para reanudar la sincronización."+
-	"No se pudo guardar tu inicio de sesión. Inicia sesión de nuevo para que GoVault pueda sincronizar tras bloquearse."+
+	"No se pudo guardar tu inicio de sesión. Inicia sesión de nuevo para que GoVault Plus pueda sincronizar tras bloquearse."+
 	"Iniciar sesión de nuevo"+
 	"Los elementos de la papelera se pueden restaurar."+
 	"Vaciar papelera"+
@@ -6630,7 +6648,7 @@ var textsEs = i18n.NewTexts(""+
 	"no se puede actualizar: sus campos o sitios web no pueden emparejarse con seguridad"+
 	"el elemento existente es de solo lectura"+
 	"protegido: actualizar solicita tu contraseña maestra"+
-	"GoVault aún no puede guardar este tipo de elemento, por lo que se omite."+
+	"GoVault Plus aún no puede guardar este tipo de elemento, por lo que se omite."+
 	"Varios elementos tienen este nombre y no se puede emparejar con ninguno. Elige “Crear” para añadirlo como nuevo."+
 	"Archivado en la copia; se crea en tu caja fuerte porque el archivo requiere suscripción Premium."+
 	"Nombre"+
@@ -6649,7 +6667,7 @@ var textsEs = i18n.NewTexts(""+
 	"Campos personalizados"+
 	"General"+
 	"Idioma"+
-	"Idioma que muestra GoVault. “Predeterminado del sistema” sigue el idioma del sistema."+
+	"Idioma que muestra GoVault Plus. “Predeterminado del sistema” sigue el idioma del sistema."+
 	"Predeterminado del sistema"+
 	"Cuenta"+
 	"Añadir cuenta…"+
@@ -6693,13 +6711,13 @@ var textsEs = i18n.NewTexts(""+
 	"Bandeja"+
 	"Mostrar icono en barra de menús"+
 	"Mostrar icono en bandeja"+
-	"Abre, sincroniza o bloquea GoVault desde la barra de menús."+
-	"Abre, sincroniza o bloquea GoVault desde la bandeja del sistema."+
+	"Abre, sincroniza o bloquea GoVault Plus desde la barra de menús."+
+	"Abre, sincroniza o bloquea GoVault Plus desde la bandeja del sistema."+
 	"Abrir al iniciar sesión"+
-	"Inicia GoVault automáticamente al iniciar sesión."+
+	"Inicia GoVault Plus automáticamente al iniciar sesión."+
 	"Ocultar icono del Dock"+
-	"Mantener GoVault solo en la barra de menús."+
-	"Activa primero el icono de la barra de menús para mantener accesible GoVault."+
+	"Mantener GoVault Plus solo en la barra de menús."+
+	"Activa primero el icono de la barra de menús para mantener accesible GoVault Plus."+
 	"Acerca de"+
 	"(desarrollo)"+
 	"Agente SSH"+
@@ -6720,49 +6738,49 @@ var textsEs = i18n.NewTexts(""+
 	"Línea de comandos"+
 	"Herramienta de línea de comandos gv"+
 	"Usa tu caja fuerte desde Terminal y scripts con comandos de Bitwarden CLI. Al instalar se añade un enlace en /usr/local/bin/gv."+
-	"Esta copia de GoVault no incluye el comando gv."+
-	"Para instalar el comando gv para todos los usuarios de este Mac, usa la versión firmada de GoVault en la carpeta Aplicaciones."+
+	"Esta copia de GoVault Plus no incluye el comando gv."+
+	"Para instalar el comando gv para todos los usuarios de este Mac, usa la versión firmada de GoVault Plus en la carpeta Aplicaciones."+
 	"Instalar"+
 	"Reparar"+
 	"Desinstalar"+
-	"GoVault quiere cambiar el comando gv en /usr/local/bin."+
+	"GoVault Plus quiere cambiar el comando gv en /usr/local/bin."+
 	"El comando gv cambió mientras tanto. Revisa su estado e inténtalo de nuevo."+
 	"No se pudo cambiar el comando gv"+
 	"Touch ID no está disponible en este Mac — enlaza un teclado con Touch ID o configúralo en Ajustes del Sistema."+
-	"Tras desbloquear GoVault una vez en cada inicio, puedes usar tu PIN de Windows, tu rostro o tu huella."+
-	"Funciona después de cerrar y volver a abrir GoVault."+
+	"Tras desbloquear GoVault Plus una vez en cada inicio, puedes usar tu PIN de Windows, tu rostro o tu huella."+
+	"Funciona después de cerrar y volver a abrir GoVault Plus."+
 	"Desbloquea con tu contraseña maestra para volver a configurar Windows Hello."+
 	"Windows Hello no está disponible. Revisa las opciones de inicio de sesión de Windows."+
 	"Guarda una clave envuelta en el llavero del sistema para desbloquear rápido."+
 	"Protección por hardware: macOS solo libera la clave tras Touch ID."+
 	"Solicitar automáticamente"+
-	"Abrir GoVault"+
+	"Abrir GoVault Plus"+
 	"Sincronizar ahora"+
 	"Bloquear ahora"+
-	"Salir de GoVault"+
+	"Salir de GoVault Plus"+
 	"Edición"+
 	"Ventana"+
 	"Esta cuenta requiere autenticación en dos pasos."+
 	"Correo electrónico o contraseña maestra no válidos."+
 	"Servidor inaccesible. Comprueba tu conexión y la URL del servidor."+
-	"El servidor redirigió a otra dirección; GoVault no sigue redirecciones."+
+	"El servidor redirigió a otra dirección; GoVault Plus no sigue redirecciones."+
 	"El servidor no encontró este elemento. Sincroniza e inténtalo de nuevo."+
 	"Este elemento cambió en otro dispositivo. Sincroniza e inténtalo de nuevo."+
 	"Los adjuntos tienen un límite de 100 MiB."+
 	"Este servidor no admite Archivo. Requiere Vaultwarden 1.36 o posterior."+
 	"El archivo requiere una suscripción Premium."+
 	"No se pudo confirmar tu ID de cuenta con el servidor. Sincroniza e inténtalo de nuevo."+
-	"El servidor no confirmó el cambio. GoVault sincronizó para mostrar dónde está el elemento."+
+	"El servidor no confirmó el cambio. GoVault Plus sincronizó para mostrar dónde está el elemento."+
 	"Los elementos de la papelera no pueden archivarse. Restaura el elemento primero."+
 	"La caja fuerte está bloqueada. Desbloquéala e inténtalo de nuevo."+
 	"No has iniciado sesión."+
 	"Este elemento ya no está en tu caja fuerte."+
 	"Esta carpeta ya no está en tu caja fuerte."+
 	"Este elemento es de solo lectura."+
-	"GoVault no puede leer los elementos de esta organización. Sincroniza e inténtalo de nuevo."+
+	"GoVault Plus no puede leer los elementos de esta organización. Sincroniza e inténtalo de nuevo."+
 	"Este adjunto ya no está en el elemento."+
 	"Tu organización oculta los secretos de este elemento."+
-	"El servidor solicitó una carga de adjunto no compatible con GoVault."+
+	"El servidor solicitó una carga de adjunto no compatible con GoVault Plus."+
 	"El inicio de sesión guardado pertenece a un servidor distinto al de esta copia. Inicia sesión de nuevo."+
 	"Inicia sesión de nuevo para sincronizar. Mientras tanto tu caja fuerte está disponible sin conexión."+
 	"Esto inicia sesión en una cuenta distinta a la de la caja fuerte en este dispositivo. Para cambiar de cuenta, cierra sesión primero."+
@@ -6774,15 +6792,15 @@ var textsEs = i18n.NewTexts(""+
 	"No se pudo verificar la respuesta de SSO. Intenta iniciar sesión de nuevo."+
 	"La cuenta cambió desde que se confirmó. Inténtalo de nuevo."+
 	"El servidor tiene el cambio, pero no se pudo actualizar la copia en este dispositivo. Sincroniza para actualizarla."+
-	"Este elemento contiene datos cifrados que GoVault no puede copiar a una nueva clave."+
-	"Este elemento tiene un formato que GoVault aún no puede leer."+
+	"Este elemento contiene datos cifrados que GoVault Plus no puede copiar a una nueva clave."+
+	"Este elemento tiene un formato que GoVault Plus aún no puede leer."+
 	"El elemento cambió después de revisar la importación. Revísala de nuevo."+
 	"Actualizar este elemento protegido requiere tu contraseña maestra."+
-	"GoVault aún no puede guardar este tipo de elemento."+
-	"GoVault no puede determinar a qué elementos existentes corresponden los de la copia."+
+	"GoVault Plus aún no puede guardar este tipo de elemento."+
+	"GoVault Plus no puede determinar a qué elementos existentes corresponden los de la copia."+
 	"No se pudo descifrar una clave de acceso."+
 	"La contraseña de la copia de seguridad es incorrecta."+
-	"La copia cifrada sería demasiado grande para volver a importarla en GoVault."+
+	"La copia cifrada sería demasiado grande para volver a importarla en GoVault Plus."+
 	"Ordenar elementos"+
 	"Nombre A–Z"+
 	"Nombre Z–A"+
@@ -6793,7 +6811,7 @@ var textsEs = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"Aspecto"+
-	"Muestra GoVault en modo claro u oscuro, o sigue el sistema."+
+	"Muestra GoVault Plus en modo claro u oscuro, o sigue el sistema."+
 	"Sistema"+
 	"Claro"+
 	"Oscuro"+
@@ -6818,17 +6836,20 @@ var textsEs = i18n.NewTexts(""+
 	"Secreto de clave API personal"+
 	"Introduce la URL del servidor, correo, ID de cliente, secreto y contraseña maestra."+
 	"La contraseña maestra solo se usa localmente para descifrar la bóveda y nunca se envía al servidor."+
-	"Importar perfil de acceso (.gvprofile)"+
+	"Elegir archivo (.bwcred / .gvprofile)"+
+	"Arrastra un archivo de credenciales"+
+	"Suelta para importar e iniciar sesión"+
+	"Compatible con .bwcred directo y .gvprofile cifrado"+
 	"Exportar perfil de acceso"+
 	"Guarda un archivo .gvprofile cifrado con servidor, correo y clave API opcional (nunca tu contraseña maestra)."+
-	"Suelta un único archivo .gvprofile."+
+	"Suelta un único archivo .bwcred o .gvprofile."+
 	"Importar perfil de acceso"+
-	"Perfil de acceso de GoVault"+
+	"Credenciales de GoVault Plus (.bwcred, .gvprofile)"+
 	"Introduce la frase de paso del perfil."+
 	"Frase de paso incorrecta."+
 	"Este perfil pertenece a un correo distinto al de la bóveda bloqueada."+
 	"Este perfil apunta a un servidor distinto al de la bóveda bloqueada."+
-	"Este archivo no es un perfil de acceso válido de GoVault."+
+	"Este archivo no es un archivo de inicio de sesión .bwcred o .gvprofile válido."+
 	"El archivo de perfil es demasiado grande (máx. 64 KiB)."+
 	"Desbloquear perfil de acceso"+
 	"Introduce la frase de paso con la que se cifró este perfil."+
@@ -6956,7 +6977,7 @@ var textsEs = i18n.NewTexts(""+
 		11,
 		13,
 		10,
-		26,
+		31,
 		49,
 		16,
 		19,
@@ -6973,7 +6994,7 @@ var textsEs = i18n.NewTexts(""+
 		1,
 		61,
 		45,
-		98,
+		103,
 		104,
 		27,
 		29,
@@ -7006,11 +7027,11 @@ var textsEs = i18n.NewTexts(""+
 		21,
 		115,
 		99,
-		23,
+		28,
 		11,
 		28,
 		29,
-		39,
+		44,
 		13,
 		10,
 		10,
@@ -7026,7 +7047,7 @@ var textsEs = i18n.NewTexts(""+
 		59,
 		38,
 		34,
-		26,
+		31,
 		41,
 		151,
 		34,
@@ -7034,8 +7055,8 @@ var textsEs = i18n.NewTexts(""+
 		69,
 		33,
 		10,
-		19,
-		19,
+		24,
+		24,
 		80,
 		65,
 		68,
@@ -7046,7 +7067,7 @@ var textsEs = i18n.NewTexts(""+
 		44,
 		21,
 		43,
-		28,
+		33,
 		109,
 		14,
 		15,
@@ -7086,7 +7107,7 @@ var textsEs = i18n.NewTexts(""+
 		11,
 		103,
 		125,
-		116,
+		121,
 		24,
 		49,
 		15,
@@ -7383,7 +7404,7 @@ var textsEs = i18n.NewTexts(""+
 		83,
 		40,
 		53,
-		73,
+		78,
 		117,
 		97,
 		6,
@@ -7402,7 +7423,7 @@ var textsEs = i18n.NewTexts(""+
 		21,
 		7,
 		6,
-		89,
+		94,
 		26,
 		6,
 		17,
@@ -7446,13 +7467,13 @@ var textsEs = i18n.NewTexts(""+
 		7,
 		32,
 		24,
-		60,
-		64,
+		65,
+		69,
 		24,
-		51,
+		56,
 		22,
-		44,
-		78,
+		49,
+		83,
 		9,
 		12,
 		10,
@@ -7473,49 +7494,49 @@ var textsEs = i18n.NewTexts(""+
 		18,
 		36,
 		128,
-		47,
-		127,
+		52,
+		132,
 		8,
 		7,
 		11,
-		55,
+		60,
 		77,
 		32,
 		114,
-		102,
-		53,
+		107,
+		58,
 		77,
 		87,
 		77,
 		67,
 		26,
-		13,
+		18,
 		17,
 		14,
-		16,
+		21,
 		8,
 		7,
 		49,
 		54,
 		67,
-		73,
+		78,
 		73,
 		76,
 		42,
 		71,
 		45,
 		87,
-		94,
+		99,
 		80,
 		68,
 		24,
 		44,
 		43,
 		33,
-		92,
+		97,
 		40,
 		54,
-		69,
+		74,
 		105,
 		103,
 		134,
@@ -7527,15 +7548,15 @@ var textsEs = i18n.NewTexts(""+
 		75,
 		62,
 		115,
-		84,
-		62,
+		89,
+		67,
 		76,
 		67,
-		52,
-		85,
+		57,
+		90,
 		41,
 		54,
-		77,
+		82,
 		17,
 		12,
 		12,
@@ -7546,7 +7567,7 @@ var textsEs = i18n.NewTexts(""+
 		18,
 		17,
 		7,
-		59,
+		64,
 		7,
 		5,
 		6,
@@ -7571,17 +7592,20 @@ var textsEs = i18n.NewTexts(""+
 		29,
 		84,
 		102,
+		37,
+		35,
 		38,
+		51,
 		25,
 		110,
-		36,
+		46,
 		25,
-		27,
+		50,
 		38,
 		25,
 		70,
 		69,
-		58,
+		80,
 		56,
 		28,
 		60,
@@ -7712,7 +7736,7 @@ var textsFr = i18n.NewTexts(""+
 	"Identités"+
 	"Notes sécurisées"+
 	"Clés SSH"+
-	"Se connecter à GoVault"+
+	"Se connecter à GoVault Plus"+
 	"Connectez-vous à votre serveur Bitwarden ou Vaultwarden."+
 	"URL du serveur"+
 	"Adresse e-mail"+
@@ -7729,7 +7753,7 @@ var textsFr = i18n.NewTexts(""+
 	"ou"+
 	"L’URL du serveur est requise pour la connexion SSO."+
 	"Terminez la connexion dans votre navigateur"+
-	"Terminez l’authentification unique dans la fenêtre de navigateur ouverte, puis revenez dans GoVault."+
+	"Terminez l’authentification unique dans la fenêtre de navigateur ouverte, puis revenez dans GoVault Plus."+
 	"Impossible d’ouvrir le navigateur. Définissez un navigateur par défaut et réessayez de vous connecter."+
 	"Rouvrir le navigateur"+
 	"Afficher ou masquer le mot de passe"+
@@ -7762,11 +7786,11 @@ var textsFr = i18n.NewTexts(""+
 	"Vérifiez votre identité"+
 	"Code de vérification invalide ou expiré. Vérifiez-le ou choisissez « Renvoyer le code »."+
 	"Bitwarden demande ce code sur chaque nouvel appareil pour les comptes sans authentification à deux facteurs."+
-	"GoVault est verrouillé"+
+	"GoVault Plus est verrouillé"+
 	"Déverrouiller"+
 	"ou utiliser le mot de passe principal"+
 	"Mot de passe de l’application"+
-	"Déverrouillez GoVault sur cet appareil."+
+	"Déverrouillez GoVault Plus sur cet appareil."+
 	"Configurer…"+
 	"Modifier…"+
 	"Désactiver"+
@@ -7782,7 +7806,7 @@ var textsFr = i18n.NewTexts(""+
 	"L’accès au trousseau du système est nécessaire."+
 	"ou utilisez le mot de passe de l’application"+
 	"Utiliser le mot de passe de l’application"+
-	"Jusqu’à la fermeture de GoVault uniquement."+
+	"Jusqu’à la fermeture de GoVault Plus uniquement."+
 	"Disponible même après un redémarrage."+
 	"Déverrouiller après redémarrage avec le mot de passe de l’application. Un code court ne bénéficie d’aucune protection matérielle contre les essais répétés."+
 	"Se déconnecter ou changer de compte…"+
@@ -7790,8 +7814,8 @@ var textsFr = i18n.NewTexts(""+
 	"Les coffres verrouillés restent chiffrés sur cet appareil."+
 	"Saisissez votre mot de passe principal."+
 	"Biométrie"+
-	"Déverrouiller GoVault"+
-	"déverrouiller GoVault"+
+	"Déverrouiller GoVault Plus"+
+	"déverrouiller GoVault Plus"+
 	"Clé biométrique enregistrée indisponible. Déverrouillez avec le mot de passe principal."+
 	"Clé biométrique corrompue. Déverrouillez avec le mot de passe principal."+
 	"Clé biométrique invalide. Déverrouillez avec le mot de passe principal."+
@@ -7802,7 +7826,7 @@ var textsFr = i18n.NewTexts(""+
 	"Impossible d’activer le déverrouillage biométrique"+
 	"Coffre verrouillé"+
 	"Verrouillé automatiquement après inactivité."+
-	"Se déconnecter de GoVault ?"+
+	"Se déconnecter de GoVault Plus ?"+
 	"Le cache chiffré local du coffre et la clé biométrique enregistrée seront supprimés de cet appareil."+
 	"Se déconnecter"+
 	"Déconnecté"+
@@ -7842,7 +7866,7 @@ var textsFr = i18n.NewTexts(""+
 	"à l’instant"+
 	"Reconnectez-vous pour synchroniser. Votre coffre reste accessible hors ligne en attendant."+
 	"Session expirée — votre coffre en cache reste lisible. Reconnectez-vous pour reprendre la synchronisation."+
-	"Votre connexion n’a pas pu être enregistrée. Reconnectez-vous afin que GoVault puisse synchroniser après le verrouillage."+
+	"Votre connexion n’a pas pu être enregistrée. Reconnectez-vous afin que GoVault Plus puisse synchroniser après le verrouillage."+
 	"Se reconnecter"+
 	"Les éléments de la corbeille peuvent être restaurés."+
 	"Vider la corbeille"+
@@ -8139,7 +8163,7 @@ var textsFr = i18n.NewTexts(""+
 	"Impossible de mettre à jour : ses champs ou sites web ne peuvent pas être associés de façon sûre"+
 	"l’élément existant est en lecture seule"+
 	"protégé : la mise à jour demande votre mot de passe principal"+
-	"GoVault ne peut pas encore enregistrer ce type d’élément ; il est ignoré."+
+	"GoVault Plus ne peut pas encore enregistrer ce type d’élément ; il est ignoré."+
 	"Plusieurs éléments portent ce nom et aucune correspondance n’est sûre. Choisissez « Créer » pour l’ajouter comme nouvel élément."+
 	"Archivé dans la sauvegarde ; créé dans votre coffre car l’archive nécessite un abonnement Premium."+
 	"Nom"+
@@ -8158,7 +8182,7 @@ var textsFr = i18n.NewTexts(""+
 	"Champs personnalisés"+
 	"Général"+
 	"Langue"+
-	"Langue affichée par GoVault. « Langue du système » suit celle de votre appareil."+
+	"Langue affichée par GoVault Plus. « Langue du système » suit celle de votre appareil."+
 	"Langue du système"+
 	"Compte"+
 	"Ajouter un compte…"+
@@ -8202,13 +8226,13 @@ var textsFr = i18n.NewTexts(""+
 	"Zone de notification"+
 	"Afficher l’icône dans la barre des menus"+
 	"Afficher l’icône dans la zone de notification"+
-	"Ouvrir, synchroniser ou verrouiller GoVault depuis la barre des menus."+
-	"Ouvrir, synchroniser ou verrouiller GoVault depuis la zone de notification."+
+	"Ouvrir, synchroniser ou verrouiller GoVault Plus depuis la barre des menus."+
+	"Ouvrir, synchroniser ou verrouiller GoVault Plus depuis la zone de notification."+
 	"Lancer à la connexion"+
-	"Démarre GoVault automatiquement à l’ouverture de session."+
+	"Démarre GoVault Plus automatiquement à l’ouverture de session."+
 	"Masquer l’icône du Dock"+
-	"Garder GoVault uniquement dans la barre des menus."+
-	"Activez d’abord l’icône de la barre des menus pour garder accès à GoVault."+
+	"Garder GoVault Plus uniquement dans la barre des menus."+
+	"Activez d’abord l’icône de la barre des menus pour garder accès à GoVault Plus."+
 	"À propos"+
 	"(développement)"+
 	"Agent SSH"+
@@ -8229,49 +8253,49 @@ var textsFr = i18n.NewTexts(""+
 	"Ligne de commande"+
 	"Outil en ligne de commande gv"+
 	"Utilisez votre coffre dans Terminal et vos scripts avec des commandes Bitwarden CLI. L’installation crée un lien dans /usr/local/bin/gv."+
-	"Cette copie de GoVault n’inclut pas la commande gv."+
-	"Pour installer la commande gv pour tous les utilisateurs de ce Mac, utilisez la version signée de GoVault dans le dossier Applications."+
+	"Cette copie de GoVault Plus n’inclut pas la commande gv."+
+	"Pour installer la commande gv pour tous les utilisateurs de ce Mac, utilisez la version signée de GoVault Plus dans le dossier Applications."+
 	"Installer"+
 	"Réparer"+
 	"Désinstaller"+
-	"GoVault souhaite modifier la commande gv dans /usr/local/bin."+
+	"GoVault Plus souhaite modifier la commande gv dans /usr/local/bin."+
 	"La commande gv a été modifiée entre-temps. Vérifiez son état et réessayez."+
 	"Impossible de modifier la commande gv"+
 	"Touch ID indisponible sur ce Mac — jumelez un clavier Touch ID ou configurez-le dans Réglages Système."+
-	"Après avoir déverrouillé GoVault une fois à chaque démarrage, utilisez votre code PIN Windows, votre visage ou votre empreinte."+
-	"Fonctionne après avoir quitté et rouvert GoVault."+
+	"Après avoir déverrouillé GoVault Plus une fois à chaque démarrage, utilisez votre code PIN Windows, votre visage ou votre empreinte."+
+	"Fonctionne après avoir quitté et rouvert GoVault Plus."+
 	"Déverrouillez avec votre mot de passe maître pour reconfigurer Windows Hello."+
 	"Windows Hello est indisponible. Vérifiez les options de connexion de Windows."+
 	"Conserve une clé chiffrée dans le trousseau système pour un déverrouillage rapide."+
 	"Protection matérielle : macOS ne libère la clé qu’après Touch ID."+
 	"Demander automatiquement"+
-	"Ouvrir GoVault"+
+	"Ouvrir GoVault Plus"+
 	"Synchroniser maintenant"+
 	"Verrouiller maintenant"+
-	"Quitter GoVault"+
+	"Quitter GoVault Plus"+
 	"Édition"+
 	"Fenêtre"+
 	"Ce compte nécessite une connexion en deux étapes."+
 	"Adresse e-mail ou mot de passe principal invalide."+
 	"Serveur inaccessible. Vérifiez votre connexion et l’URL du serveur."+
-	"Le serveur a redirigé vers une autre adresse ; GoVault ne suit pas les redirections."+
+	"Le serveur a redirigé vers une autre adresse ; GoVault Plus ne suit pas les redirections."+
 	"Le serveur n’a pas trouvé cet élément. Synchronisez et réessayez."+
 	"Cet élément a été modifié sur un autre appareil. Synchronisez et réessayez."+
 	"Les pièces jointes sont limitées à 100 MiB."+
 	"Ce serveur ne prend pas en charge l’archive. Vaultwarden 1.36 ou supérieur est requis."+
 	"L’archive nécessite un abonnement Premium."+
 	"Impossible de confirmer votre identifiant de compte auprès du serveur. Synchronisez et réessayez."+
-	"Le serveur n’a pas confirmé la modification. GoVault a synchronisé pour afficher l’emplacement actuel."+
+	"Le serveur n’a pas confirmé la modification. GoVault Plus a synchronisé pour afficher l’emplacement actuel."+
 	"Les éléments de la corbeille ne peuvent pas être archivés. Restaurez l’élément d’abord."+
 	"Le coffre est verrouillé. Déverrouillez-le et réessayez."+
 	"Vous n’êtes pas connecté."+
 	"Cet élément ne se trouve plus dans votre coffre."+
 	"Ce dossier ne se trouve plus dans votre coffre."+
 	"Cet élément est en lecture seule."+
-	"GoVault ne peut pas lire les éléments de cette organisation. Synchronisez et réessayez."+
+	"GoVault Plus ne peut pas lire les éléments de cette organisation. Synchronisez et réessayez."+
 	"Cette pièce jointe ne figure plus dans l’élément."+
 	"Votre organisation masque les secrets de cet élément."+
-	"Le serveur a demandé un envoi de pièce jointe non pris en charge par GoVault."+
+	"Le serveur a demandé un envoi de pièce jointe non pris en charge par GoVault Plus."+
 	"La connexion enregistrée correspond à un autre serveur que cette copie du coffre. Reconnectez-vous."+
 	"Reconnectez-vous pour synchroniser. Votre coffre reste accessible hors ligne en attendant."+
 	"Cette connexion correspond à un autre compte que le coffre sur cet appareil. Déconnectez-vous d’abord pour changer de compte."+
@@ -8283,15 +8307,15 @@ var textsFr = i18n.NewTexts(""+
 	"Impossible de vérifier le retour SSO. Essayez de vous reconnecter."+
 	"Le compte a changé depuis la confirmation. Réessayez."+
 	"Le serveur a enregistré la modification, mais la copie locale n’a pas pu être mise à jour. Synchronisez pour actualiser."+
-	"Cet élément contient des données chiffrées que GoVault ne peut pas copier vers une nouvelle clé."+
-	"Cet élément utilise un format que GoVault ne peut pas encore lire."+
+	"Cet élément contient des données chiffrées que GoVault Plus ne peut pas copier vers une nouvelle clé."+
+	"Cet élément utilise un format que GoVault Plus ne peut pas encore lire."+
 	"L’élément a changé après votre examen de l’import. Examinez-le à nouveau."+
 	"La mise à jour de cet élément protégé requiert votre mot de passe principal."+
-	"GoVault ne peut pas encore enregistrer ce type d’élément."+
-	"GoVault ne parvient pas à associer les éléments de la sauvegarde aux éléments existants."+
+	"GoVault Plus ne peut pas encore enregistrer ce type d’élément."+
+	"GoVault Plus ne parvient pas à associer les éléments de la sauvegarde aux éléments existants."+
 	"Une clé d’accès n’a pas pu être déchiffrée."+
 	"Le mot de passe de sauvegarde est incorrect."+
-	"La sauvegarde chiffrée serait trop volumineuse pour être réimportée dans GoVault."+
+	"La sauvegarde chiffrée serait trop volumineuse pour être réimportée dans GoVault Plus."+
 	"Trier les éléments"+
 	"Nom A–Z"+
 	"Nom Z–A"+
@@ -8302,7 +8326,7 @@ var textsFr = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"Apparence"+
-	"Afficher GoVault en clair ou en sombre, ou suivre le système."+
+	"Afficher GoVault Plus en clair ou en sombre, ou suivre le système."+
 	"Système"+
 	"Clair"+
 	"Sombre"+
@@ -8327,17 +8351,20 @@ var textsFr = i18n.NewTexts(""+
 	"Secret de clé API personnelle"+
 	"Saisissez l’URL du serveur, l’e-mail, l’ID client, le secret client et le mot de passe principal."+
 	"Le mot de passe principal n’est utilisé que localement pour déchiffrer le coffre et n’est jamais envoyé."+
-	"Importer un profil de connexion (.gvprofile)"+
+	"Choisir un fichier (.bwcred / .gvprofile)"+
+	"Déposez un fichier d'identifiants"+
+	"Relâchez pour importer et vous connecter"+
+	"Prend en charge .bwcred direct et .gvprofile chiffré"+
 	"Exporter le profil de connexion"+
 	"Enregistre un fichier .gvprofile chiffré avec serveur, e-mail et clé API optionnelle (jamais le mot de passe principal)."+
-	"Déposez un seul fichier .gvprofile."+
+	"Déposez un seul fichier .bwcred ou .gvprofile."+
 	"Importer un profil de connexion"+
-	"Profil de connexion GoVault"+
+	"Identifiants GoVault Plus (.bwcred, .gvprofile)"+
 	"Saisissez la phrase secrète du profil."+
 	"Phrase secrète incorrecte."+
 	"Ce profil appartient à une autre adresse e-mail que celle du coffre verrouillé."+
 	"Ce profil pointe vers un autre serveur que celui du coffre verrouillé."+
-	"Ce fichier n’est pas un profil de connexion GoVault valide."+
+	"Ce fichier n'est pas un fichier de connexion .bwcred ou .gvprofile valide."+
 	"Le fichier de profil est trop volumineux (max. 64 Kio)."+
 	"Déverrouiller le profil"+
 	"Saisissez la phrase secrète utilisée pour chiffrer ce profil."+
@@ -8465,7 +8492,7 @@ var textsFr = i18n.NewTexts(""+
 		10,
 		18,
 		9,
-		23,
+		28,
 		57,
 		14,
 		14,
@@ -8482,7 +8509,7 @@ var textsFr = i18n.NewTexts(""+
 		2,
 		53,
 		43,
-		103,
+		108,
 		107,
 		21,
 		35,
@@ -8515,11 +8542,11 @@ var textsFr = i18n.NewTexts(""+
 		25,
 		93,
 		109,
-		23,
+		28,
 		14,
 		37,
 		31,
-		40,
+		45,
 		13,
 		11,
 		11,
@@ -8535,7 +8562,7 @@ var textsFr = i18n.NewTexts(""+
 		52,
 		46,
 		43,
-		46,
+		51,
 		40,
 		168,
 		39,
@@ -8543,8 +8570,8 @@ var textsFr = i18n.NewTexts(""+
 		60,
 		39,
 		10,
-		22,
-		22,
+		27,
+		27,
 		91,
 		75,
 		74,
@@ -8555,7 +8582,7 @@ var textsFr = i18n.NewTexts(""+
 		54,
 		18,
 		47,
-		28,
+		33,
 		105,
 		15,
 		12,
@@ -8595,7 +8622,7 @@ var textsFr = i18n.NewTexts(""+
 		14,
 		90,
 		109,
-		126,
+		131,
 		14,
 		56,
 		18,
@@ -8892,7 +8919,7 @@ var textsFr = i18n.NewTexts(""+
 		101,
 		43,
 		64,
-		78,
+		83,
 		140,
 		104,
 		3,
@@ -8911,7 +8938,7 @@ var textsFr = i18n.NewTexts(""+
 		21,
 		9,
 		6,
-		84,
+		89,
 		18,
 		6,
 		20,
@@ -8955,13 +8982,13 @@ var textsFr = i18n.NewTexts(""+
 		20,
 		43,
 		48,
-		70,
 		75,
+		80,
 		22,
-		61,
+		66,
 		26,
-		50,
-		81,
+		55,
+		86,
 		9,
 		16,
 		9,
@@ -8982,49 +9009,49 @@ var textsFr = i18n.NewTexts(""+
 		17,
 		29,
 		139,
-		53,
-		136,
+		58,
+		141,
 		9,
 		8,
 		13,
-		61,
+		66,
 		80,
 		37,
 		106,
-		132,
-		51,
+		137,
+		56,
 		79,
 		78,
 		86,
 		71,
 		24,
-		14,
+		19,
 		23,
 		22,
-		15,
+		20,
 		8,
 		8,
 		51,
 		50,
 		70,
-		85,
+		90,
 		71,
 		81,
 		46,
 		89,
 		45,
 		99,
-		108,
+		113,
 		97,
 		59,
 		29,
 		50,
 		47,
 		35,
-		90,
+		95,
 		54,
 		55,
-		79,
+		84,
 		101,
 		90,
 		129,
@@ -9036,15 +9063,15 @@ var textsFr = i18n.NewTexts(""+
 		67,
 		55,
 		125,
-		101,
-		68,
+		106,
+		73,
 		82,
 		81,
-		61,
-		93,
+		66,
+		98,
 		52,
 		44,
-		85,
+		90,
 		20,
 		9,
 		9,
@@ -9055,7 +9082,7 @@ var textsFr = i18n.NewTexts(""+
 		18,
 		17,
 		9,
-		62,
+		67,
 		8,
 		5,
 		6,
@@ -9080,17 +9107,20 @@ var textsFr = i18n.NewTexts(""+
 		30,
 		103,
 		111,
-		44,
+		41,
+		34,
+		41,
+		53,
 		31,
 		122,
-		36,
+		47,
 		31,
-		27,
+		47,
 		39,
 		27,
 		81,
 		71,
-		61,
+		74,
 		55,
 		24,
 		63,
@@ -9221,7 +9251,7 @@ var textsJa = i18n.NewTexts(""+
 	"ID"+
 	"セキュアメモ"+
 	"SSH キー"+
-	"GoVault にログイン"+
+	"GoVault Plus にログイン"+
 	"Bitwarden または Vaultwarden サーバーに接続します。"+
 	"サーバー URL"+
 	"メールアドレス"+
@@ -9238,7 +9268,7 @@ var textsJa = i18n.NewTexts(""+
 	"または"+
 	"SSO でサインインするにはサーバー URL が必要です。"+
 	"ブラウザーでサインインを完了してください"+
-	"開いたブラウザーウィンドウでシングルサインオンを完了してから、GoVault に戻ってください。"+
+	"開いたブラウザーウィンドウでシングルサインオンを完了してから、GoVault Plus に戻ってください。"+
 	"ブラウザーを開けませんでした。既定のブラウザーを設定して、もう一度サインインしてください。"+
 	"ブラウザーをもう一度開く"+
 	"パスワードの表示を切り替え"+
@@ -9271,11 +9301,11 @@ var textsJa = i18n.NewTexts(""+
 	"本人確認"+
 	"認証コードが無効または期限切れです。コードを確認するか、「コードを再送信」で新しいコードを取得してください。"+
 	"2段階認証が有効でないアカウントでは、新しいデバイスごとに Bitwarden がこのコードを求めます。"+
-	"GoVault はロックされています"+
+	"GoVault Plus はロックされています"+
 	"ロック解除"+
 	"またはマスターパスワードを使用"+
 	"アプリパスワード"+
-	"この端末で GoVault を解除します。"+
+	"この端末で GoVault Plus を解除します。"+
 	"設定…"+
 	"変更…"+
 	"無効にする"+
@@ -9291,7 +9321,7 @@ var textsJa = i18n.NewTexts(""+
 	"システムの資格情報ストアへのアクセスが必要です。"+
 	"またはアプリパスワードを使用"+
 	"アプリパスワードを使用"+
-	"GoVault を終了するまで有効です。"+
+	"GoVault Plus を終了するまで有効です。"+
 	"再起動後も有効です。"+
 	"再起動後もアプリパスワードで解除する。短い PIN には推測攻撃に対するハードウェア保護がありません。"+
 	"ログアウトまたはアカウント切り替え…"+
@@ -9299,8 +9329,8 @@ var textsJa = i18n.NewTexts(""+
 	"ロックされた保管庫はこのデバイス上で暗号化されたまま保存されます。"+
 	"マスターパスワードを入力してください。"+
 	"生体認証"+
-	"GoVault のロックを解除"+
-	"GoVault のロックを解除"+
+	"GoVault Plus のロックを解除"+
+	"GoVault Plus のロックを解除"+
 	"保存された生体認証キーを使用できません。マスターパスワードでロック解除してください。"+
 	"生体認証キーが破損しています。マスターパスワードでロック解除してください。"+
 	"生体認証キーが無効です。マスターパスワードでロック解除してください。"+
@@ -9311,7 +9341,7 @@ var textsJa = i18n.NewTexts(""+
 	"生体認証ロック解除をオンにできませんでした"+
 	"保管庫をロックしました"+
 	"一定時間操作がなかったため自動ロックされました。"+
-	"GoVault からログアウトしますか？"+
+	"GoVault Plus からログアウトしますか？"+
 	"このデバイスに保存されている暗号化済み保管庫キャッシュと生体認証キーが削除されます。"+
 	"ログアウト"+
 	"ログアウトしました"+
@@ -9648,7 +9678,7 @@ var textsJa = i18n.NewTexts(""+
 	"更新不可：フィールドまたはウェブサイトを安全に照合できません"+
 	"既存のアイテムは読み取り専用です"+
 	"保護済み：更新にはマスターパスワードが必要です"+
-	"GoVault はこの種類のアイテムをまだ保存できないためスキップされました。"+
+	"GoVault Plus はこの種類のアイテムをまだ保存できないためスキップされました。"+
 	"保管庫に同じ名前のアイテムが複数あるため一致させられません。新しいアイテムとして追加するには「新規作成」を選んでください。"+
 	"バックアップではアーカイブ済みですが、アーカイブ機能にはプレミアムプランが必要なため通常の保管庫に作成されます。"+
 	"名前"+
@@ -9667,7 +9697,7 @@ var textsJa = i18n.NewTexts(""+
 	"カスタムフィールド"+
 	"一般"+
 	"言語"+
-	"GoVault の表示言語。「システム設定に従う」はシステムの言語を使用します。"+
+	"GoVault Plus の表示言語。「システム設定に従う」はシステムの言語を使用します。"+
 	"システム設定に従う"+
 	"アカウント"+
 	"アカウントを追加…"+
@@ -9711,13 +9741,13 @@ var textsJa = i18n.NewTexts(""+
 	"トレイ"+
 	"メニューバーアイコンを表示"+
 	"トレイアイコンを表示"+
-	"メニューバーから GoVault を開く・同期・ロックできます。"+
-	"トレイから GoVault を開く・同期・ロックできます。"+
+	"メニューバーから GoVault Plus を開く・同期・ロックできます。"+
+	"トレイから GoVault Plus を開く・同期・ロックできます。"+
 	"ログイン時に起動"+
-	"サインイン時に GoVault を自動で起動します。"+
+	"サインイン時に GoVault Plus を自動で起動します。"+
 	"Dock アイコンを隠す"+
-	"GoVault をメニューバーのみに表示します。"+
-	"GoVault にアクセスできるよう、先にメニューバーアイコンをオンにしてください。"+
+	"GoVault Plus をメニューバーのみに表示します。"+
+	"GoVault Plus にアクセスできるよう、先にメニューバーアイコンをオンにしてください。"+
 	"このアプリについて"+
 	"(開発版)"+
 	"SSH エージェント"+
@@ -9738,32 +9768,32 @@ var textsJa = i18n.NewTexts(""+
 	"コマンドライン"+
 	"gv コマンドラインツール"+
 	"ターミナルやスクリプトから Bitwarden CLI コマンドで保管庫を利用できます。インストールすると /usr/local/bin/gv にリンクを作成します。"+
-	"この GoVault には gv コマンドが含まれていません。"+
-	"この Mac のすべてのユーザー向けに gv コマンドをインストールするには、「アプリケーション」フォルダにある署名済みの GoVault リリース版を使用してください。"+
+	"この GoVault Plus には gv コマンドが含まれていません。"+
+	"この Mac のすべてのユーザー向けに gv コマンドをインストールするには、「アプリケーション」フォルダにある署名済みの GoVault Plus リリース版を使用してください。"+
 	"インストール"+
 	"修復"+
 	"アンインストール"+
-	"GoVault が /usr/local/bin の gv コマンドを変更しようとしています。"+
+	"GoVault Plus が /usr/local/bin の gv コマンドを変更しようとしています。"+
 	"gv コマンドの状態が途中で変更されました。状態を確認してやり直してください。"+
 	"gv コマンドを変更できませんでした"+
 	"この Mac では Touch ID を利用できません。Touch ID 対応キーボードをペアリングするか、「システム設定」で登録してください。"+
-	"GoVault の起動後に一度ロックを解除すると、Windows の PIN、顔認証、指紋認証を使えます。"+
-	"GoVault を終了して再度開いた後も使えます。"+
+	"GoVault Plus の起動後に一度ロックを解除すると、Windows の PIN、顔認証、指紋認証を使えます。"+
+	"GoVault Plus を終了して再度開いた後も使えます。"+
 	"マスターパスワードで解除して Windows Hello を再設定してください。"+
 	"Windows Hello を利用できません。Windows のサインイン オプションを確認してください。"+
 	"すばやくロック解除できるよう、ラップされたキーをシステムキーチェーンに保存します。"+
 	"ハードウェアレベルの保護：macOS は Touch ID 認証後にのみキーを解放します。"+
 	"自動で認証を求める"+
-	"GoVault を開く"+
+	"GoVault Plus を開く"+
 	"今すぐ同期"+
 	"今すぐロック"+
-	"GoVault を終了"+
+	"GoVault Plus を終了"+
 	"編集"+
 	"ウインドウ"+
 	"このアカウントは2段階認証が必要です。"+
 	"メールアドレスまたはマスターパスワードが無効です。"+
 	"サーバーに接続できません。接続とサーバー URL を確認してください。"+
-	"サーバーが別のアドレスにリダイレクトしました。GoVault はリダイレクトを追従しません。"+
+	"サーバーが別のアドレスにリダイレクトしました。GoVault Plus はリダイレクトを追従しません。"+
 	"サーバー上でこのアイテムが見つかりませんでした。同期してからやり直してください。"+
 	"このアイテムは別のデバイスで変更されました。同期してからやり直してください。"+
 	"添付ファイルの上限は 100 MiB です。"+
@@ -9777,10 +9807,10 @@ var textsJa = i18n.NewTexts(""+
 	"このアイテムは保管庫にもう存在しません。"+
 	"このフォルダーは保管庫にもう存在しません。"+
 	"このアイテムは読み取り専用です。"+
-	"GoVault はこの組織のアイテムを読み取れません。同期してからやり直してください。"+
+	"GoVault Plus はこの組織のアイテムを読み取れません。同期してからやり直してください。"+
 	"この添付ファイルはアイテムにもう存在しません。"+
 	"組織によってこのアイテムのシークレットが非表示になっています。"+
-	"サーバーが GoVault 未対応の添付ファイルアップロード方式を要求しました。"+
+	"サーバーが GoVault Plus 未対応の添付ファイルアップロード方式を要求しました。"+
 	"保存されたログイン情報は、この保管庫コピーとは異なるサーバーのものです。再ログインしてください。"+
 	"同期するには再ログインしてください。それまではオフラインで保管庫を利用できます。"+
 	"このログインはこのデバイス上の保管庫とは別のアカウントです。別のアカウントを使うには先にログアウトしてください。"+
@@ -9792,15 +9822,15 @@ var textsJa = i18n.NewTexts(""+
 	"SSO コールバックを検証できませんでした。もう一度サインインしてください。"+
 	"確認後にアカウントが変更されました。やり直してください。"+
 	"サーバーには変更が保存されましたが、このデバイスのコピーを更新できませんでした。同期して更新してください。"+
-	"このアイテムには、GoVault が新しい鍵へコピーできない暗号化データが含まれています。"+
-	"このアイテムは GoVault がまだ読み取れない形式です。"+
+	"このアイテムには、GoVault Plus が新しい鍵へコピーできない暗号化データが含まれています。"+
+	"このアイテムは GoVault Plus がまだ読み取れない形式です。"+
 	"インポート確認後にアイテムが変更されました。もう一度確認してください。"+
 	"この保護されたアイテムを更新するにはマスターパスワードが必要です。"+
-	"GoVault はこの種類のアイテムをまだ保存できません。"+
+	"GoVault Plus はこの種類のアイテムをまだ保存できません。"+
 	"バックアップアイテムがどの既存アイテムに対応するか判別できません。"+
 	"パスキーを復号できませんでした。"+
 	"バックアップパスワードが正しくありません。"+
-	"暗号化バックアップが大きすぎるため、GoVault で再インポートできません。"+
+	"暗号化バックアップが大きすぎるため、GoVault Plus で再インポートできません。"+
 	"アイテムを並べ替え"+
 	"名前 A–Z"+
 	"名前 Z–A"+
@@ -9811,7 +9841,7 @@ var textsJa = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"外観"+
-	"GoVault をライトまたはダークで表示するか、システム設定に従います。"+
+	"GoVault Plus をライトまたはダークで表示するか、システム設定に従います。"+
 	"システム"+
 	"ライト"+
 	"ダーク"+
@@ -9836,17 +9866,20 @@ var textsJa = i18n.NewTexts(""+
 	"個人用 API キーシークレット"+
 	"サーバー URL、メール、クライアント ID、シークレット、マスターパスワードを入力してください。"+
 	"マスターパスワードはローカルでの復号にのみ使用され、サーバーには送信されません。"+
-	"ログインプロファイルをインポート (.gvprofile)"+
+	"ファイルを選択 (.bwcred / .gvprofile)"+
+	"認証ファイルをドロップしてログイン"+
+	"ドロップして読み込み・ログイン"+
+	".bwcred ワンステップログイン・暗号化 .gvprofile 対応"+
 	"ログインプロファイルをエクスポート"+
 	"サーバー URL、メール、任意の API キーを暗号化 .gvprofile として保存します（マスターパスワードは含まれません）。"+
-	".gvprofile ファイルは 1 つだけドロップしてください。"+
+	".bwcred または .gvprofile ファイルを 1 つだけドロップしてください。"+
 	"ログインプロファイルを選択"+
-	"GoVault ログインプロファイル"+
+	"GoVault Plus 認証ファイル (.bwcred, .gvprofile)"+
 	"プロファイルのパスフレーズを入力してください。"+
 	"パスフレーズが正しくありません。"+
 	"このプロファイルはロック中の保管庫と異なるメールアドレスです。"+
 	"このプロファイルはロック中の保管庫と異なるサーバーです。"+
-	"有効な GoVault ログインプロファイルではありません。"+
+	"有効な .bwcred または .gvprofile ログインファイルではありません。"+
 	"プロファイルが大きすぎます（最大 64 KiB）。"+
 	"ログインプロファイルを解除"+
 	"このプロファイルの暗号化に使用したパスフレーズを入力してください。"+
@@ -9974,7 +10007,7 @@ var textsJa = i18n.NewTexts(""+
 		2,
 		18,
 		10,
-		23,
+		28,
 		65,
 		16,
 		21,
@@ -9991,7 +10024,7 @@ var textsJa = i18n.NewTexts(""+
 		9,
 		69,
 		60,
-		128,
+		133,
 		135,
 		36,
 		39,
@@ -10024,11 +10057,11 @@ var textsJa = i18n.NewTexts(""+
 		12,
 		162,
 		132,
-		38,
+		43,
 		15,
 		45,
 		24,
-		45,
+		50,
 		9,
 		9,
 		15,
@@ -10044,7 +10077,7 @@ var textsJa = i18n.NewTexts(""+
 		72,
 		42,
 		33,
-		44,
+		49,
 		30,
 		143,
 		54,
@@ -10052,8 +10085,8 @@ var textsJa = i18n.NewTexts(""+
 		99,
 		57,
 		12,
-		29,
-		29,
+		34,
+		34,
 		126,
 		111,
 		102,
@@ -10064,7 +10097,7 @@ var textsJa = i18n.NewTexts(""+
 		63,
 		33,
 		72,
-		44,
+		49,
 		126,
 		15,
 		27,
@@ -10401,7 +10434,7 @@ var textsJa = i18n.NewTexts(""+
 		90,
 		48,
 		69,
-		101,
+		106,
 		183,
 		168,
 		6,
@@ -10420,7 +10453,7 @@ var textsJa = i18n.NewTexts(""+
 		27,
 		6,
 		6,
-		104,
+		109,
 		27,
 		15,
 		27,
@@ -10464,13 +10497,13 @@ var textsJa = i18n.NewTexts(""+
 		9,
 		39,
 		30,
-		78,
-		69,
+		83,
+		74,
 		24,
-		60,
+		65,
 		26,
-		56,
-		110,
+		61,
+		115,
 		27,
 		11,
 		22,
@@ -10491,32 +10524,32 @@ var textsJa = i18n.NewTexts(""+
 		21,
 		33,
 		181,
-		67,
-		219,
+		72,
+		224,
 		18,
 		6,
 		24,
-		85,
+		90,
 		111,
 		48,
 		168,
-		119,
-		59,
+		124,
+		64,
 		90,
 		113,
 		123,
 		103,
 		27,
-		17,
+		22,
 		15,
 		18,
-		17,
+		22,
 		6,
 		15,
 		55,
 		75,
 		95,
-		122,
+		127,
 		120,
 		114,
 		48,
@@ -10530,10 +10563,10 @@ var textsJa = i18n.NewTexts(""+
 		60,
 		63,
 		48,
-		113,
+		118,
 		69,
 		93,
-		102,
+		107,
 		144,
 		120,
 		168,
@@ -10545,15 +10578,15 @@ var textsJa = i18n.NewTexts(""+
 		106,
 		84,
 		159,
-		119,
-		72,
+		124,
+		77,
 		105,
 		99,
-		71,
+		76,
 		99,
 		48,
 		63,
-		101,
+		106,
 		27,
 		12,
 		12,
@@ -10564,7 +10597,7 @@ var textsJa = i18n.NewTexts(""+
 		18,
 		17,
 		6,
-		95,
+		100,
 		12,
 		9,
 		9,
@@ -10589,17 +10622,20 @@ var textsJa = i18n.NewTexts(""+
 		38,
 		133,
 		120,
-		61,
+		44,
+		51,
+		45,
+		68,
 		51,
 		156,
-		71,
+		89,
 		39,
-		38,
+		53,
 		69,
 		48,
 		93,
 		84,
-		72,
+		87,
 		61,
 		39,
 		99,
@@ -10730,7 +10766,7 @@ var textsKo = i18n.NewTexts(""+
 	"신원"+
 	"보안 메모"+
 	"SSH 키"+
-	"GoVault 로그인"+
+	"GoVault Plus 로그인"+
 	"Bitwarden 또는 Vaultwarden 서버에 연결합니다."+
 	"서버 URL"+
 	"이메일"+
@@ -10747,7 +10783,7 @@ var textsKo = i18n.NewTexts(""+
 	"또는"+
 	"SSO로 로그인하려면 서버 URL이 필요합니다."+
 	"브라우저에서 로그인을 완료하세요"+
-	"열린 브라우저 창에서 싱글 사인온을 완료한 뒤 GoVault로 돌아오세요."+
+	"열린 브라우저 창에서 싱글 사인온을 완료한 뒤 GoVault Plus로 돌아오세요."+
 	"브라우저를 열 수 없습니다. 기본 브라우저를 설정한 후 다시 로그인하세요."+
 	"브라우저 다시 열기"+
 	"비밀번호 표시 전환"+
@@ -10780,11 +10816,11 @@ var textsKo = i18n.NewTexts(""+
 	"신원을 인증하세요"+
 	"인증 코드가 올바르지 않거나 만료되었습니다. 코드를 확인하거나 “코드 재전송”을 선택해 새 코드를 받으세요."+
 	"2단계 인증을 사용하지 않는 계정의 경우 Bitwarden은 새 기기마다 이 코드를 요청합니다."+
-	"GoVault 잠김"+
+	"GoVault Plus 잠김"+
 	"잠금 해제"+
 	"또는 마스터 비밀번호 사용"+
 	"앱 비밀번호"+
-	"이 기기에서 GoVault의 잠금을 해제합니다."+
+	"이 기기에서 GoVault Plus의 잠금을 해제합니다."+
 	"설정…"+
 	"변경…"+
 	"끄기"+
@@ -10800,7 +10836,7 @@ var textsKo = i18n.NewTexts(""+
 	"시스템 자격 증명 저장소에 접근해야 합니다."+
 	"또는 앱 비밀번호 사용"+
 	"앱 비밀번호 사용"+
-	"GoVault를 종료할 때까지만 유효합니다."+
+	"GoVault Plus를 종료할 때까지만 유효합니다."+
 	"다시 시작한 후에도 유효합니다."+
 	"다시 시작한 후에도 앱 비밀번호로 잠금 해제. 짧은 PIN에는 추측 공격을 막는 하드웨어 보호 기능이 없습니다."+
 	"로그아웃 또는 계정 전환…"+
@@ -10808,8 +10844,8 @@ var textsKo = i18n.NewTexts(""+
 	"잠긴 보관함은 이 기기에 암호화된 상태로 보관됩니다."+
 	"마스터 비밀번호를 입력하세요."+
 	"생체 인식"+
-	"GoVault 잠금 해제"+
-	"GoVault 잠금 해제"+
+	"GoVault Plus 잠금 해제"+
+	"GoVault Plus 잠금 해제"+
 	"저장된 생체 인식 키를 사용할 수 없습니다. 마스터 비밀번호로 잠금을 해제하세요."+
 	"생체 인식 키가 손상되었습니다. 마스터 비밀번호로 잠금을 해제하세요."+
 	"생체 인식 키가 유효하지 않습니다. 마스터 비밀번호로 잠금을 해제하세요."+
@@ -10820,7 +10856,7 @@ var textsKo = i18n.NewTexts(""+
 	"생체 인식 잠금 해제를 켤 수 없습니다"+
 	"보관함 잠김"+
 	"일정 시간 활동이 없어 자동으로 잠겼습니다."+
-	"GoVault에서 로그아웃할까요?"+
+	"GoVault Plus에서 로그아웃할까요?"+
 	"이 기기에 저장된 암호화된 보관함 캐시와 생체 인식 키가 제거됩니다."+
 	"로그아웃"+
 	"로그아웃됨"+
@@ -11157,7 +11193,7 @@ var textsKo = i18n.NewTexts(""+
 	"업데이트 불가: 필드나 웹사이트를 안전하게 일치시킬 수 없음"+
 	"기존 항목이 읽기 전용임"+
 	"보호됨: 업데이트 시 마스터 비밀번호 필요"+
-	"GoVault가 아직 이 유형의 항목을 저장할 수 없어 건너뛰었습니다."+
+	"GoVault Plus가 아직 이 유형의 항목을 저장할 수 없어 건너뛰었습니다."+
 	"같은 이름의 항목이 여러 개 있어 자동으로 일치시킬 수 없습니다. 새 항목으로 추가하려면 “새로 만들기”를 선택하세요."+
 	"백업에서 보관된 항목이지만 아카이브 기능은 프리미엄 멤버십이 필요하므로 보관함에 바로 생성됩니다."+
 	"이름"+
@@ -11176,7 +11212,7 @@ var textsKo = i18n.NewTexts(""+
 	"사용자 지정 필드"+
 	"일반"+
 	"언어"+
-	"GoVault에 표시되는 언어입니다. “시스템 기본값”은 시스템 언어를 따릅니다."+
+	"GoVault Plus에 표시되는 언어입니다. “시스템 기본값”은 시스템 언어를 따릅니다."+
 	"시스템 기본값"+
 	"계정"+
 	"계정 추가…"+
@@ -11220,13 +11256,13 @@ var textsKo = i18n.NewTexts(""+
 	"트레이"+
 	"메뉴 막대 아이콘 표시"+
 	"트레이 아이콘 표시"+
-	"메뉴 막대에서 GoVault 열기, 동기화 또는 잠금을 실행합니다."+
-	"트레이에서 GoVault 열기, 동기화 또는 잠금을 실행합니다."+
+	"메뉴 막대에서 GoVault Plus 열기, 동기화 또는 잠금을 실행합니다."+
+	"트레이에서 GoVault Plus 열기, 동기화 또는 잠금을 실행합니다."+
 	"로그인 시 시작"+
-	"시스템에 로그인할 때 GoVault를 자동으로 실행합니다."+
+	"시스템에 로그인할 때 GoVault Plus를 자동으로 실행합니다."+
 	"Dock 아이콘 숨기기"+
-	"GoVault를 메뉴 막대에만 표시합니다."+
-	"GoVault에 접근할 수 있도록 먼저 메뉴 막대 아이콘을 켜세요."+
+	"GoVault Plus를 메뉴 막대에만 표시합니다."+
+	"GoVault Plus에 접근할 수 있도록 먼저 메뉴 막대 아이콘을 켜세요."+
 	"정보"+
 	"(개발 버전)"+
 	"SSH 에이전트"+
@@ -11247,32 +11283,32 @@ var textsKo = i18n.NewTexts(""+
 	"명령줄"+
 	"gv 명령줄 도구"+
 	"터미널과 스크립트에서 Bitwarden CLI 명령으로 보관함을 사용합니다. 설치하면 /usr/local/bin/gv에 링크가 추가됩니다."+
-	"이 GoVault 사본에는 gv 명령이 포함되어 있지 않습니다."+
-	"이 Mac의 모든 사용자를 위해 gv 명령을 설치하려면 응용 프로그램 폴더에 있는 서명된 GoVault 정식 버전을 사용하세요."+
+	"이 GoVault Plus 사본에는 gv 명령이 포함되어 있지 않습니다."+
+	"이 Mac의 모든 사용자를 위해 gv 명령을 설치하려면 응용 프로그램 폴더에 있는 서명된 GoVault Plus 정식 버전을 사용하세요."+
 	"설치"+
 	"복구"+
 	"제거"+
-	"GoVault가 /usr/local/bin의 gv 명령을 변경하려고 합니다."+
+	"GoVault Plus가 /usr/local/bin의 gv 명령을 변경하려고 합니다."+
 	"그 사이에 gv 명령이 변경되었습니다. 상태를 확인한 후 다시 시도하세요."+
 	"gv 명령을 변경할 수 없습니다"+
 	"이 Mac에서 Touch ID를 사용할 수 없습니다. Touch ID 키보드를 페어링하거나 “시스템 설정”에서 등록하세요."+
-	"GoVault를 시작할 때마다 처음 한 번 잠금을 해제하면 Windows PIN, 얼굴 또는 지문을 사용할 수 있습니다."+
-	"GoVault를 종료한 후 다시 열어도 사용할 수 있습니다."+
+	"GoVault Plus를 시작할 때마다 처음 한 번 잠금을 해제하면 Windows PIN, 얼굴 또는 지문을 사용할 수 있습니다."+
+	"GoVault Plus를 종료한 후 다시 열어도 사용할 수 있습니다."+
 	"마스터 비밀번호로 잠금을 해제하여 Windows Hello를 다시 설정하세요."+
 	"Windows Hello를 사용할 수 없습니다. Windows 로그인 옵션을 확인하세요."+
 	"빠른 잠금 해제를 위해 래핑된 키를 시스템 키체인에 보관합니다."+
 	"하드웨어 수준 보호: macOS는 Touch ID 인증 후에만 키를 해제합니다."+
 	"자동으로 요청"+
-	"GoVault 열기"+
+	"GoVault Plus 열기"+
 	"지금 동기화"+
 	"지금 잠금"+
-	"GoVault 종료"+
+	"GoVault Plus 종료"+
 	"편집"+
 	"윈도우"+
 	"이 계정은 2단계 인증이 필요합니다."+
 	"이메일 또는 마스터 비밀번호가 올바르지 않습니다."+
 	"서버에 연결할 수 없습니다. 네트워크 연결과 서버 URL을 확인하세요."+
-	"서버가 다른 주소로 리디렉션했습니다. GoVault는 리디렉션을 따르지 않습니다."+
+	"서버가 다른 주소로 리디렉션했습니다. GoVault Plus는 리디렉션을 따르지 않습니다."+
 	"서버에서 이 항목을 찾을 수 없습니다. 동기화한 후 다시 시도하세요."+
 	"다른 기기에서 이 항목이 변경되었습니다. 동기화한 후 다시 시도하세요."+
 	"첨부 파일은 최대 100 MiB까지 가능합니다."+
@@ -11286,10 +11322,10 @@ var textsKo = i18n.NewTexts(""+
 	"이 항목은 더 이상 보관함에 없습니다."+
 	"이 폴더는 더 이상 보관함에 없습니다."+
 	"이 항목은 읽기 전용입니다."+
-	"GoVault가 이 조직의 항목을 읽을 수 없습니다. 동기화한 후 다시 시도하세요."+
+	"GoVault Plus가 이 조직의 항목을 읽을 수 없습니다. 동기화한 후 다시 시도하세요."+
 	"이 첨부 파일은 더 이상 항목에 없습니다."+
 	"조직에서 이 항목의 비밀 정보를 숨겼습니다."+
-	"서버가 GoVault에서 지원하지 않는 첨부 파일 업로드 방식을 요청했습니다."+
+	"서버가 GoVault Plus에서 지원하지 않는 첨부 파일 업로드 방식을 요청했습니다."+
 	"저장된 로그인 정보가 이 보관함 사본과 다른 서버의 것입니다. 다시 로그인하세요."+
 	"동기화하려면 다시 로그인하세요. 그전까지 보관함을 오프라인으로 사용할 수 있습니다."+
 	"이 기기의 보관함과 다른 계정으로 로그인했습니다. 다른 계정을 사용하려면 먼저 로그아웃하세요."+
@@ -11301,15 +11337,15 @@ var textsKo = i18n.NewTexts(""+
 	"SSO 콜백을 확인할 수 없습니다. 다시 로그인해 보세요."+
 	"확인 이후 계정이 변경되었습니다. 다시 시도하세요."+
 	"서버에는 변경 사항이 저장되었지만 이 기기의 사본을 업데이트하지 못했습니다. 동기화하여 새로 고치세요."+
-	"이 항목에는 GoVault가 새 키로 복사할 수 없는 암호화 데이터가 포함되어 있습니다."+
-	"이 항목은 GoVault가 아직 읽을 수 없는 형식입니다."+
+	"이 항목에는 GoVault Plus가 새 키로 복사할 수 없는 암호화 데이터가 포함되어 있습니다."+
+	"이 항목은 GoVault Plus가 아직 읽을 수 없는 형식입니다."+
 	"가져오기를 검토한 후 항목이 변경되었습니다. 다시 검토하세요."+
 	"이 보호된 항목을 업데이트하려면 마스터 비밀번호가 필요합니다."+
-	"GoVault는 아직 이 유형의 항목을 저장할 수 없습니다."+
+	"GoVault Plus는 아직 이 유형의 항목을 저장할 수 없습니다."+
 	"백업 항목이 어떤 기존 항목에 해당하는지 판단할 수 없습니다."+
 	"패스키를 복호화할 수 없습니다."+
 	"백업 비밀번호가 올바르지 않습니다."+
-	"암호화된 백업이 너무 커서 GoVault에서 다시 가져올 수 없습니다."+
+	"암호화된 백업이 너무 커서 GoVault Plus에서 다시 가져올 수 없습니다."+
 	"항목 정렬"+
 	"이름 A–Z"+
 	"이름 Z–A"+
@@ -11320,7 +11356,7 @@ var textsKo = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"화면 모드"+
-	"GoVault를 라이트 또는 다크 모드로 표시하거나 시스템 설정을 따릅니다."+
+	"GoVault Plus를 라이트 또는 다크 모드로 표시하거나 시스템 설정을 따릅니다."+
 	"시스템"+
 	"라이트"+
 	"다크"+
@@ -11345,17 +11381,20 @@ var textsKo = i18n.NewTexts(""+
 	"개인 API 키 시크릿"+
 	"서버 URL, 이메일, 클라이언트 ID, 시크릿, 마스터 비밀번호를 입력하세요."+
 	"마스터 비밀번호는 로컬 복호화에만 사용되며 서버로 전송되지 않습니다."+
-	"로그인 프로필 가져오기 (.gvprofile)"+
+	"파일 선택 (.bwcred / .gvprofile)"+
+	"자격 증명 파일을 끌어다 놓아 로그인"+
+	"놓아서 가져오기 및 로그인"+
+	".bwcred 원스텝 로그인 및 암호화 .gvprofile 지원"+
 	"로그인 프로필 내보내기"+
 	"서버 URL, 이메일 및 선택적 API 키를 암호화된 .gvprofile로 저장합니다(마스터 비밀번호 제외)."+
-	".gvprofile 파일은 하나만 놓으세요."+
+	".bwcred 또는 .gvprofile 파일 하나만 끌어다 놓으세요."+
 	"로그인 프로필 가져오기"+
-	"GoVault 로그인 프로필"+
+	"GoVault Plus 자격 증명 (.bwcred, .gvprofile)"+
 	"프로필 암호를 입력하세요."+
 	"프로필 암호가 올바르지 않습니다."+
 	"이 프로필은 잠긴 볼트와 다른 이메일 주소입니다."+
 	"이 프로필은 잠긴 볼트와 다른 서버를 가리킵니다."+
-	"유효한 GoVault 로그인 프로필 파일이 아닙니다."+
+	"유효한 .bwcred 또는 .gvprofile 로그인 파일이 아닙니다."+
 	"프로필 파일이 너무 큽니다(최대 64 KiB)."+
 	"로그인 프로필 잠금 해제"+
 	"이 프로필을 암호화할 때 사용한 암호를 입력하세요."+
@@ -11483,7 +11522,7 @@ var textsKo = i18n.NewTexts(""+
 		6,
 		13,
 		7,
-		17,
+		22,
 		55,
 		10,
 		9,
@@ -11500,7 +11539,7 @@ var textsKo = i18n.NewTexts(""+
 		6,
 		56,
 		47,
-		91,
+		96,
 		101,
 		26,
 		26,
@@ -11533,11 +11572,11 @@ var textsKo = i18n.NewTexts(""+
 		25,
 		152,
 		115,
-		14,
+		19,
 		13,
 		36,
 		16,
-		54,
+		59,
 		9,
 		9,
 		6,
@@ -11553,7 +11592,7 @@ var textsKo = i18n.NewTexts(""+
 		60,
 		30,
 		23,
-		50,
+		55,
 		43,
 		146,
 		36,
@@ -11561,8 +11600,8 @@ var textsKo = i18n.NewTexts(""+
 		73,
 		42,
 		13,
-		21,
-		21,
+		26,
+		26,
 		111,
 		96,
 		100,
@@ -11573,7 +11612,7 @@ var textsKo = i18n.NewTexts(""+
 		51,
 		16,
 		60,
-		36,
+		41,
 		94,
 		12,
 		15,
@@ -11910,7 +11949,7 @@ var textsKo = i18n.NewTexts(""+
 		83,
 		33,
 		57,
-		85,
+		90,
 		164,
 		140,
 		6,
@@ -11929,7 +11968,7 @@ var textsKo = i18n.NewTexts(""+
 		23,
 		6,
 		6,
-		103,
+		108,
 		19,
 		6,
 		16,
@@ -11973,13 +12012,13 @@ var textsKo = i18n.NewTexts(""+
 		9,
 		30,
 		26,
-		79,
-		75,
+		84,
+		80,
 		20,
-		70,
+		75,
 		24,
-		47,
-		79,
+		52,
+		84,
 		6,
 		15,
 		16,
@@ -12000,32 +12039,32 @@ var textsKo = i18n.NewTexts(""+
 		9,
 		19,
 		149,
-		71,
-		155,
+		76,
+		160,
 		6,
 		6,
 		6,
-		68,
+		73,
 		97,
 		39,
 		140,
-		133,
-		69,
+		138,
+		74,
 		89,
 		89,
 		87,
 		86,
 		19,
-		14,
+		19,
 		16,
 		13,
-		14,
+		19,
 		6,
 		9,
 		48,
 		69,
 		91,
-		103,
+		108,
 		92,
 		97,
 		54,
@@ -12039,10 +12078,10 @@ var textsKo = i18n.NewTexts(""+
 		51,
 		51,
 		37,
-		100,
+		105,
 		55,
 		60,
-		97,
+		102,
 		111,
 		118,
 		132,
@@ -12054,15 +12093,15 @@ var textsKo = i18n.NewTexts(""+
 		72,
 		70,
 		145,
-		109,
-		66,
+		114,
+		71,
 		86,
 		88,
-		69,
+		74,
 		84,
 		43,
 		49,
-		85,
+		90,
 		13,
 		12,
 		12,
@@ -12073,7 +12112,7 @@ var textsKo = i18n.NewTexts(""+
 		18,
 		17,
 		13,
-		94,
+		99,
 		9,
 		9,
 		6,
@@ -12098,17 +12137,20 @@ var textsKo = i18n.NewTexts(""+
 		24,
 		96,
 		98,
-		45,
+		36,
+		50,
+		36,
+		59,
 		32,
 		121,
-		44,
+		66,
 		32,
-		27,
+		48,
 		36,
 		46,
 		67,
 		67,
-		61,
+		69,
 		52,
 		33,
 		70,
@@ -12239,7 +12281,7 @@ var textsPtBR = i18n.NewTexts(""+
 	"Identidades"+
 	"Anotações seguras"+
 	"Chaves SSH"+
-	"Entrar no GoVault"+
+	"Entrar no GoVault Plus"+
 	"Conecte-se ao seu servidor Bitwarden ou Vaultwarden."+
 	"URL do servidor"+
 	"E-mail"+
@@ -12256,7 +12298,7 @@ var textsPtBR = i18n.NewTexts(""+
 	"ou"+
 	"A URL do servidor é obrigatória para entrar com SSO."+
 	"Conclua o login no navegador"+
-	"Conclua o login único na janela do navegador aberta e retorne ao GoVault."+
+	"Conclua o login único na janela do navegador aberta e retorne ao GoVault Plus."+
 	"Não foi possível abrir o navegador. Defina um navegador padrão e tente entrar novamente."+
 	"Abrir navegador novamente"+
 	"Mostrar ou ocultar senha"+
@@ -12289,11 +12331,11 @@ var textsPtBR = i18n.NewTexts(""+
 	"Verifique sua identidade"+
 	"Código de verificação inválido ou expirado. Verifique o código ou escolha “Reenviar código” para obter um novo."+
 	"O Bitwarden solicita este código em cada novo dispositivo para contas sem autenticação em duas etapas."+
-	"O GoVault está bloqueado"+
+	"O GoVault Plus está bloqueado"+
 	"Desbloquear"+
 	"ou use sua senha principal"+
 	"Senha do aplicativo"+
-	"Desbloqueie o GoVault neste dispositivo."+
+	"Desbloqueie o GoVault Plus neste dispositivo."+
 	"Configurar…"+
 	"Alterar…"+
 	"Desativar"+
@@ -12309,7 +12351,7 @@ var textsPtBR = i18n.NewTexts(""+
 	"É necessário acessar o armazenamento de credenciais do sistema."+
 	"ou use a senha do aplicativo"+
 	"Usar senha do aplicativo"+
-	"Somente até fechar o GoVault."+
+	"Somente até fechar o GoVault Plus."+
 	"Disponível mesmo após reiniciar."+
 	"Desbloquear com a senha do aplicativo após reiniciar. Um PIN curto não tem proteção por hardware contra tentativas de adivinhação."+
 	"Sair ou trocar de conta…"+
@@ -12317,8 +12359,8 @@ var textsPtBR = i18n.NewTexts(""+
 	"Cofres bloqueados permanecem criptografados neste dispositivo."+
 	"Digite sua senha principal."+
 	"Biometria"+
-	"Desbloquear o GoVault"+
-	"desbloquear o GoVault"+
+	"Desbloquear o GoVault Plus"+
+	"desbloquear o GoVault Plus"+
 	"Chave biométrica salva indisponível. Desbloqueie com sua senha principal."+
 	"Chave biométrica corrompida. Desbloqueie com sua senha principal."+
 	"Chave biométrica inválida. Desbloqueie com sua senha principal."+
@@ -12329,7 +12371,7 @@ var textsPtBR = i18n.NewTexts(""+
 	"Não foi possível ativar o desbloqueio biométrico"+
 	"Cofre bloqueado"+
 	"Bloqueado automaticamente por inatividade."+
-	"Sair do GoVault?"+
+	"Sair do GoVault Plus?"+
 	"O cache local criptografado do cofre e a chave biométrica salva serão removidos deste dispositivo."+
 	"Sair"+
 	"Desconectado"+
@@ -12369,7 +12411,7 @@ var textsPtBR = i18n.NewTexts(""+
 	"agora mesmo"+
 	"Entre novamente para sincronizar. Até lá, seu cofre continua disponível offline."+
 	"Sessão expirada — seu cofre em cache continua legível. Entre novamente para retomar a sincronização."+
-	"Não foi possível salvar seu login. Entre novamente para que o GoVault possa sincronizar após o bloqueio."+
+	"Não foi possível salvar seu login. Entre novamente para que o GoVault Plus possa sincronizar após o bloqueio."+
 	"Entrar novamente"+
 	"Itens na lixeira podem ser restaurados."+
 	"Esvaziar lixeira"+
@@ -12666,7 +12708,7 @@ var textsPtBR = i18n.NewTexts(""+
 	"não pode atualizar: seus campos ou sites não podem ser combinados com segurança"+
 	"o item existente é somente leitura"+
 	"protegido: atualizar solicita sua senha principal"+
-	"O GoVault ainda não pode salvar este tipo de item, portanto foi ignorado."+
+	"O GoVault Plus ainda não pode salvar este tipo de item, portanto foi ignorado."+
 	"Vários itens do cofre têm este nome, sem correspondência segura. Escolha “Criar” para adicioná-lo como novo item."+
 	"Arquivado no backup; será criado no seu cofre porque o Arquivo exige assinatura Premium."+
 	"Nome"+
@@ -12685,7 +12727,7 @@ var textsPtBR = i18n.NewTexts(""+
 	"Campos personalizados"+
 	"Geral"+
 	"Idioma"+
-	"Idioma exibido pelo GoVault. “Padrão do sistema” segue o idioma do sistema."+
+	"Idioma exibido pelo GoVault Plus. “Padrão do sistema” segue o idioma do sistema."+
 	"Padrão do sistema"+
 	"Conta"+
 	"Adicionar conta…"+
@@ -12729,13 +12771,13 @@ var textsPtBR = i18n.NewTexts(""+
 	"Bandeja"+
 	"Mostrar ícone na barra de menus"+
 	"Mostrar ícone na bandeja"+
-	"Abra, sincronize ou bloqueie o GoVault pela barra de menus."+
-	"Abra, sincronize ou bloqueie o GoVault pela bandeja do sistema."+
+	"Abra, sincronize ou bloqueie o GoVault Plus pela barra de menus."+
+	"Abra, sincronize ou bloqueie o GoVault Plus pela bandeja do sistema."+
 	"Iniciar no login"+
-	"Inicia o GoVault automaticamente ao iniciar sessão."+
+	"Inicia o GoVault Plus automaticamente ao iniciar sessão."+
 	"Ocultar ícone no Dock"+
-	"Manter o GoVault apenas na barra de menus."+
-	"Ative primeiro o ícone da barra de menus para manter o GoVault acessível."+
+	"Manter o GoVault Plus apenas na barra de menus."+
+	"Ative primeiro o ícone da barra de menus para manter o GoVault Plus acessível."+
 	"Sobre"+
 	"(desenvolvimento)"+
 	"Agente SSH"+
@@ -12756,49 +12798,49 @@ var textsPtBR = i18n.NewTexts(""+
 	"Linha de comando"+
 	"Ferramenta de linha de comando gv"+
 	"Use seu cofre no Terminal e em scripts com comandos do Bitwarden CLI. A instalação cria um link em /usr/local/bin/gv."+
-	"Esta cópia do GoVault não inclui o comando gv."+
-	"Para instalar o comando gv para todos os usuários deste Mac, use a versão assinada do GoVault na pasta Aplicativos."+
+	"Esta cópia do GoVault Plus não inclui o comando gv."+
+	"Para instalar o comando gv para todos os usuários deste Mac, use a versão assinada do GoVault Plus na pasta Aplicativos."+
 	"Instalar"+
 	"Reparar"+
 	"Desinstalar"+
-	"O GoVault deseja alterar o comando gv em /usr/local/bin."+
+	"O GoVault Plus deseja alterar o comando gv em /usr/local/bin."+
 	"O comando gv foi alterado nesse meio-tempo. Verifique o status e tente novamente."+
 	"Não foi possível alterar o comando gv"+
 	"Touch ID indisponível neste Mac — emparelhe um teclado com Touch ID ou configure nos Ajustes do Sistema."+
-	"Depois de desbloquear o GoVault uma vez a cada inicialização, use seu PIN do Windows, rosto ou impressão digital."+
-	"Funciona após fechar e reabrir o GoVault."+
+	"Depois de desbloquear o GoVault Plus uma vez a cada inicialização, use seu PIN do Windows, rosto ou impressão digital."+
+	"Funciona após fechar e reabrir o GoVault Plus."+
 	"Desbloqueie com sua senha mestra para configurar o Windows Hello novamente."+
 	"O Windows Hello está indisponível. Verifique as opções de entrada do Windows."+
 	"Mantém uma chave protegida nas chaves do sistema para desbloqueio rápido."+
 	"Proteção por hardware: o macOS libera a chave somente após Touch ID."+
 	"Solicitar automaticamente"+
-	"Abrir GoVault"+
+	"Abrir GoVault Plus"+
 	"Sincronizar agora"+
 	"Bloquear agora"+
-	"Encerrar GoVault"+
+	"Encerrar GoVault Plus"+
 	"Editar"+
 	"Janela"+
 	"Esta conta exige autenticação em duas etapas."+
 	"E-mail ou senha principal inválidos."+
 	"Servidor inacessível. Verifique sua conexão e a URL do servidor."+
-	"O servidor redirecionou para outro endereço; o GoVault não segue redirecionamentos."+
+	"O servidor redirecionou para outro endereço; o GoVault Plus não segue redirecionamentos."+
 	"O servidor não encontrou este item. Sincronize e tente novamente."+
 	"Este item foi alterado em outro dispositivo. Sincronize e tente novamente."+
 	"Os anexos têm limite de 100 MiB."+
 	"Este servidor não suporta Arquivo. Requer Vaultwarden 1.36 ou posterior."+
 	"O Arquivo exige uma assinatura Premium."+
 	"Não foi possível confirmar seu ID de conta com o servidor. Sincronize e tente novamente."+
-	"O servidor não confirmou a alteração. O GoVault sincronizou para mostrar onde o item está."+
+	"O servidor não confirmou a alteração. O GoVault Plus sincronizou para mostrar onde o item está."+
 	"Itens na lixeira não podem ser arquivados. Restaure o item primeiro."+
 	"O cofre está bloqueado. Desbloqueie e tente novamente."+
 	"Você não está conectado."+
 	"Este item não está mais no seu cofre."+
 	"Esta pasta não está mais no seu cofre."+
 	"Este item é somente leitura."+
-	"O GoVault não consegue ler os itens desta organização. Sincronize e tente novamente."+
+	"O GoVault Plus não consegue ler os itens desta organização. Sincronize e tente novamente."+
 	"Este anexo não está mais no item."+
 	"Sua organização oculta os segredos deste item."+
-	"O servidor solicitou um envio de anexo não suportado pelo GoVault."+
+	"O servidor solicitou um envio de anexo não suportado pelo GoVault Plus."+
 	"O login salvo pertence a um servidor diferente desta cópia do cofre. Entre novamente."+
 	"Entre novamente para sincronizar. Até lá, seu cofre continua disponível offline."+
 	"Este login é de uma conta diferente da do cofre neste dispositivo. Para trocar de conta, saia primeiro."+
@@ -12810,15 +12852,15 @@ var textsPtBR = i18n.NewTexts(""+
 	"Não foi possível verificar o retorno do SSO. Tente entrar novamente."+
 	"A conta mudou desde a confirmação. Tente novamente."+
 	"O servidor tem a alteração, mas a cópia neste dispositivo não pôde ser atualizada. Sincronize para atualizar."+
-	"Este item contém dados criptografados que o GoVault não pode copiar para uma nova chave."+
-	"Este item está em um formato que o GoVault ainda não consegue ler."+
+	"Este item contém dados criptografados que o GoVault Plus não pode copiar para uma nova chave."+
+	"Este item está em um formato que o GoVault Plus ainda não consegue ler."+
 	"O item mudou depois que você revisou a importação. Revise novamente."+
 	"Atualizar este item protegido exige sua senha principal."+
-	"O GoVault ainda não pode salvar este tipo de item."+
-	"O GoVault não consegue identificar a quais itens existentes correspondem os itens do backup."+
+	"O GoVault Plus ainda não pode salvar este tipo de item."+
+	"O GoVault Plus não consegue identificar a quais itens existentes correspondem os itens do backup."+
 	"Não foi possível descriptografar uma chave de acesso."+
 	"A senha do backup está incorreta."+
-	"O backup criptografado seria grande demais para o GoVault reimportar."+
+	"O backup criptografado seria grande demais para o GoVault Plus reimportar."+
 	"Ordenar itens"+
 	"Nome A–Z"+
 	"Nome Z–A"+
@@ -12829,7 +12871,7 @@ var textsPtBR = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"Aparência"+
-	"Mostra o GoVault em modo claro ou escuro, ou segue o sistema."+
+	"Mostra o GoVault Plus em modo claro ou escuro, ou segue o sistema."+
 	"Sistema"+
 	"Claro"+
 	"Escuro"+
@@ -12854,17 +12896,20 @@ var textsPtBR = i18n.NewTexts(""+
 	"Segredo da chave de API pessoal"+
 	"Informe a URL do servidor, e-mail, ID do cliente, segredo e senha mestra."+
 	"A senha mestra é usada apenas localmente para descriptografar o cofre e nunca é enviada ao servidor."+
-	"Importar perfil de login (.gvprofile)"+
+	"Escolher arquivo (.bwcred / .gvprofile)"+
+	"Arraste o arquivo de credenciais"+
+	"Solte para importar e entrar"+
+	"Suporta login direto .bwcred e .gvprofile criptografado"+
 	"Exportar perfil de login"+
 	"Salva um arquivo .gvprofile criptografado com servidor, e-mail e chave API opcional (nunca a senha mestra)."+
-	"Solte apenas um arquivo .gvprofile."+
+	"Solte apenas um arquivo .bwcred ou .gvprofile."+
 	"Importar perfil de login"+
-	"Perfil de login GoVault"+
+	"Credenciais do GoVault Plus (.bwcred, .gvprofile)"+
 	"Digite a senha do perfil."+
 	"Senha do perfil incorreta."+
 	"Este perfil pertence a um e-mail diferente do cofre bloqueado."+
 	"Este perfil aponta para um servidor diferente do cofre bloqueado."+
-	"Este arquivo não é um perfil de login GoVault válido."+
+	"Este arquivo não é um arquivo de login .bwcred ou .gvprofile válido."+
 	"O arquivo de perfil é grande demais (máx. 64 KiB)."+
 	"Desbloquear perfil de login"+
 	"Digite a senha usada para criptografar este perfil."+
@@ -12992,7 +13037,7 @@ var textsPtBR = i18n.NewTexts(""+
 		11,
 		19,
 		10,
-		17,
+		22,
 		52,
 		15,
 		6,
@@ -13009,7 +13054,7 @@ var textsPtBR = i18n.NewTexts(""+
 		2,
 		54,
 		28,
-		74,
+		79,
 		91,
 		25,
 		24,
@@ -13042,11 +13087,11 @@ var textsPtBR = i18n.NewTexts(""+
 		24,
 		121,
 		105,
-		25,
+		30,
 		11,
 		26,
 		19,
-		40,
+		45,
 		13,
 		10,
 		9,
@@ -13062,7 +13107,7 @@ var textsPtBR = i18n.NewTexts(""+
 		65,
 		28,
 		24,
-		30,
+		35,
 		34,
 		136,
 		26,
@@ -13070,8 +13115,8 @@ var textsPtBR = i18n.NewTexts(""+
 		62,
 		27,
 		9,
-		21,
-		21,
+		26,
+		26,
 		75,
 		66,
 		65,
@@ -13082,7 +13127,7 @@ var textsPtBR = i18n.NewTexts(""+
 		51,
 		15,
 		42,
-		16,
+		21,
 		100,
 		4,
 		12,
@@ -13122,7 +13167,7 @@ var textsPtBR = i18n.NewTexts(""+
 		11,
 		83,
 		106,
-		107,
+		112,
 		16,
 		39,
 		16,
@@ -13419,7 +13464,7 @@ var textsPtBR = i18n.NewTexts(""+
 		82,
 		35,
 		49,
-		74,
+		79,
 		121,
 		89,
 		4,
@@ -13438,7 +13483,7 @@ var textsPtBR = i18n.NewTexts(""+
 		21,
 		5,
 		6,
-		80,
+		85,
 		18,
 		5,
 		18,
@@ -13482,13 +13527,13 @@ var textsPtBR = i18n.NewTexts(""+
 		7,
 		32,
 		25,
-		59,
-		63,
+		64,
+		68,
 		16,
-		52,
+		57,
 		22,
-		42,
-		75,
+		47,
+		80,
 		5,
 		17,
 		10,
@@ -13509,49 +13554,49 @@ var textsPtBR = i18n.NewTexts(""+
 		16,
 		33,
 		119,
-		48,
-		117,
+		53,
+		122,
 		8,
 		7,
 		11,
-		56,
+		61,
 		81,
 		39,
 		107,
-		116,
-		42,
+		121,
+		47,
 		75,
 		81,
 		75,
 		71,
 		25,
-		13,
+		18,
 		17,
 		14,
-		16,
+		21,
 		6,
 		6,
 		47,
 		37,
 		66,
-		85,
+		90,
 		66,
 		74,
 		33,
 		73,
 		39,
 		90,
-		94,
+		99,
 		69,
 		55,
 		27,
 		39,
 		40,
 		29,
-		87,
+		92,
 		35,
 		48,
-		67,
+		72,
 		86,
 		83,
 		104,
@@ -13563,15 +13608,15 @@ var textsPtBR = i18n.NewTexts(""+
 		70,
 		53,
 		114,
-		90,
-		68,
+		95,
+		73,
 		71,
 		56,
-		51,
-		93,
+		56,
+		98,
 		55,
 		34,
-		69,
+		74,
 		13,
 		10,
 		10,
@@ -13582,7 +13627,7 @@ var textsPtBR = i18n.NewTexts(""+
 		18,
 		17,
 		10,
-		61,
+		66,
 		7,
 		5,
 		6,
@@ -13607,17 +13652,20 @@ var textsPtBR = i18n.NewTexts(""+
 		31,
 		73,
 		102,
-		37,
+		39,
+		32,
+		28,
+		55,
 		24,
 		107,
-		35,
+		46,
 		24,
-		23,
+		49,
 		25,
 		26,
 		62,
 		65,
-		56,
+		71,
 		52,
 		27,
 		51,
@@ -13748,7 +13796,7 @@ var textsRu = i18n.NewTexts(""+
 	"Личные данные"+
 	"Заметки"+
 	"Ключи SSH"+
-	"Вход в GoVault"+
+	"Вход в GoVault Plus"+
 	"Подключитесь к серверу Bitwarden или Vaultwarden."+
 	"URL сервера"+
 	"Эл. почта"+
@@ -13765,7 +13813,7 @@ var textsRu = i18n.NewTexts(""+
 	"или"+
 	"Для входа через SSO укажите URL сервера."+
 	"Завершите вход в браузере"+
-	"Пройдите единый вход в открывшемся окне браузера, затем вернитесь в GoVault."+
+	"Пройдите единый вход в открывшемся окне браузера, затем вернитесь в GoVault Plus."+
 	"Не удалось открыть браузер. Назначьте браузер по умолчанию и попробуйте войти снова."+
 	"Открыть браузер снова"+
 	"Показать или скрыть пароль"+
@@ -13798,11 +13846,11 @@ var textsRu = i18n.NewTexts(""+
 	"Подтвердите вашу личность"+
 	"Неверный или просроченный код подтверждения. Проверьте код или нажмите «Отправить повторно»."+
 	"Bitwarden запрашивает этот код на каждом новом устройстве для аккаунтов без двухэтапной аутентификации."+
-	"GoVault заблокирован"+
+	"GoVault Plus заблокирован"+
 	"Разблокировать"+
 	"или используйте мастер-пароль"+
 	"Пароль приложения"+
-	"Разблокируйте GoVault на этом устройстве."+
+	"Разблокируйте GoVault Plus на этом устройстве."+
 	"Настроить…"+
 	"Изменить…"+
 	"Отключить"+
@@ -13818,7 +13866,7 @@ var textsRu = i18n.NewTexts(""+
 	"Требуется доступ к системному хранилищу учётных данных."+
 	"или используйте пароль приложения"+
 	"Использовать пароль приложения"+
-	"Только до выхода из GoVault."+
+	"Только до выхода из GoVault Plus."+
 	"Доступен и после перезапуска."+
 	"Разблокировать паролем приложения после перезапуска. У короткого PIN-кода нет аппаратной защиты от подбора."+
 	"Выйти или сменить аккаунт…"+
@@ -13826,8 +13874,8 @@ var textsRu = i18n.NewTexts(""+
 	"Заблокированное хранилище остаётся зашифрованным на этом устройстве."+
 	"Введите мастер-пароль."+
 	"Биометрия"+
-	"Разблокировать GoVault"+
-	"разблокировать GoVault"+
+	"Разблокировать GoVault Plus"+
+	"разблокировать GoVault Plus"+
 	"Сохранённый биометрический ключ недоступен. Разблокируйте мастер-паролем."+
 	"Биометрический ключ повреждён. Разблокируйте мастер-паролем."+
 	"Неверный биометрический ключ. Разблокируйте мастер-паролем."+
@@ -13838,7 +13886,7 @@ var textsRu = i18n.NewTexts(""+
 	"Не удалось включить биометрическую разблокировку"+
 	"Хранилище заблокировано"+
 	"Автоматически заблокировано из-за бездействия."+
-	"Выйти из GoVault?"+
+	"Выйти из GoVault Plus?"+
 	"Локальный зашифрованный кэш хранилища и сохранённый биометрический ключ будут удалены с этого устройства."+
 	"Выйти"+
 	"Выход выполнен"+
@@ -13878,7 +13926,7 @@ var textsRu = i18n.NewTexts(""+
 	"только что"+
 	"Войдите снова для синхронизации. Пока хранилище доступно офлайн."+
 	"Сессия истекла — кэшированное хранилище доступно для чтения. Войдите снова для синхронизации."+
-	"Не удалось сохранить вход. Войдите снова, чтобы GoVault мог синхронизироваться после блокировки."+
+	"Не удалось сохранить вход. Войдите снова, чтобы GoVault Plus мог синхронизироваться после блокировки."+
 	"Войти снова"+
 	"Элементы из корзины можно восстановить."+
 	"Очистить корзину"+
@@ -14175,7 +14223,7 @@ var textsRu = i18n.NewTexts(""+
 	"нельзя обновить: поля или сайты не удаётся безопасно сопоставить"+
 	"существующий элемент только для чтения"+
 	"защищено: для обновления нужен мастер-пароль"+
-	"GoVault пока не поддерживает сохранение таких элементов, поэтому он пропущен."+
+	"GoVault Plus пока не поддерживает сохранение таких элементов, поэтому он пропущен."+
 	"Найдено несколько элементов с таким названием. Выберите «Создать», чтобы добавить как новый."+
 	"В копии архивирован; будет создан в хранилище, так как для архива нужен Premium."+
 	"Название"+
@@ -14194,7 +14242,7 @@ var textsRu = i18n.NewTexts(""+
 	"Пользовательские поля"+
 	"Основные"+
 	"Язык"+
-	"Язык интерфейса GoVault. «Системный» следует языку системы."+
+	"Язык интерфейса GoVault Plus. «Системный» следует языку системы."+
 	"Системный"+
 	"Аккаунт"+
 	"Добавить аккаунт…"+
@@ -14238,13 +14286,13 @@ var textsRu = i18n.NewTexts(""+
 	"Трей"+
 	"Значок в строке меню"+
 	"Значок в трее"+
-	"Открывать, синхронизировать и блокировать GoVault из строки меню."+
-	"Открывать, синхронизировать и блокировать GoVault из трея."+
+	"Открывать, синхронизировать и блокировать GoVault Plus из строки меню."+
+	"Открывать, синхронизировать и блокировать GoVault Plus из трея."+
 	"Запускать при входе"+
-	"Автоматически запускать GoVault при входе в систему."+
+	"Автоматически запускать GoVault Plus при входе в систему."+
 	"Скрыть значок в Dock"+
-	"Показывать GoVault только в строке меню."+
-	"Сначала включите значок в строке меню, чтобы сохранить доступ к GoVault."+
+	"Показывать GoVault Plus только в строке меню."+
+	"Сначала включите значок в строке меню, чтобы сохранить доступ к GoVault Plus."+
 	"О приложении"+
 	"(разработка)"+
 	"SSH-агент"+
@@ -14265,46 +14313,46 @@ var textsRu = i18n.NewTexts(""+
 	"Командная строка"+
 	"Утилита командной строки gv"+
 	"Работайте с хранилищем из Терминала и скриптов командами Bitwarden CLI. Установка создаст ссылку /usr/local/bin/gv."+
-	"Эта копия GoVault не включает команду gv."+
-	"Чтобы установить команду gv для всех пользователей этого Mac, используйте подписанный релиз GoVault в папке «Программы»."+
+	"Эта копия GoVault Plus не включает команду gv."+
+	"Чтобы установить команду gv для всех пользователей этого Mac, используйте подписанный релиз GoVault Plus в папке «Программы»."+
 	"Установить"+
 	"Исправить"+
 	"Удалить"+
-	"GoVault хочет изменить команду gv в /usr/local/bin."+
+	"GoVault Plus хочет изменить команду gv в /usr/local/bin."+
 	"Команда gv тем временем изменилась. Проверьте её состояние и повторите попытку."+
 	"Не удалось изменить команду gv"+
 	"Touch ID недоступен на этом Mac — подключите клавиатуру с Touch ID или настройте его в Системных настройках."+
-	"После первой разблокировки GoVault при каждом запуске можно использовать ПИН-код Windows, лицо или отпечаток пальца."+
-	"Работает после перезапуска GoVault."+
+	"После первой разблокировки GoVault Plus при каждом запуске можно использовать ПИН-код Windows, лицо или отпечаток пальца."+
+	"Работает после перезапуска GoVault Plus."+
 	"Разблокируйте хранилище мастер-паролем, чтобы снова настроить Windows Hello."+
 	"Windows Hello недоступен. Проверьте параметры входа в Windows."+
 	"Хранит защищённый ключ в системной связке ключей для быстрой разблокировки."+
 	"Аппаратная защита: macOS выдаёт ключ только после проверки Touch ID."+
 	"Запрашивать автоматически"+
-	"Открыть GoVault"+
+	"Открыть GoVault Plus"+
 	"Синхронизировать"+
 	"Заблокировать"+
-	"Завершить GoVault"+
+	"Завершить GoVault Plus"+
 	"Правка"+
 	"Окно"+
 	"Для этого аккаунта требуется двухэтапная аутентификация."+
 	"Неверная эл. почта или мастер-пароль."+
 	"Сервер недоступен. Проверьте подключение и URL сервера."+
-	"Сервер перенаправил на другой адрес; GoVault не переходит по перенаправлениям."+
+	"Сервер перенаправил на другой адрес; GoVault Plus не переходит по перенаправлениям."+
 	"Сервер не нашёл этот элемент. Синхронизируйте и повторите попытку."+
 	"Этот элемент был изменён на другом устройстве. Синхронизируйте и повторите попытку."+
 	"Максимальный размер вложения — 100 MiB."+
 	"Этот сервер не поддерживает архив. Требуется Vaultwarden 1.36 или новее."+
 	"Для архива требуется подписка Premium."+
 	"Не удалось подтвердить ID аккаунта на сервере. Синхронизируйте и повторите попытку."+
-	"Сервер не подтвердил изменение. GoVault выполнил синхронизацию для обновления состояния."+
+	"Сервер не подтвердил изменение. GoVault Plus выполнил синхронизацию для обновления состояния."+
 	"Элементы в корзине нельзя архивировать. Сначала восстановите элемент."+
 	"Хранилище заблокировано. Разблокируйте его и повторите попытку."+
 	"Вы не вошли в аккаунт."+
 	"Этого элемента больше нет в вашем хранилище."+
 	"Этой папки больше нет в вашем хранилище."+
 	"Этот элемент доступен только для чтения."+
-	"GoVault не может прочитать элементы этой организации. Синхронизируйте и повторите попытку."+
+	"GoVault Plus не может прочитать элементы этой организации. Синхронизируйте и повторите попытку."+
 	"Этого вложения больше нет в элементе."+
 	"Ваша организация скрывает секреты этого элемента."+
 	"Сервер запросил неподдерживаемый способ загрузки вложения."+
@@ -14319,15 +14367,15 @@ var textsRu = i18n.NewTexts(""+
 	"Не удалось проверить ответ SSO. Попробуйте войти снова."+
 	"Аккаунт изменился после подтверждения. Повторите попытку."+
 	"Сервер сохранил изменение, но локальную копию обновить не удалось. Синхронизируйте для обновления."+
-	"Этот элемент содержит зашифрованные данные, которые GoVault не может перенести под новый ключ."+
-	"Этот элемент имеет формат, который GoVault пока не поддерживает."+
+	"Этот элемент содержит зашифрованные данные, которые GoVault Plus не может перенести под новый ключ."+
+	"Этот элемент имеет формат, который GoVault Plus пока не поддерживает."+
 	"Элемент изменился после просмотра импорта. Просмотрите снова."+
 	"Для обновления этого защищённого элемента требуется мастер-пароль."+
-	"GoVault пока не может сохранять элементы этого типа."+
-	"GoVault не может определить, каким существующим элементам соответствуют элементы копии."+
+	"GoVault Plus пока не может сохранять элементы этого типа."+
+	"GoVault Plus не может определить, каким существующим элементам соответствуют элементы копии."+
 	"Не удалось расшифровать Passkey."+
 	"Неверный пароль резервной копии."+
-	"Зашифрованная копия слишком велика для повторного импорта в GoVault."+
+	"Зашифрованная копия слишком велика для повторного импорта в GoVault Plus."+
 	"Сортировать элементы"+
 	"Название А–Я"+
 	"Название Я–А"+
@@ -14338,7 +14386,7 @@ var textsRu = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"Оформление"+
-	"Светлое или тёмное оформление GoVault, либо как в системе."+
+	"Светлое или тёмное оформление GoVault Plus, либо как в системе."+
 	"Системная"+
 	"Светлая"+
 	"Тёмная"+
@@ -14363,17 +14411,20 @@ var textsRu = i18n.NewTexts(""+
 	"Секрет личного ключа API"+
 	"Введите адрес сервера, эл. почту, Client ID, Client Secret и мастер-пароль."+
 	"Мастер-пароль используется только локально для расшифровки и никогда не отправляется на сервер."+
-	"Импорт профиля входа (.gvprofile)"+
+	"Выбрать файл (.bwcred / .gvprofile)"+
+	"Перетащите файл учётных данных"+
+	"Отпустите для импорта и входа"+
+	"Поддерживает быстрый вход .bwcred и шифрованный .gvprofile"+
 	"Экспорт профиля входа"+
 	"Сохраняет зашифрованный .gvprofile с сервером, почтой и ключом API (без мастер-пароля)."+
-	"Перетащите только один файл .gvprofile."+
+	"Перетащите один файл .bwcred или .gvprofile."+
 	"Выбор профиля входа"+
-	"Профиль входа GoVault"+
+	"Учётные данные GoVault Plus (.bwcred, .gvprofile)"+
 	"Введите кодовую фразу профиля."+
 	"Неверная кодовая фраза профиля."+
 	"Этот профиль относится к другой почте, не совпадающей с заблокированным хранилищем."+
 	"Этот профиль указывает на другой сервер."+
-	"Файл не является корректным профилем входа GoVault."+
+	"Этот файл не является корректным файлом входа .bwcred или .gvprofile."+
 	"Файл профиля слишком велик (макс. 64 КиБ)."+
 	"Разблокировка профиля входа"+
 	"Введите кодовую фразу, использованную при шифровании профиля."+
@@ -14501,7 +14552,7 @@ var textsRu = i18n.NewTexts(""+
 		25,
 		14,
 		14,
-		19,
+		24,
 		72,
 		18,
 		16,
@@ -14518,7 +14569,7 @@ var textsRu = i18n.NewTexts(""+
 		6,
 		67,
 		47,
-		133,
+		138,
 		155,
 		40,
 		49,
@@ -14551,11 +14602,11 @@ var textsRu = i18n.NewTexts(""+
 		48,
 		172,
 		184,
-		32,
+		37,
 		28,
 		55,
 		33,
-		70,
+		75,
 		21,
 		19,
 		18,
@@ -14571,7 +14622,7 @@ var textsRu = i18n.NewTexts(""+
 		103,
 		63,
 		58,
-		44,
+		49,
 		54,
 		196,
 		50,
@@ -14579,8 +14630,8 @@ var textsRu = i18n.NewTexts(""+
 		129,
 		41,
 		18,
-		36,
-		36,
+		41,
+		41,
 		138,
 		113,
 		111,
@@ -14591,7 +14642,7 @@ var textsRu = i18n.NewTexts(""+
 		92,
 		45,
 		87,
-		24,
+		29,
 		197,
 		10,
 		27,
@@ -14631,7 +14682,7 @@ var textsRu = i18n.NewTexts(""+
 		19,
 		119,
 		174,
-		171,
+		176,
 		21,
 		73,
 		31,
@@ -14928,7 +14979,7 @@ var textsRu = i18n.NewTexts(""+
 		119,
 		72,
 		82,
-		136,
+		141,
 		170,
 		138,
 		16,
@@ -14947,7 +14998,7 @@ var textsRu = i18n.NewTexts(""+
 		41,
 		16,
 		8,
-		103,
+		108,
 		18,
 		14,
 		34,
@@ -14991,13 +15042,13 @@ var textsRu = i18n.NewTexts(""+
 		8,
 		37,
 		24,
-		114,
-		101,
+		119,
+		106,
 		36,
-		90,
+		95,
 		33,
-		67,
-		125,
+		72,
+		130,
 		23,
 		22,
 		14,
@@ -15018,46 +15069,46 @@ var textsRu = i18n.NewTexts(""+
 		31,
 		49,
 		186,
-		66,
-		211,
+		71,
+		216,
 		20,
 		18,
 		14,
-		72,
+		77,
 		144,
 		54,
 		182,
-		201,
-		59,
+		206,
+		64,
 		130,
 		96,
 		140,
 		113,
 		49,
-		22,
+		27,
 		32,
 		26,
-		26,
+		31,
 		12,
 		8,
 		106,
 		67,
 		99,
-		138,
+		143,
 		122,
 		154,
 		67,
 		118,
 		64,
 		152,
-		158,
+		163,
 		129,
 		118,
 		39,
 		81,
 		73,
 		74,
-		161,
+		166,
 		68,
 		92,
 		110,
@@ -15072,15 +15123,15 @@ var textsRu = i18n.NewTexts(""+
 		98,
 		107,
 		182,
-		167,
-		111,
+		172,
+		116,
 		114,
 		124,
-		89,
-		156,
+		94,
+		161,
 		53,
 		60,
-		120,
+		125,
 		39,
 		24,
 		24,
@@ -15091,7 +15142,7 @@ var textsRu = i18n.NewTexts(""+
 		18,
 		17,
 		20,
-		99,
+		104,
 		18,
 		14,
 		12,
@@ -15116,17 +15167,20 @@ var textsRu = i18n.NewTexts(""+
 		42,
 		114,
 		177,
-		51,
+		46,
+		57,
+		54,
+		93,
 		40,
 		146,
-		63,
+		65,
 		36,
-		33,
+		62,
 		56,
 		58,
 		154,
 		74,
-		88,
+		111,
 		72,
 		52,
 		114,
@@ -15257,7 +15311,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"身份"+
 	"安全笔记"+
 	"SSH 密钥"+
-	"登录 GoVault"+
+	"登录 GoVault Plus"+
 	"连接到你的 Bitwarden 或 Vaultwarden 服务器。"+
 	"服务器 URL"+
 	"电子邮箱"+
@@ -15274,7 +15328,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"或"+
 	"使用 SSO 登录需要填写服务器 URL。"+
 	"请在浏览器中完成登录"+
-	"在已打开的浏览器窗口中完成单点登录，然后返回 GoVault。"+
+	"在已打开的浏览器窗口中完成单点登录，然后返回 GoVault Plus。"+
 	"无法打开浏览器。请设置默认浏览器，然后重新登录。"+
 	"重新打开浏览器"+
 	"切换密码显示"+
@@ -15307,11 +15361,11 @@ var textsZhHans = i18n.NewTexts(""+
 	"验证你的身份"+
 	"验证码无效或已过期。请检查验证码，或选择“重新发送验证码”获取新的验证码。"+
 	"对于未开启两步登录的账户，Bitwarden 会在每次使用新设备时要求输入此验证码。"+
-	"GoVault 已锁定"+
+	"GoVault Plus 已锁定"+
 	"解锁"+
 	"或使用主密码"+
 	"应用专属密码"+
-	"在此设备上解锁 GoVault。"+
+	"在此设备上解锁 GoVault Plus。"+
 	"设置…"+
 	"更改…"+
 	"关闭"+
@@ -15327,16 +15381,16 @@ var textsZhHans = i18n.NewTexts(""+
 	"本地解锁需要访问系统凭据库。"+
 	"或使用应用专属密码"+
 	"使用应用专属密码"+
-	"仅在退出 GoVault 前有效。"+
-	"重启 GoVault 后仍有效。"+
-	"重启 GoVault 后仍可用应用专属密码解锁。短 PIN 没有硬件防猜测保护。"+
+	"仅在退出 GoVault Plus 前有效。"+
+	"重启 GoVault Plus 后仍有效。"+
+	"重启 GoVault Plus 后仍可用应用专属密码解锁。短 PIN 没有硬件防猜测保护。"+
 	"退出登录或切换账户…"+
 	"退出登录或切换账户"+
 	"锁定的密码库在此设备上保持静态加密。"+
 	"请输入主密码。"+
 	"生物识别"+
-	"解锁 GoVault"+
-	"解锁 GoVault"+
+	"解锁 GoVault Plus"+
+	"解锁 GoVault Plus"+
 	"已保存的生物识别密钥不可用，请使用主密码解锁。"+
 	"生物识别密钥已损坏，请使用主密码解锁。"+
 	"生物识别密钥无效，请使用主密码解锁。"+
@@ -15347,7 +15401,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"无法开启生物识别解锁"+
 	"密码库已锁定"+
 	"因长时间无操作已自动锁定。"+
-	"要退出登录 GoVault 吗？"+
+	"要退出登录 GoVault Plus 吗？"+
 	"此设备上缓存的加密密码库和已保存的生物识别密钥将被移除。"+
 	"退出登录"+
 	"已退出登录"+
@@ -15387,7 +15441,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"刚刚"+
 	"请重新登录以进行同步。在此之前，你的密码库可离线使用。"+
 	"会话已过期——你仍可查看缓存的密码库。请重新登录以恢复同步。"+
-	"无法保存登录凭据。请重新登录，以便 GoVault 在锁定后仍能同步。"+
+	"无法保存登录凭据。请重新登录，以便 GoVault Plus 在锁定后仍能同步。"+
 	"重新登录"+
 	"回收站中的项目可以恢复。"+
 	"清空回收站"+
@@ -15684,7 +15738,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"无法更新：其字段或网站无法安全匹配"+
 	"现有项目为只读"+
 	"受保护：更新需要输入主密码"+
-	"GoVault 暂无法保存此类型的项目，因此已跳过。"+
+	"GoVault Plus 暂无法保存此类型的项目，因此已跳过。"+
 	"密码库中有多个同名项目，无法自动匹配。请选择“新建”以作为新项目添加。"+
 	"备份中为已归档项目；由于归档需要高级会员，将直接创建到你的密码库中。"+
 	"名称"+
@@ -15703,7 +15757,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"自定义字段"+
 	"通用"+
 	"语言"+
-	"GoVault 显示的语言。“跟随系统”将使用系统的语言设置。"+
+	"GoVault Plus 显示的语言。“跟随系统”将使用系统的语言设置。"+
 	"跟随系统"+
 	"账户"+
 	"添加账户…"+
@@ -15747,13 +15801,13 @@ var textsZhHans = i18n.NewTexts(""+
 	"系统托盘"+
 	"显示菜单栏图标"+
 	"显示托盘图标"+
-	"从菜单栏打开、同步或锁定 GoVault。"+
-	"从系统托盘打开、同步或锁定 GoVault。"+
+	"从菜单栏打开、同步或锁定 GoVault Plus。"+
+	"从系统托盘打开、同步或锁定 GoVault Plus。"+
 	"登录时启动"+
-	"登录系统时自动启动 GoVault。"+
+	"登录系统时自动启动 GoVault Plus。"+
 	"隐藏 Dock 图标"+
-	"仅在菜单栏中保留 GoVault。"+
-	"请先开启菜单栏图标，以确保可以访问 GoVault。"+
+	"仅在菜单栏中保留 GoVault Plus。"+
+	"请先开启菜单栏图标，以确保可以访问 GoVault Plus。"+
 	"关于"+
 	"(开发版)"+
 	"SSH 代理"+
@@ -15774,49 +15828,49 @@ var textsZhHans = i18n.NewTexts(""+
 	"命令行"+
 	"gv 命令行工具"+
 	"在“终端”和脚本中使用 Bitwarden CLI 命令访问密码库。安装后会在 /usr/local/bin/gv 创建链接。"+
-	"此 GoVault 副本不包含 gv 命令。"+
-	"要为此 Mac 的所有用户安装 gv 命令，请使用“应用程序”文件夹中经过签名的 GoVault 正式版。"+
+	"此 GoVault Plus 副本不包含 gv 命令。"+
+	"要为此 Mac 的所有用户安装 gv 命令，请使用“应用程序”文件夹中经过签名的 GoVault Plus 正式版。"+
 	"安装"+
 	"修复"+
 	"卸载"+
-	"GoVault 想要更改 /usr/local/bin 中的 gv 命令。"+
+	"GoVault Plus 想要更改 /usr/local/bin 中的 gv 命令。"+
 	"gv 命令在此期间已更改。请检查其状态后重试。"+
 	"无法更改 gv 命令"+
 	"此 Mac 上 Touch ID 不可用——请配对带有 Touch ID 的键盘或在“系统设置”中注册指纹。"+
-	"每次启动 GoVault 并解锁一次后，即可使用 Windows PIN、人脸或指纹解锁。"+
-	"退出并重新打开 GoVault 后仍可使用。"+
+	"每次启动 GoVault Plus 并解锁一次后，即可使用 Windows PIN、人脸或指纹解锁。"+
+	"退出并重新打开 GoVault Plus 后仍可使用。"+
 	"使用主密码解锁以重新设置 Windows Hello。"+
 	"Windows Hello 不可用。请检查 Windows 登录选项。"+
 	"在系统钥匙串中保存封装密钥以实现快速解锁。"+
 	"硬件级保护：macOS 仅在通过 Touch ID 验证后释放密钥。"+
 	"自动提示"+
-	"打开 GoVault"+
+	"打开 GoVault Plus"+
 	"立即同步"+
 	"立即锁定"+
-	"退出 GoVault"+
+	"退出 GoVault Plus"+
 	"编辑"+
 	"窗口"+
 	"此账户需要两步登录。"+
 	"电子邮箱或主密码无效。"+
 	"无法连接服务器，请检查网络连接和服务器 URL。"+
-	"服务器重定向到了其他地址，GoVault 不会跟随重定向。"+
+	"服务器重定向到了其他地址，GoVault Plus 不会跟随重定向。"+
 	"服务器找不到此项目。请同步后重试。"+
 	"此项目已在其他设备上更改。请同步后重试。"+
 	"附件大小上限为 100 MiB。"+
 	"此服务器不支持归档功能，需要 Vaultwarden 1.36 或更高版本。"+
 	"归档功能需要高级会员。"+
 	"无法向服务器确认你的账户 ID。请同步后重试。"+
-	"服务器未确认此更改。GoVault 已重新同步以显示项目的当前位置。"+
+	"服务器未确认此更改。GoVault Plus 已重新同步以显示项目的当前位置。"+
 	"回收站中的项目无法归档，请先恢复该项目。"+
 	"密码库已锁定，请解锁后重试。"+
 	"你尚未登录。"+
 	"此项目已不在你的密码库中。"+
 	"此文件夹已不在你的密码库中。"+
 	"此项目为只读。"+
-	"GoVault 无法读取此组织的项目。请同步后重试。"+
+	"GoVault Plus 无法读取此组织的项目。请同步后重试。"+
 	"此附件已不在该项目中。"+
 	"你的组织隐藏了此项目的机密信息。"+
-	"服务器要求使用 GoVault 不支持的附件上传方式。"+
+	"服务器要求使用 GoVault Plus 不支持的附件上传方式。"+
 	"已保存的登录凭据属于与当前密码库副本不同的服务器，请重新登录。"+
 	"请重新登录以进行同步。在此之前，你的密码库可离线使用。"+
 	"当前登录的账户与此设备上的密码库不匹配。如需切换账户，请先退出登录。"+
@@ -15828,15 +15882,15 @@ var textsZhHans = i18n.NewTexts(""+
 	"无法验证 SSO 回调状态，请重新尝试登录。"+
 	"自确认以来账户已更改，请重试。"+
 	"服务器已保存更改，但无法更新此设备上的副本。请同步以刷新。"+
-	"此项目包含加密数据，GoVault 无法将其复制到新密钥下。"+
-	"此项目使用了 GoVault 暂无法读取的格式。"+
+	"此项目包含加密数据，GoVault Plus 无法将其复制到新密钥下。"+
+	"此项目使用了 GoVault Plus 暂无法读取的格式。"+
 	"此项目在你预览导入后发生了更改，请重新预览。"+
 	"更新此受保护的项目需要输入主密码。"+
-	"GoVault 暂无法保存此类型的项目。"+
-	"GoVault 无法确定备份项目对应哪些现有项目。"+
+	"GoVault Plus 暂无法保存此类型的项目。"+
+	"GoVault Plus 无法确定备份项目对应哪些现有项目。"+
 	"无法解密通行密钥。"+
 	"备份密码不正确。"+
-	"加密备份体积过大，GoVault 将无法重新导入。"+
+	"加密备份体积过大，GoVault Plus 将无法重新导入。"+
 	"排序项目"+
 	"名称 A–Z"+
 	"名称 Z–A"+
@@ -15847,7 +15901,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"外观"+
-	"以浅色或深色显示 GoVault，或跟随系统。"+
+	"以浅色或深色显示 GoVault Plus，或跟随系统。"+
 	"跟随系统"+
 	"浅色"+
 	"深色"+
@@ -15872,17 +15926,20 @@ var textsZhHans = i18n.NewTexts(""+
 	"个人 API 密钥 Secret"+
 	"请填写服务器地址、邮箱、Client ID、Client Secret 和主密码。"+
 	"主密码仅在本地派生解密密钥，绝不会发送至服务器。"+
-	"导入登录配置 (.gvprofile)"+
+	"选择凭据文件 (.bwcred / .gvprofile)"+
+	"拖入凭据文件直接登录"+
+	"松开即可导入并登录"+
+	"支持 .bwcred 一键登录与 .gvprofile 加密配置"+
 	"导出登录配置 (.gvprofile)"+
 	"导出加密的 .gvprofile 登录配置（含服务器、邮箱及可选 API 密钥，绝不含主密码）。"+
-	"请拖入单个 .gvprofile 文件。"+
+	"请拖入单个 .bwcred 或 .gvprofile 文件。"+
 	"选择登录配置文件"+
-	"GoVault 登录配置文件"+
+	"GoVault Plus 凭据文件 (.bwcred / .gvprofile)"+
 	"请输入配置文件加密口令。"+
 	"配置文件口令不正确。"+
 	"该配置的邮箱与当前已锁定密码库不匹配。"+
 	"该配置的服务器地址与当前已锁定密码库不匹配。"+
-	"该文件不是有效的 GoVault 登录配置文件。"+
+	"该文件不是有效的 .bwcred 或 .gvprofile 登录文件。"+
 	"配置文件过大（上限 64 KiB）。"+
 	"解密登录配置"+
 	"输入导出该配置文件时设置的加密口令。"+
@@ -16010,7 +16067,7 @@ var textsZhHans = i18n.NewTexts(""+
 		6,
 		12,
 		10,
-		14,
+		19,
 		54,
 		13,
 		12,
@@ -16027,7 +16084,7 @@ var textsZhHans = i18n.NewTexts(""+
 		3,
 		45,
 		30,
-		77,
+		82,
 		72,
 		21,
 		18,
@@ -16060,11 +16117,11 @@ var textsZhHans = i18n.NewTexts(""+
 		18,
 		111,
 		106,
-		17,
+		22,
 		6,
 		18,
 		18,
-		32,
+		37,
 		9,
 		9,
 		6,
@@ -16080,16 +16137,16 @@ var textsZhHans = i18n.NewTexts(""+
 		42,
 		27,
 		24,
-		33,
-		30,
-		92,
+		38,
+		35,
+		97,
 		30,
 		27,
 		54,
 		21,
 		12,
-		14,
-		14,
+		19,
+		19,
 		69,
 		57,
 		54,
@@ -16100,7 +16157,7 @@ var textsZhHans = i18n.NewTexts(""+
 		30,
 		18,
 		39,
-		30,
+		35,
 		84,
 		12,
 		15,
@@ -16140,7 +16197,7 @@ var textsZhHans = i18n.NewTexts(""+
 		6,
 		81,
 		90,
-		87,
+		92,
 		12,
 		36,
 		15,
@@ -16437,7 +16494,7 @@ var textsZhHans = i18n.NewTexts(""+
 		51,
 		21,
 		39,
-		62,
+		67,
 		105,
 		102,
 		6,
@@ -16456,7 +16513,7 @@ var textsZhHans = i18n.NewTexts(""+
 		15,
 		6,
 		6,
-		77,
+		82,
 		12,
 		6,
 		15,
@@ -16500,13 +16557,13 @@ var textsZhHans = i18n.NewTexts(""+
 		12,
 		21,
 		18,
-		47,
-		50,
+		52,
+		55,
 		15,
-		38,
+		43,
 		18,
-		35,
-		62,
+		40,
+		67,
 		6,
 		11,
 		10,
@@ -16527,49 +16584,49 @@ var textsZhHans = i18n.NewTexts(""+
 		9,
 		18,
 		121,
-		40,
-		123,
+		45,
+		128,
 		6,
 		6,
 		6,
-		55,
+		60,
 		63,
 		22,
 		112,
-		93,
-		48,
+		98,
+		53,
 		53,
 		59,
 		63,
 		70,
 		12,
-		14,
+		19,
 		12,
 		12,
-		14,
+		19,
 		6,
 		6,
 		30,
 		33,
 		64,
-		71,
+		76,
 		51,
 		60,
 		32,
 		78,
 		33,
 		63,
-		86,
+		91,
 		60,
 		42,
 		18,
 		39,
 		42,
 		21,
-		62,
+		67,
 		33,
 		48,
-		63,
+		68,
 		93,
 		81,
 		102,
@@ -16581,15 +16638,15 @@ var textsZhHans = i18n.NewTexts(""+
 		56,
 		45,
 		87,
-		74,
-		54,
+		79,
+		59,
 		66,
 		51,
-		44,
-		59,
+		49,
+		64,
 		27,
 		24,
-		59,
+		64,
 		12,
 		12,
 		12,
@@ -16600,7 +16657,7 @@ var textsZhHans = i18n.NewTexts(""+
 		18,
 		17,
 		6,
-		53,
+		58,
 		12,
 		6,
 		6,
@@ -16625,17 +16682,20 @@ var textsZhHans = i18n.NewTexts(""+
 		24,
 		77,
 		72,
-		31,
+		41,
+		30,
+		27,
+		54,
 		31,
 		110,
-		36,
+		48,
 		24,
-		26,
+		48,
 		36,
 		30,
 		57,
 		66,
-		54,
+		63,
 		40,
 		18,
 		54,
@@ -16766,7 +16826,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"身分"+
 	"安全筆記"+
 	"SSH 金鑰"+
-	"登入 GoVault"+
+	"登入 GoVault Plus"+
 	"連線至您的 Bitwarden 或 Vaultwarden 伺服器。"+
 	"伺服器 URL"+
 	"電子郵件"+
@@ -16783,7 +16843,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"或"+
 	"使用 SSO 登入需要填寫伺服器 URL。"+
 	"請在瀏覽器中完成登入"+
-	"在已開啟的瀏覽器視窗中完成單一登入，然後返回 GoVault。"+
+	"在已開啟的瀏覽器視窗中完成單一登入，然後返回 GoVault Plus。"+
 	"無法開啟瀏覽器。請設定預設瀏覽器，然後重新登入。"+
 	"重新開啟瀏覽器"+
 	"切換密碼顯示"+
@@ -16816,11 +16876,11 @@ var textsZhHant = i18n.NewTexts(""+
 	"驗證您的身分"+
 	"驗證碼無效或已逾期。請檢查驗證碼，或選擇「重新傳送驗證碼」以取得新的驗證碼。"+
 	"對於未啟用兩步驟登入的帳戶，Bitwarden 會在每次使用新裝置時要求輸入此驗證碼。"+
-	"GoVault 已鎖定"+
+	"GoVault Plus 已鎖定"+
 	"解鎖"+
 	"或使用主密碼"+
 	"應用程式專用密碼"+
-	"在此裝置上解鎖 GoVault。"+
+	"在此裝置上解鎖 GoVault Plus。"+
 	"設定…"+
 	"變更…"+
 	"關閉"+
@@ -16836,16 +16896,16 @@ var textsZhHant = i18n.NewTexts(""+
 	"本機解鎖需要存取系統憑證庫。"+
 	"或使用應用程式專用密碼"+
 	"使用應用程式專用密碼"+
-	"僅在結束 GoVault 前有效。"+
-	"重新啟動 GoVault 後仍有效。"+
-	"重新啟動 GoVault 後仍可用應用程式密碼解鎖。短 PIN 沒有硬體防猜測保護。"+
+	"僅在結束 GoVault Plus 前有效。"+
+	"重新啟動 GoVault Plus 後仍有效。"+
+	"重新啟動 GoVault Plus 後仍可用應用程式密碼解鎖。短 PIN 沒有硬體防猜測保護。"+
 	"登出或切換帳戶…"+
 	"登出或切換帳戶"+
 	"鎖定的密碼庫在此裝置上保持靜態加密。"+
 	"請輸入主密碼。"+
 	"生物辨識"+
-	"解鎖 GoVault"+
-	"解鎖 GoVault"+
+	"解鎖 GoVault Plus"+
+	"解鎖 GoVault Plus"+
 	"已儲存的生物辨識金鑰無法使用，請使用主密碼解鎖。"+
 	"生物辨識金鑰已損毀，請使用主密碼解鎖。"+
 	"生物辨識金鑰無效，請使用主密碼解鎖。"+
@@ -16856,7 +16916,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"無法開啟生物辨識解鎖"+
 	"密碼庫已鎖定"+
 	"因長時間無操作已自動鎖定。"+
-	"要登出 GoVault 嗎？"+
+	"要登出 GoVault Plus 嗎？"+
 	"此裝置上快取的加密密碼庫與已儲存的生物辨識金鑰將被移除。"+
 	"登出"+
 	"已登出"+
@@ -16896,7 +16956,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"剛才"+
 	"請重新登入以進行同步。在此之前，您的密碼庫可離線使用。"+
 	"工作階段已逾期——您仍可檢視快取的密碼庫。請重新登入以恢復同步。"+
-	"無法儲存登入憑證。請重新登入，以便 GoVault 在鎖定後仍能同步。"+
+	"無法儲存登入憑證。請重新登入，以便 GoVault Plus 在鎖定後仍能同步。"+
 	"重新登入"+
 	"垃圾桶中的項目可以還原。"+
 	"清空垃圾桶"+
@@ -17193,7 +17253,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"無法更新：其欄位或網站無法安全比對"+
 	"現有項目為唯讀"+
 	"受保護：更新需要輸入主密碼"+
-	"GoVault 目前無法儲存此類型的項目，因此已略過。"+
+	"GoVault Plus 目前無法儲存此類型的項目，因此已略過。"+
 	"密碼庫中有多個同名項目，無法自動比對。請選擇「新增」以作為新項目加入。"+
 	"備份中為已封存項目；由於封存需要進階會員，將直接建立至您的密碼庫中。"+
 	"名稱"+
@@ -17212,7 +17272,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"自訂欄位"+
 	"一般"+
 	"語言"+
-	"GoVault 顯示的語言。「系統預設」將跟隨系統的語言設定。"+
+	"GoVault Plus 顯示的語言。「系統預設」將跟隨系統的語言設定。"+
 	"系統預設"+
 	"帳戶"+
 	"新增帳戶…"+
@@ -17256,13 +17316,13 @@ var textsZhHant = i18n.NewTexts(""+
 	"系統匣"+
 	"顯示選單列圖示"+
 	"顯示系統匣圖示"+
-	"從選單列開啟、同步或鎖定 GoVault。"+
-	"從系統匣開啟、同步或鎖定 GoVault。"+
+	"從選單列開啟、同步或鎖定 GoVault Plus。"+
+	"從系統匣開啟、同步或鎖定 GoVault Plus。"+
 	"登入時啟動"+
-	"登入系統時自動啟動 GoVault。"+
+	"登入系統時自動啟動 GoVault Plus。"+
 	"隱藏 Dock 圖示"+
-	"僅在選單列中保留 GoVault。"+
-	"請先開啟選單列圖示，以確保仍可存取 GoVault。"+
+	"僅在選單列中保留 GoVault Plus。"+
+	"請先開啟選單列圖示，以確保仍可存取 GoVault Plus。"+
 	"關於"+
 	"(開發版)"+
 	"SSH 代理程式"+
@@ -17283,49 +17343,49 @@ var textsZhHant = i18n.NewTexts(""+
 	"命令列"+
 	"gv 命令列工具"+
 	"在「終端機」與指令碼中使用 Bitwarden CLI 指令存取密碼庫。安裝會在 /usr/local/bin/gv 建立連結。"+
-	"此 GoVault 副本不包含 gv 指令。"+
-	"若要為此 Mac 的所有使用者安裝 gv 指令，請使用「應用程式」資料夾中經過簽章的 GoVault 正式版。"+
+	"此 GoVault Plus 副本不包含 gv 指令。"+
+	"若要為此 Mac 的所有使用者安裝 gv 指令，請使用「應用程式」資料夾中經過簽章的 GoVault Plus 正式版。"+
 	"安裝"+
 	"修復"+
 	"解除安裝"+
-	"GoVault 想要變更 /usr/local/bin 中的 gv 指令。"+
+	"GoVault Plus 想要變更 /usr/local/bin 中的 gv 指令。"+
 	"gv 指令在此期間已變更。請檢視其狀態後重試。"+
 	"無法變更 gv 指令"+
 	"此 Mac 上無法使用 Touch ID——請配對具備 Touch ID 的鍵盤或在「系統設定」中註冊指紋。"+
-	"每次啟動 GoVault 並解鎖一次後，即可使用 Windows PIN、人臉或指紋解鎖。"+
-	"結束並重新開啟 GoVault 後仍可使用。"+
+	"每次啟動 GoVault Plus 並解鎖一次後，即可使用 Windows PIN、人臉或指紋解鎖。"+
+	"結束並重新開啟 GoVault Plus 後仍可使用。"+
 	"請以主密碼解鎖以重新設定 Windows Hello。"+
 	"無法使用 Windows Hello。請檢查 Windows 登入選項。"+
 	"在系統鑰匙圈中保存封裝金鑰以快速解鎖。"+
 	"硬體級保護：macOS 僅在通過 Touch ID 驗證後釋放金鑰。"+
 	"自動提示"+
-	"開啟 GoVault"+
+	"開啟 GoVault Plus"+
 	"立即同步"+
 	"立即鎖定"+
-	"結束 GoVault"+
+	"結束 GoVault Plus"+
 	"編輯"+
 	"視窗"+
 	"此帳戶需要兩步驟登入。"+
 	"電子郵件或主密碼無效。"+
 	"無法連線至伺服器，請檢查網路連線與伺服器 URL。"+
-	"伺服器重新導向至其他位址，GoVault 不會跟隨重新導向。"+
+	"伺服器重新導向至其他位址，GoVault Plus 不會跟隨重新導向。"+
 	"伺服器找不到此項目。請同步後重試。"+
 	"此項目已在其他裝置上變更。請同步後重試。"+
 	"附件大小上限為 100 MiB。"+
 	"此伺服器不支援封存功能，需要 Vaultwarden 1.36 或更新版本。"+
 	"封存功能需要進階會員。"+
 	"無法向伺服器確認您的帳戶 ID。請同步後重試。"+
-	"伺服器未確認此變更。GoVault 已重新同步以顯示項目的目前位置。"+
+	"伺服器未確認此變更。GoVault Plus 已重新同步以顯示項目的目前位置。"+
 	"垃圾桶中的項目無法封存，請先還原該項目。"+
 	"密碼庫已鎖定，請解鎖後重試。"+
 	"您尚未登入。"+
 	"此項目已不在您的密碼庫中。"+
 	"此資料夾已不在您的密碼庫中。"+
 	"此項目為唯讀。"+
-	"GoVault 無法讀取此組織的項目。請同步後重試。"+
+	"GoVault Plus 無法讀取此組織的項目。請同步後重試。"+
 	"此附件已不在該項目中。"+
 	"您的組織隱藏了此項目的機密資訊。"+
-	"伺服器要求使用 GoVault 不支援的附件上傳方式。"+
+	"伺服器要求使用 GoVault Plus 不支援的附件上傳方式。"+
 	"已儲存的登入憑證屬於與目前密碼庫副本不同的伺服器，請重新登入。"+
 	"請重新登入以進行同步。在此之前，您的密碼庫可離線使用。"+
 	"目前登入的帳戶與此裝置上的密碼庫不符。若要切換帳戶，請先登出。"+
@@ -17337,15 +17397,15 @@ var textsZhHant = i18n.NewTexts(""+
 	"無法驗證 SSO 回呼狀態，請重新嘗試登入。"+
 	"自確認以來帳戶已變更，請重試。"+
 	"伺服器已儲存變更，但無法更新此裝置上的副本。請同步以重新整理。"+
-	"此項目包含加密資料，GoVault 無法將其複製至新金鑰下。"+
-	"此項目使用了 GoVault 目前無法讀取的格式。"+
+	"此項目包含加密資料，GoVault Plus 無法將其複製至新金鑰下。"+
+	"此項目使用了 GoVault Plus 目前無法讀取的格式。"+
 	"此項目在您檢視匯入後發生了變更，請重新檢視。"+
 	"更新此受保護的項目需要輸入主密碼。"+
-	"GoVault 目前無法儲存此類型的項目。"+
-	"GoVault 無法判斷備份項目對應哪些現有項目。"+
+	"GoVault Plus 目前無法儲存此類型的項目。"+
+	"GoVault Plus 無法判斷備份項目對應哪些現有項目。"+
 	"無法解密密碼金鑰。"+
 	"備份密碼不正確。"+
-	"加密備份體積過大，GoVault 將無法重新匯入。"+
+	"加密備份體積過大，GoVault Plus 將無法重新匯入。"+
 	"排序項目"+
 	"名稱 A–Z"+
 	"名稱 Z–A"+
@@ -17356,7 +17416,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"bitwarden.com (US)"+
 	"bitwarden.eu (EU)"+
 	"外觀"+
-	"以淺色或深色顯示 GoVault，或跟隨系統設定。"+
+	"以淺色或深色顯示 GoVault Plus，或跟隨系統設定。"+
 	"系統"+
 	"淺色"+
 	"深色"+
@@ -17381,17 +17441,20 @@ var textsZhHant = i18n.NewTexts(""+
 	"個人 API 金鑰 Secret"+
 	"請填寫伺服器網址、電子郵件、Client ID、Client Secret 與主密碼。"+
 	"主密碼僅在本機衍生解密金鑰，絕不會傳送至伺服器。"+
-	"匯入登入設定檔 (.gvprofile)"+
+	"選擇憑證檔案 (.bwcred / .gvprofile)"+
+	"拖入憑證檔案直接登入"+
+	"放開即可匯入並登入"+
+	"支援 .bwcred 一鍵登入與 .gvprofile 加密設定"+
 	"匯出登入設定檔 (.gvprofile)"+
 	"匯出加密的 .gvprofile 登入設定檔（含伺服器、電子郵件及選用 API 金鑰，絕不含主密碼）。"+
-	"請拖入單一 .gvprofile 檔案。"+
+	"請拖入單個 .bwcred 或 .gvprofile 檔案。"+
 	"選擇登入設定檔"+
-	"GoVault 登入設定檔"+
+	"GoVault Plus 憑證檔案 (.bwcred / .gvprofile)"+
 	"請輸入設定檔加密口令。"+
 	"設定檔口令不正確。"+
 	"此設定檔的電子郵件與目前鎖定的密碼庫不符。"+
 	"此設定檔的伺服器網址與目前鎖定的密碼庫不符。"+
-	"此檔案不是有效的 GoVault 登入設定檔。"+
+	"此檔案不是有效的 .bwcred 或 .gvprofile 登入檔案。"+
 	"設定檔過大（上限 64 KiB）。"+
 	"解密登入設定檔"+
 	"輸入匯出此設定檔時設定的加密口令。"+
@@ -17519,7 +17582,7 @@ var textsZhHant = i18n.NewTexts(""+
 		6,
 		12,
 		10,
-		14,
+		19,
 		54,
 		13,
 		12,
@@ -17536,7 +17599,7 @@ var textsZhHant = i18n.NewTexts(""+
 		3,
 		45,
 		30,
-		77,
+		82,
 		72,
 		21,
 		18,
@@ -17569,11 +17632,11 @@ var textsZhHant = i18n.NewTexts(""+
 		18,
 		114,
 		109,
-		17,
+		22,
 		6,
 		18,
 		24,
-		32,
+		37,
 		9,
 		9,
 		6,
@@ -17589,16 +17652,16 @@ var textsZhHant = i18n.NewTexts(""+
 		42,
 		33,
 		30,
-		33,
-		36,
-		98,
+		38,
+		41,
+		103,
 		24,
 		21,
 		54,
 		21,
 		12,
-		14,
-		14,
+		19,
+		19,
 		72,
 		57,
 		54,
@@ -17609,7 +17672,7 @@ var textsZhHant = i18n.NewTexts(""+
 		30,
 		18,
 		39,
-		24,
+		29,
 		84,
 		6,
 		9,
@@ -17649,7 +17712,7 @@ var textsZhHant = i18n.NewTexts(""+
 		6,
 		81,
 		96,
-		87,
+		92,
 		12,
 		36,
 		15,
@@ -17946,7 +18009,7 @@ var textsZhHant = i18n.NewTexts(""+
 		51,
 		21,
 		39,
-		65,
+		70,
 		105,
 		102,
 		6,
@@ -17965,7 +18028,7 @@ var textsZhHant = i18n.NewTexts(""+
 		12,
 		6,
 		6,
-		77,
+		82,
 		12,
 		6,
 		15,
@@ -18009,13 +18072,13 @@ var textsZhHant = i18n.NewTexts(""+
 		9,
 		21,
 		21,
-		47,
-		47,
+		52,
+		52,
 		15,
-		38,
+		43,
 		18,
-		35,
-		62,
+		40,
+		67,
 		6,
 		11,
 		16,
@@ -18036,49 +18099,49 @@ var textsZhHant = i18n.NewTexts(""+
 		9,
 		18,
 		124,
-		40,
-		129,
+		45,
+		134,
 		6,
 		6,
 		12,
-		55,
+		60,
 		63,
 		22,
 		114,
-		93,
-		48,
+		98,
+		53,
 		53,
 		62,
 		57,
 		70,
 		12,
-		14,
+		19,
 		12,
 		12,
-		14,
+		19,
 		6,
 		6,
 		33,
 		33,
 		67,
-		74,
+		79,
 		51,
 		60,
 		32,
 		78,
 		33,
 		63,
-		86,
+		91,
 		60,
 		42,
 		18,
 		39,
 		42,
 		21,
-		62,
+		67,
 		33,
 		48,
-		63,
+		68,
 		93,
 		81,
 		93,
@@ -18090,15 +18153,15 @@ var textsZhHant = i18n.NewTexts(""+
 		56,
 		45,
 		93,
-		74,
-		57,
+		79,
+		62,
 		66,
 		51,
-		47,
-		59,
+		52,
+		64,
 		27,
 		24,
-		59,
+		64,
 		12,
 		12,
 		12,
@@ -18109,7 +18172,7 @@ var textsZhHant = i18n.NewTexts(""+
 		18,
 		17,
 		6,
-		59,
+		64,
 		6,
 		6,
 		6,
@@ -18134,17 +18197,20 @@ var textsZhHant = i18n.NewTexts(""+
 		24,
 		83,
 		72,
-		34,
+		41,
+		30,
+		27,
+		54,
 		34,
 		119,
-		36,
+		48,
 		21,
-		23,
+		48,
 		33,
 		27,
 		63,
 		66,
-		51,
+		63,
 		37,
 		21,
 		51,
@@ -18967,7 +19033,7 @@ func TypeSSHKeys(cx *core.Scope) string { return For(cx).TypeSSHKeys() }
 // TypeSSHKeys is the package's TypeSSHKeys in the language of msgs.
 func (msgs Messages) TypeSSHKeys() string { return msgs.text(textTypeSSHKeys) }
 
-// SignInTitle says "Sign in to GoVault"
+// SignInTitle says "Sign in to GoVault Plus"
 // in the language the app shows under cx.
 func SignInTitle(cx *core.Scope) string { return For(cx).SignInTitle() }
 
@@ -19100,7 +19166,7 @@ func SsoWaitingTitle(cx *core.Scope) string { return For(cx).SsoWaitingTitle() }
 // SsoWaitingTitle is the package's SsoWaitingTitle in the language of msgs.
 func (msgs Messages) SsoWaitingTitle() string { return msgs.text(textSsoWaitingTitle) }
 
-// SsoWaitingDetail says "Finish single sign-on in the browser window that opened, then return to GoVault."
+// SsoWaitingDetail says "Finish single sign-on in the browser window that opened, then return to GoVault Plus."
 // in the language the app shows under cx.
 func SsoWaitingDetail(cx *core.Scope) string { return For(cx).SsoWaitingDetail() }
 
@@ -19433,7 +19499,7 @@ func (msgs Messages) TwoFactorYubiKeyNotRegistered() string {
 	return msgs.text(textTwoFactorYubiKeyNotRegistered)
 }
 
-// TwoFactorUnsupported says "This account requires two-step login with {methods}, which GoVault does not support yet. Enable Authenticator App, Email or YubiKey two-step login in your vault web settings to sign in here."
+// TwoFactorUnsupported says "This account requires two-step login with {methods}, which GoVault Plus does not support yet. Enable Authenticator App, Email or YubiKey two-step login in your vault web settings to sign in here."
 // in the language the app shows under cx.
 //
 // methods lists the account's two-step login methods, separated by commas.
@@ -19452,25 +19518,25 @@ func (msgs Messages) TwoFactorUnsupported(methods string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "This account requires two-step login with " + msgs.arg(methods) + ", which GoVault does not support yet. Enable Authenticator App, Email or YubiKey two-step login in your vault web settings to sign in here."
+			return "This account requires two-step login with " + msgs.arg(methods) + ", which GoVault Plus does not support yet. Enable Authenticator App, Email or YubiKey two-step login in your vault web settings to sign in here."
 		case "de":
-			return "Dieses Konto erfordert Zwei-Faktor-Authentifizierung über " + methods + ", was GoVault noch nicht unterstützt. Aktiviere Authenticator-App, E-Mail oder YubiKey in den Web-Tresor-Einstellungen, um dich hier anzumelden."
+			return "Dieses Konto erfordert Zwei-Faktor-Authentifizierung über " + methods + ", was GoVault Plus noch nicht unterstützt. Aktiviere Authenticator-App, E-Mail oder YubiKey in den Web-Tresor-Einstellungen, um dich hier anzumelden."
 		case "es":
-			return "Esta cuenta requiere autenticación en dos pasos con " + methods + ", que GoVault aún no admite. Activa App de autenticación, Correo electrónico o YubiKey en los ajustes web de tu caja fuerte para iniciar sesión aquí."
+			return "Esta cuenta requiere autenticación en dos pasos con " + methods + ", que GoVault Plus aún no admite. Activa App de autenticación, Correo electrónico o YubiKey en los ajustes web de tu caja fuerte para iniciar sesión aquí."
 		case "fr":
-			return "Ce compte nécessite une connexion en deux étapes via " + methods + ", que GoVault ne prend pas encore en charge. Activez l’application d’authentification, l’e-mail ou YubiKey dans les paramètres web de votre coffre pour vous connecter ici."
+			return "Ce compte nécessite une connexion en deux étapes via " + methods + ", que GoVault Plus ne prend pas encore en charge. Activez l’application d’authentification, l’e-mail ou YubiKey dans les paramètres web de votre coffre pour vous connecter ici."
 		case "ja":
-			return "このアカウントは " + methods + " による2段階認証が必要ですが、GoVault はまだ対応していません。ここでログインするには、ウェブ保管庫の設定で認証アプリ、メール、または YubiKey による2段階認証を有効にしてください。"
+			return "このアカウントは " + methods + " による2段階認証が必要ですが、GoVault Plus はまだ対応していません。ここでログインするには、ウェブ保管庫の設定で認証アプリ、メール、または YubiKey による2段階認証を有効にしてください。"
 		case "ko":
-			return "이 계정은 " + methods + " 2단계 인증이 필요하지만 GoVault에서 아직 지원하지 않습니다. 여기서 로그인하려면 웹 보관함 설정에서 인증 앱, 이메일 또는 YubiKey 2단계 인증을 활성화하세요."
+			return "이 계정은 " + methods + " 2단계 인증이 필요하지만 GoVault Plus에서 아직 지원하지 않습니다. 여기서 로그인하려면 웹 보관함 설정에서 인증 앱, 이메일 또는 YubiKey 2단계 인증을 활성화하세요."
 		case "pt-BR":
-			return "Esta conta exige autenticação em duas etapas com " + methods + ", ainda não suportada pelo GoVault. Ative Aplicativo autenticador, E-mail ou YubiKey nas configurações web do seu cofre para entrar aqui."
+			return "Esta conta exige autenticação em duas etapas com " + methods + ", ainda não suportada pelo GoVault Plus. Ative Aplicativo autenticador, E-mail ou YubiKey nas configurações web do seu cofre para entrar aqui."
 		case "ru":
-			return "Для этого аккаунта требуется двухэтапная аутентификация (" + methods + "), которую GoVault пока не поддерживает. Включите приложение-аутентификатор, эл. почту или YubiKey в веб-настройках хранилища, чтобы войти здесь."
+			return "Для этого аккаунта требуется двухэтапная аутентификация (" + methods + "), которую GoVault Plus пока не поддерживает. Включите приложение-аутентификатор, эл. почту или YubiKey в веб-настройках хранилища, чтобы войти здесь."
 		case "zh-Hans":
-			return "此账户要求使用 " + methods + " 进行两步登录，GoVault 暂不支持。请在网页端密码库设置中启用验证器应用、电子邮箱或 YubiKey 两步登录，然后再在此处登录。"
+			return "此账户要求使用 " + methods + " 进行两步登录，GoVault Plus 暂不支持。请在网页端密码库设置中启用验证器应用、电子邮箱或 YubiKey 两步登录，然后再在此处登录。"
 		case "zh-Hant":
-			return "此帳戶需要使用 " + methods + " 進行兩步驟登入，GoVault 目前尚未支援。請在網頁版密碼庫設定中啟用驗證器應用程式、電子郵件或 YubiKey 兩步驟登入，再於此處登入。"
+			return "此帳戶需要使用 " + methods + " 進行兩步驟登入，GoVault Plus 目前尚未支援。請在網頁版密碼庫設定中啟用驗證器應用程式、電子郵件或 YubiKey 兩步驟登入，再於此處登入。"
 		}
 	}
 }
@@ -19633,7 +19699,7 @@ func NewDeviceFootnote(cx *core.Scope) string { return For(cx).NewDeviceFootnote
 // NewDeviceFootnote is the package's NewDeviceFootnote in the language of msgs.
 func (msgs Messages) NewDeviceFootnote() string { return msgs.text(textNewDeviceFootnote) }
 
-// LockedTitle says "GoVault is Locked"
+// LockedTitle says "GoVault Plus is Locked"
 // in the language the app shows under cx.
 func LockedTitle(cx *core.Scope) string { return For(cx).LockedTitle() }
 
@@ -19703,7 +19769,7 @@ func LocalUnlock(cx *core.Scope) string { return For(cx).LocalUnlock() }
 // LocalUnlock is the package's LocalUnlock in the language of msgs.
 func (msgs Messages) LocalUnlock() string { return msgs.text(textLocalUnlock) }
 
-// LocalUnlockDetail says "Unlock GoVault on this device."
+// LocalUnlockDetail says "Unlock GoVault Plus on this device."
 // in the language the app shows under cx.
 func LocalUnlockDetail(cx *core.Scope) string { return For(cx).LocalUnlockDetail() }
 
@@ -19827,21 +19893,21 @@ func UseLocalUnlockPassword(cx *core.Scope) string { return For(cx).UseLocalUnlo
 // UseLocalUnlockPassword is the package's UseLocalUnlockPassword in the language of msgs.
 func (msgs Messages) UseLocalUnlockPassword() string { return msgs.text(textUseLocalUnlockPassword) }
 
-// LocalSession says "Only until GoVault quits."
+// LocalSession says "Only until GoVault Plus quits."
 // in the language the app shows under cx.
 func LocalSession(cx *core.Scope) string { return For(cx).LocalSession() }
 
 // LocalSession is the package's LocalSession in the language of msgs.
 func (msgs Messages) LocalSession() string { return msgs.text(textLocalSession) }
 
-// LocalPersistent says "Available after restarting GoVault."
+// LocalPersistent says "Available after restarting GoVault Plus."
 // in the language the app shows under cx.
 func LocalPersistent(cx *core.Scope) string { return For(cx).LocalPersistent() }
 
 // LocalPersistent is the package's LocalPersistent in the language of msgs.
 func (msgs Messages) LocalPersistent() string { return msgs.text(textLocalPersistent) }
 
-// LocalPersistChoice says "Unlock with the app password after restarting GoVault. A short PIN has no hardware-backed guess protection."
+// LocalPersistChoice says "Unlock with the app password after restarting GoVault Plus. A short PIN has no hardware-backed guess protection."
 // in the language the app shows under cx.
 func LocalPersistChoice(cx *core.Scope) string { return For(cx).LocalPersistChoice() }
 
@@ -19889,7 +19955,7 @@ func BiometricGeneric(cx *core.Scope) string { return For(cx).BiometricGeneric()
 // BiometricGeneric is the package's BiometricGeneric in the language of msgs.
 func (msgs Messages) BiometricGeneric() string { return msgs.text(textBiometricGeneric) }
 
-// BiometricUnlockReason says "Unlock GoVault"
+// BiometricUnlockReason says "Unlock GoVault Plus"
 // in the language the app shows under cx.
 //
 // Why the system's Touch ID or Windows Hello prompt asks.
@@ -19898,7 +19964,7 @@ func BiometricUnlockReason(cx *core.Scope) string { return For(cx).BiometricUnlo
 // BiometricUnlockReason is the package's BiometricUnlockReason in the language of msgs.
 func (msgs Messages) BiometricUnlockReason() string { return msgs.text(textBiometricUnlockReason) }
 
-// BiometricEnableReason says "Enable {method} for GoVault"
+// BiometricEnableReason says "Enable {method} for GoVault Plus"
 // in the language the app shows under cx.
 //
 // Why the system's Touch ID or Windows Hello prompt asks, when the user turns biometric unlock on.
@@ -19917,30 +19983,30 @@ func (msgs Messages) BiometricEnableReason(method string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "Enable " + msgs.arg(method) + " for GoVault"
+			return "Enable " + msgs.arg(method) + " for GoVault Plus"
 		case "de":
-			return method + " für GoVault aktivieren"
+			return method + " für GoVault Plus aktivieren"
 		case "es":
-			return "Activar " + method + " para GoVault"
+			return "Activar " + method + " para GoVault Plus"
 		case "fr":
-			return "Activer " + method + " pour GoVault"
+			return "Activer " + method + " pour GoVault Plus"
 		case "ja":
-			return "GoVault で " + method + " を有効化"
+			return "GoVault Plus で " + method + " を有効化"
 		case "ko":
-			return "GoVault에서 " + method + " 활성화"
+			return "GoVault Plus에서 " + method + " 활성화"
 		case "pt-BR":
-			return "Ativar " + method + " para o GoVault"
+			return "Ativar " + method + " para o GoVault Plus"
 		case "ru":
-			return "Включить " + method + " для GoVault"
+			return "Включить " + method + " для GoVault Plus"
 		case "zh-Hans":
-			return "为 GoVault 启用 " + method
+			return "为 GoVault Plus 启用 " + method
 		case "zh-Hant":
-			return "為 GoVault 啟用 " + method
+			return "為 GoVault Plus 啟用 " + method
 		}
 	}
 }
 
-// KeychainPromptReason says "unlock GoVault"
+// KeychainPromptReason says "unlock GoVault Plus"
 // in the language the app shows under cx.
 //
 // Ends the system's Touch ID prompt, which reads “GoVault is trying to unlock GoVault.”
@@ -20089,7 +20155,7 @@ func (msgs Messages) BiometricEnabled(method string) string {
 	}
 }
 
-// BiometricEnabledDetail says "You can now unlock GoVault with {method}."
+// BiometricEnabledDetail says "You can now unlock GoVault Plus with {method}."
 // in the language the app shows under cx.
 func BiometricEnabledDetail(cx *core.Scope, method string) string {
 	return For(cx).BiometricEnabledDetail(method)
@@ -20106,25 +20172,25 @@ func (msgs Messages) BiometricEnabledDetail(method string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "You can now unlock GoVault with " + msgs.arg(method) + "."
+			return "You can now unlock GoVault Plus with " + msgs.arg(method) + "."
 		case "de":
-			return "Du kannst GoVault jetzt mit " + method + " entsperren."
+			return "Du kannst GoVault Plus jetzt mit " + method + " entsperren."
 		case "es":
-			return "Ahora puedes desbloquear GoVault con " + method + "."
+			return "Ahora puedes desbloquear GoVault Plus con " + method + "."
 		case "fr":
-			return "Vous pouvez désormais déverrouiller GoVault avec " + method + "."
+			return "Vous pouvez désormais déverrouiller GoVault Plus avec " + method + "."
 		case "ja":
-			return method + " で GoVault のロックを解除できるようになりました。"
+			return method + " で GoVault Plus のロックを解除できるようになりました。"
 		case "ko":
-			return "이제 " + method + "(으)로 GoVault 잠금을 해제할 수 있습니다."
+			return "이제 " + method + "(으)로 GoVault Plus 잠금을 해제할 수 있습니다."
 		case "pt-BR":
-			return "Agora você pode desbloquear o GoVault com " + method + "."
+			return "Agora você pode desbloquear o GoVault Plus com " + method + "."
 		case "ru":
-			return "Теперь вы можете разблокировать GoVault с помощью " + method + "."
+			return "Теперь вы можете разблокировать GoVault Plus с помощью " + method + "."
 		case "zh-Hans":
-			return "你现在可以使用 " + method + " 解锁 GoVault。"
+			return "你现在可以使用 " + method + " 解锁 GoVault Plus。"
 		case "zh-Hant":
-			return "您現在可以使用 " + method + " 解鎖 GoVault。"
+			return "您現在可以使用 " + method + " 解鎖 GoVault Plus。"
 		}
 	}
 }
@@ -20143,7 +20209,7 @@ func VaultLockedInactivity(cx *core.Scope) string { return For(cx).VaultLockedIn
 // VaultLockedInactivity is the package's VaultLockedInactivity in the language of msgs.
 func (msgs Messages) VaultLockedInactivity() string { return msgs.text(textVaultLockedInactivity) }
 
-// LogOutTitle says "Log out of GoVault?"
+// LogOutTitle says "Log out of GoVault Plus?"
 // in the language the app shows under cx.
 func LogOutTitle(cx *core.Scope) string { return For(cx).LogOutTitle() }
 
@@ -20967,7 +21033,7 @@ func SessionExpiredBanner(cx *core.Scope) string { return For(cx).SessionExpired
 // SessionExpiredBanner is the package's SessionExpiredBanner in the language of msgs.
 func (msgs Messages) SessionExpiredBanner() string { return msgs.text(textSessionExpiredBanner) }
 
-// SignInNotSaved says "Your sign-in could not be saved. Sign in again so GoVault can still sync after you lock."
+// SignInNotSaved says "Your sign-in could not be saved. Sign in again so GoVault Plus can still sync after you lock."
 // in the language the app shows under cx.
 func SignInNotSaved(cx *core.Scope) string { return For(cx).SignInNotSaved() }
 
@@ -27256,7 +27322,7 @@ func BackupPasswordsDiffer(cx *core.Scope) string { return For(cx).BackupPasswor
 // BackupPasswordsDiffer is the package's BackupPasswordsDiffer in the language of msgs.
 func (msgs Messages) BackupPasswordsDiffer() string { return msgs.text(textBackupPasswordsDiffer) }
 
-// BackupIncomplete says "{count, plural, one {# personal item is in a format GoVault cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.} other {# personal items are in a format GoVault cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.}}"
+// BackupIncomplete says "{count, plural, one {# personal item is in a format GoVault Plus cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.} other {# personal items are in a format GoVault Plus cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.}}"
 // in the language the app shows under cx.
 func BackupIncomplete(cx *core.Scope, count int) string { return For(cx).BackupIncomplete(count) }
 
@@ -27275,10 +27341,10 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			switch i18n.Cardinal("en", float64(count)) {
 			case i18n.One:
 				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
-				b.WriteString(" personal item is in a format GoVault cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.")
+				b.WriteString(" personal item is in a format GoVault Plus cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.")
 			default:
 				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
-				b.WriteString(" personal items are in a format GoVault cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.")
+				b.WriteString(" personal items are in a format GoVault Plus cannot read, so the backup would be incomplete. Export from the Bitwarden web vault instead.")
 			}
 			return b.String()
 		case "de":
@@ -27286,10 +27352,10 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			switch i18n.Cardinal("de", float64(count)) {
 			case i18n.One:
 				b.WriteString(i18n.FormatNumber("de", float64(count)))
-				b.WriteString(" persönlicher Eintrag hat ein Format, das GoVault nicht lesen kann, sodass das Backup unvollständig wäre. Exportiere stattdessen aus dem Bitwarden-Web-Tresor.")
+				b.WriteString(" persönlicher Eintrag hat ein Format, das GoVault Plus nicht lesen kann, sodass das Backup unvollständig wäre. Exportiere stattdessen aus dem Bitwarden-Web-Tresor.")
 			default:
 				b.WriteString(i18n.FormatNumber("de", float64(count)))
-				b.WriteString(" persönliche Einträge haben ein Format, das GoVault nicht lesen kann, sodass das Backup unvollständig wäre. Exportiere stattdessen aus dem Bitwarden-Web-Tresor.")
+				b.WriteString(" persönliche Einträge haben ein Format, das GoVault Plus nicht lesen kann, sodass das Backup unvollständig wäre. Exportiere stattdessen aus dem Bitwarden-Web-Tresor.")
 			}
 			return b.String()
 		case "es":
@@ -27297,10 +27363,10 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			switch i18n.Cardinal("es", float64(count)) {
 			case i18n.One:
 				b.WriteString(i18n.FormatNumber("es", float64(count)))
-				b.WriteString(" elemento personal tiene un formato que GoVault no puede leer, por lo que la copia estaría incompleta. Exporta desde la caja fuerte web de Bitwarden.")
+				b.WriteString(" elemento personal tiene un formato que GoVault Plus no puede leer, por lo que la copia estaría incompleta. Exporta desde la caja fuerte web de Bitwarden.")
 			default:
 				b.WriteString(i18n.FormatNumber("es", float64(count)))
-				b.WriteString(" elementos personales tienen un formato que GoVault no puede leer, por lo que la copia estaría incompleta. Exporta desde la caja fuerte web de Bitwarden.")
+				b.WriteString(" elementos personales tienen un formato que GoVault Plus no puede leer, por lo que la copia estaría incompleta. Exporta desde la caja fuerte web de Bitwarden.")
 			}
 			return b.String()
 		case "fr":
@@ -27308,17 +27374,17 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			switch i18n.Cardinal("fr", float64(count)) {
 			case i18n.One:
 				b.WriteString(i18n.FormatNumber("fr", float64(count)))
-				b.WriteString(" élément personnel utilise un format que GoVault ne peut pas lire ; la sauvegarde serait incomplète. Exportez plutôt depuis le coffre web Bitwarden.")
+				b.WriteString(" élément personnel utilise un format que GoVault Plus ne peut pas lire ; la sauvegarde serait incomplète. Exportez plutôt depuis le coffre web Bitwarden.")
 			default:
 				b.WriteString(i18n.FormatNumber("fr", float64(count)))
-				b.WriteString(" éléments personnels utilisent un format que GoVault ne peut pas lire ; la sauvegarde serait incomplète. Exportez plutôt depuis le coffre web Bitwarden.")
+				b.WriteString(" éléments personnels utilisent un format que GoVault Plus ne peut pas lire ; la sauvegarde serait incomplète. Exportez plutôt depuis le coffre web Bitwarden.")
 			}
 			return b.String()
 		case "ja":
 			var b strings.Builder
 			switch i18n.Cardinal("ja", float64(count)) {
 			default:
-				b.WriteString("GoVault で読み取れない形式の個人アイテムが ")
+				b.WriteString("GoVault Plus で読み取れない形式の個人アイテムが ")
 				b.WriteString(i18n.FormatNumber("ja", float64(count)))
 				b.WriteString(" 件あるため、バックアップが不完全になります。代わりに Bitwarden のウェブ保管庫からエクスポートしてください。")
 			}
@@ -27327,7 +27393,7 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			var b strings.Builder
 			switch i18n.Cardinal("ko", float64(count)) {
 			default:
-				b.WriteString("GoVault가 읽을 수 없는 형식의 개인 항목이 ")
+				b.WriteString("GoVault Plus가 읽을 수 없는 형식의 개인 항목이 ")
 				b.WriteString(i18n.FormatNumber("ko", float64(count)))
 				b.WriteString("개 있어 백업이 불완전합니다. 대신 Bitwarden 웹 보관함에서 내보내세요.")
 			}
@@ -27337,10 +27403,10 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			switch i18n.Cardinal("pt-BR", float64(count)) {
 			case i18n.One:
 				b.WriteString(i18n.FormatNumber("pt-BR", float64(count)))
-				b.WriteString(" item pessoal está em um formato que o GoVault não consegue ler, então o backup ficaria incompleto. Exporte pelo cofre web do Bitwarden.")
+				b.WriteString(" item pessoal está em um formato que o GoVault Plus não consegue ler, então o backup ficaria incompleto. Exporte pelo cofre web do Bitwarden.")
 			default:
 				b.WriteString(i18n.FormatNumber("pt-BR", float64(count)))
-				b.WriteString(" itens pessoais estão em um formato que o GoVault não consegue ler, então o backup ficaria incompleto. Exporte pelo cofre web do Bitwarden.")
+				b.WriteString(" itens pessoais estão em um formato que o GoVault Plus não consegue ler, então o backup ficaria incompleto. Exporte pelo cofre web do Bitwarden.")
 			}
 			return b.String()
 		case "ru":
@@ -27348,16 +27414,16 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			switch i18n.Cardinal("ru", float64(count)) {
 			case i18n.One:
 				b.WriteString(i18n.FormatNumber("ru", float64(count)))
-				b.WriteString(" личный элемент имеет формат, который GoVault не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.")
+				b.WriteString(" личный элемент имеет формат, который GoVault Plus не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.")
 			case i18n.Few:
 				b.WriteString(i18n.FormatNumber("ru", float64(count)))
-				b.WriteString(" личных элемента имеют формат, который GoVault не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.")
+				b.WriteString(" личных элемента имеют формат, который GoVault Plus не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.")
 			case i18n.Many:
 				b.WriteString(i18n.FormatNumber("ru", float64(count)))
-				b.WriteString(" личных элементов имеют формат, который GoVault не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.")
+				b.WriteString(" личных элементов имеют формат, который GoVault Plus не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.")
 			default:
 				b.WriteString(i18n.FormatNumber("ru", float64(count)))
-				b.WriteString(" личного элемента имеют формат, который GoVault не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.")
+				b.WriteString(" личного элемента имеют формат, который GoVault Plus не может прочитать, поэтому копия будет неполной. Экспортируйте через веб-хранилище Bitwarden.")
 			}
 			return b.String()
 		case "zh-Hans":
@@ -27366,7 +27432,7 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			default:
 				b.WriteString("有 ")
 				b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
-				b.WriteString(" 个个人项目的格式 GoVault 无法读取，因此备份将不完整。请改用 Bitwarden 网页端密码库导出。")
+				b.WriteString(" 个个人项目的格式 GoVault Plus 无法读取，因此备份将不完整。请改用 Bitwarden 网页端密码库导出。")
 			}
 			return b.String()
 		case "zh-Hant":
@@ -27375,7 +27441,7 @@ func (msgs Messages) BackupIncomplete(count int) string {
 			default:
 				b.WriteString("有 ")
 				b.WriteString(i18n.FormatNumber("zh-Hant", float64(count)))
-				b.WriteString(" 個個人項目的格式 GoVault 無法讀取，因此備份將不完整。請改用 Bitwarden 網頁版密碼庫匯出。")
+				b.WriteString(" 個個人項目的格式 GoVault Plus 無法讀取，因此備份將不完整。請改用 Bitwarden 網頁版密碼庫匯出。")
 			}
 			return b.String()
 		}
@@ -28510,7 +28576,7 @@ func (msgs Messages) ImportAlreadyIn(destination string) string {
 	}
 }
 
-// ImportUnsupported says "GoVault cannot save this type of item yet, so it is skipped."
+// ImportUnsupported says "GoVault Plus cannot save this type of item yet, so it is skipped."
 // in the language the app shows under cx.
 func ImportUnsupported(cx *core.Scope) string { return For(cx).ImportUnsupported() }
 
@@ -28647,7 +28713,7 @@ func Language(cx *core.Scope) string { return For(cx).Language() }
 // Language is the package's Language in the language of msgs.
 func (msgs Messages) Language() string { return msgs.text(textLanguage) }
 
-// LanguageDetail says "The language GoVault shows. System default follows your system’s language."
+// LanguageDetail says "The language GoVault Plus shows. System default follows your system’s language."
 // in the language the app shows under cx.
 func LanguageDetail(cx *core.Scope) string { return For(cx).LanguageDetail() }
 
@@ -29795,14 +29861,14 @@ func ShowTrayIcon(cx *core.Scope) string { return For(cx).ShowTrayIcon() }
 // ShowTrayIcon is the package's ShowTrayIcon in the language of msgs.
 func (msgs Messages) ShowTrayIcon() string { return msgs.text(textShowTrayIcon) }
 
-// MenuBarIconDetail says "Open GoVault, sync or lock from the menu bar."
+// MenuBarIconDetail says "Open GoVault Plus, sync or lock from the menu bar."
 // in the language the app shows under cx.
 func MenuBarIconDetail(cx *core.Scope) string { return For(cx).MenuBarIconDetail() }
 
 // MenuBarIconDetail is the package's MenuBarIconDetail in the language of msgs.
 func (msgs Messages) MenuBarIconDetail() string { return msgs.text(textMenuBarIconDetail) }
 
-// TrayIconDetail says "Open GoVault, sync or lock from the tray."
+// TrayIconDetail says "Open GoVault Plus, sync or lock from the tray."
 // in the language the app shows under cx.
 func TrayIconDetail(cx *core.Scope) string { return For(cx).TrayIconDetail() }
 
@@ -29816,7 +29882,7 @@ func LaunchAtLogin(cx *core.Scope) string { return For(cx).LaunchAtLogin() }
 // LaunchAtLogin is the package's LaunchAtLogin in the language of msgs.
 func (msgs Messages) LaunchAtLogin() string { return msgs.text(textLaunchAtLogin) }
 
-// LaunchAtLoginDetail says "Start GoVault automatically when you sign in."
+// LaunchAtLoginDetail says "Start GoVault Plus automatically when you sign in."
 // in the language the app shows under cx.
 func LaunchAtLoginDetail(cx *core.Scope) string { return For(cx).LaunchAtLoginDetail() }
 
@@ -29830,14 +29896,14 @@ func HideDockIcon(cx *core.Scope) string { return For(cx).HideDockIcon() }
 // HideDockIcon is the package's HideDockIcon in the language of msgs.
 func (msgs Messages) HideDockIcon() string { return msgs.text(textHideDockIcon) }
 
-// HideDockIconDetail says "Keep GoVault in the menu bar only."
+// HideDockIconDetail says "Keep GoVault Plus in the menu bar only."
 // in the language the app shows under cx.
 func HideDockIconDetail(cx *core.Scope) string { return For(cx).HideDockIconDetail() }
 
 // HideDockIconDetail is the package's HideDockIconDetail in the language of msgs.
 func (msgs Messages) HideDockIconDetail() string { return msgs.text(textHideDockIconDetail) }
 
-// HideDockIconNeedsMenuBar says "Turn on the menu bar icon first, so GoVault stays reachable."
+// HideDockIconNeedsMenuBar says "Turn on the menu bar icon first, so GoVault Plus stays reachable."
 // in the language the app shows under cx.
 func HideDockIconNeedsMenuBar(cx *core.Scope) string { return For(cx).HideDockIconNeedsMenuBar() }
 
@@ -29853,7 +29919,7 @@ func About(cx *core.Scope) string { return For(cx).About() }
 // About is the package's About in the language of msgs.
 func (msgs Messages) About() string { return msgs.text(textAbout) }
 
-// AppVersion says "GoVault {version}"
+// AppVersion says "GoVault Plus {version}"
 // in the language the app shows under cx.
 //
 // The app's name and version.
@@ -29870,25 +29936,25 @@ func (msgs Messages) AppVersion(version string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "GoVault " + msgs.arg(version)
+			return "GoVault Plus " + msgs.arg(version)
 		case "de":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		case "es":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		case "fr":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		case "ja":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		case "ko":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		case "pt-BR":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		case "ru":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		case "zh-Hans":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		case "zh-Hant":
-			return "GoVault " + version
+			return "GoVault Plus " + version
 		}
 	}
 }
@@ -30120,7 +30186,7 @@ func (msgs Messages) CommandLineToolNotInstalled() string {
 	return msgs.text(textCommandLineToolNotInstalled)
 }
 
-// CommandLineToolInstalled says "Installed at {path}. It updates with GoVault."
+// CommandLineToolInstalled says "Installed at {path}. It updates with GoVault Plus."
 // in the language the app shows under cx.
 //
 // path is where the gv command is, such as /usr/local/bin/gv.
@@ -30139,30 +30205,30 @@ func (msgs Messages) CommandLineToolInstalled(path string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "Installed at " + msgs.arg(path) + ". It updates with GoVault."
+			return "Installed at " + msgs.arg(path) + ". It updates with GoVault Plus."
 		case "de":
-			return "Installiert unter " + path + ". Wird mit GoVault aktualisiert."
+			return "Installiert unter " + path + ". Wird mit GoVault Plus aktualisiert."
 		case "es":
-			return "Instalada en " + path + ". Se actualiza junto con GoVault."
+			return "Instalada en " + path + ". Se actualiza junto con GoVault Plus."
 		case "fr":
-			return "Installé dans " + path + ". Mis à jour avec GoVault."
+			return "Installé dans " + path + ". Mis à jour avec GoVault Plus."
 		case "ja":
-			return path + " にインストール済みです。GoVault と一緒にアップデートされます。"
+			return path + " にインストール済みです。GoVault Plus と一緒にアップデートされます。"
 		case "ko":
-			return path + "에 설치되었습니다. GoVault와 함께 업데이트됩니다."
+			return path + "에 설치되었습니다. GoVault Plus와 함께 업데이트됩니다."
 		case "pt-BR":
-			return "Instalada em " + path + ". Atualiza junto com o GoVault."
+			return "Instalada em " + path + ". Atualiza junto com o GoVault Plus."
 		case "ru":
-			return "Установлена в " + path + ". Обновляется вместе с GoVault."
+			return "Установлена в " + path + ". Обновляется вместе с GoVault Plus."
 		case "zh-Hans":
-			return "已安装于 " + path + "，随 GoVault 一同更新。"
+			return "已安装于 " + path + "，随 GoVault Plus 一同更新。"
 		case "zh-Hant":
-			return "已安裝於 " + path + "，會隨 GoVault 一併更新。"
+			return "已安裝於 " + path + "，會隨 GoVault Plus 一併更新。"
 		}
 	}
 }
 
-// CommandLineToolHomebrew says "Installed by Homebrew at {path}. Homebrew updates and removes it with GoVault."
+// CommandLineToolHomebrew says "Installed by Homebrew at {path}. Homebrew updates and removes it with GoVault Plus."
 // in the language the app shows under cx.
 //
 // path is where Homebrew linked the gv command.
@@ -30181,30 +30247,30 @@ func (msgs Messages) CommandLineToolHomebrew(path string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "Installed by Homebrew at " + msgs.arg(path) + ". Homebrew updates and removes it with GoVault."
+			return "Installed by Homebrew at " + msgs.arg(path) + ". Homebrew updates and removes it with GoVault Plus."
 		case "de":
-			return "Von Homebrew unter " + path + " installiert. Homebrew aktualisiert und entfernt es mit GoVault."
+			return "Von Homebrew unter " + path + " installiert. Homebrew aktualisiert und entfernt es mit GoVault Plus."
 		case "es":
-			return "Instalada por Homebrew en " + path + ". Homebrew la actualiza y elimina junto con GoVault."
+			return "Instalada por Homebrew en " + path + ". Homebrew la actualiza y elimina junto con GoVault Plus."
 		case "fr":
-			return "Installé par Homebrew dans " + path + ". Homebrew le met à jour et le supprime avec GoVault."
+			return "Installé par Homebrew dans " + path + ". Homebrew le met à jour et le supprime avec GoVault Plus."
 		case "ja":
-			return "Homebrew により " + path + " にインストール済みです。GoVault と一緒に Homebrew が更新・削除します。"
+			return "Homebrew により " + path + " にインストール済みです。GoVault Plus と一緒に Homebrew が更新・削除します。"
 		case "ko":
-			return "Homebrew를 통해 " + path + "에 설치되었습니다. Homebrew가 GoVault와 함께 업데이트 및 제거합니다."
+			return "Homebrew를 통해 " + path + "에 설치되었습니다. Homebrew가 GoVault Plus와 함께 업데이트 및 제거합니다."
 		case "pt-BR":
-			return "Instalada pelo Homebrew em " + path + ". O Homebrew atualiza e remove junto com o GoVault."
+			return "Instalada pelo Homebrew em " + path + ". O Homebrew atualiza e remove junto com o GoVault Plus."
 		case "ru":
-			return "Установлена через Homebrew в " + path + ". Homebrew обновляет и удаляет её вместе с GoVault."
+			return "Установлена через Homebrew в " + path + ". Homebrew обновляет и удаляет её вместе с GoVault Plus."
 		case "zh-Hans":
-			return "由 Homebrew 安装于 " + path + "，由 Homebrew 随 GoVault 一同更新和移除。"
+			return "由 Homebrew 安装于 " + path + "，由 Homebrew 随 GoVault Plus 一同更新和移除。"
 		case "zh-Hant":
-			return "由 Homebrew 安裝於 " + path + "，由 Homebrew 隨 GoVault 一併更新與移除。"
+			return "由 Homebrew 安裝於 " + path + "，由 Homebrew 隨 GoVault Plus 一併更新與移除。"
 		}
 	}
 }
 
-// CommandLineToolBroken says "The link at {path} points to a copy of GoVault that is no longer there."
+// CommandLineToolBroken says "The link at {path} points to a copy of GoVault Plus that is no longer there."
 // in the language the app shows under cx.
 //
 // path is the gv link.
@@ -30223,30 +30289,30 @@ func (msgs Messages) CommandLineToolBroken(path string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "The link at " + msgs.arg(path) + " points to a copy of GoVault that is no longer there."
+			return "The link at " + msgs.arg(path) + " points to a copy of GoVault Plus that is no longer there."
 		case "de":
-			return "Der Link unter " + path + " verweist auf eine nicht mehr vorhandene Kopie von GoVault."
+			return "Der Link unter " + path + " verweist auf eine nicht mehr vorhandene Kopie von GoVault Plus."
 		case "es":
-			return "El enlace en " + path + " apunta a una copia de GoVault que ya no existe."
+			return "El enlace en " + path + " apunta a una copia de GoVault Plus que ya no existe."
 		case "fr":
-			return "Le lien dans " + path + " pointe vers une copie de GoVault qui n’existe plus."
+			return "Le lien dans " + path + " pointe vers une copie de GoVault Plus qui n’existe plus."
 		case "ja":
-			return path + " のリンク先にある GoVault が見つかりません。"
+			return path + " のリンク先にある GoVault Plus が見つかりません。"
 		case "ko":
-			return path + "의 링크가 더 이상 존재하지 않는 GoVault 사본을 가리킵니다."
+			return path + "의 링크가 더 이상 존재하지 않는 GoVault Plus 사본을 가리킵니다."
 		case "pt-BR":
-			return "O link em " + path + " aponta para uma cópia do GoVault que não existe mais."
+			return "O link em " + path + " aponta para uma cópia do GoVault Plus que não existe mais."
 		case "ru":
-			return "Ссылка в " + path + " указывает на копию GoVault, которой больше нет."
+			return "Ссылка в " + path + " указывает на копию GoVault Plus, которой больше нет."
 		case "zh-Hans":
-			return path + " 处的链接指向已不存在的 GoVault 副本。"
+			return path + " 处的链接指向已不存在的 GoVault Plus 副本。"
 		case "zh-Hant":
-			return path + " 的連結指向已不存在的 GoVault 副本。"
+			return path + " 的連結指向已不存在的 GoVault Plus 副本。"
 		}
 	}
 }
 
-// CommandLineToolOtherCopy says "The link at {path} points to another copy of GoVault."
+// CommandLineToolOtherCopy says "The link at {path} points to another copy of GoVault Plus."
 // in the language the app shows under cx.
 //
 // path is the gv link.
@@ -30265,30 +30331,30 @@ func (msgs Messages) CommandLineToolOtherCopy(path string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "The link at " + msgs.arg(path) + " points to another copy of GoVault."
+			return "The link at " + msgs.arg(path) + " points to another copy of GoVault Plus."
 		case "de":
-			return "Der Link unter " + path + " verweist auf eine andere Kopie von GoVault."
+			return "Der Link unter " + path + " verweist auf eine andere Kopie von GoVault Plus."
 		case "es":
-			return "El enlace en " + path + " apunta a otra copia de GoVault."
+			return "El enlace en " + path + " apunta a otra copia de GoVault Plus."
 		case "fr":
-			return "Le lien dans " + path + " pointe vers une autre copie de GoVault."
+			return "Le lien dans " + path + " pointe vers une autre copie de GoVault Plus."
 		case "ja":
-			return path + " のリンクは別の GoVault を指しています。"
+			return path + " のリンクは別の GoVault Plus を指しています。"
 		case "ko":
-			return path + "의 링크가 다른 GoVault 사본을 가리킵니다."
+			return path + "의 링크가 다른 GoVault Plus 사본을 가리킵니다."
 		case "pt-BR":
-			return "O link em " + path + " aponta para outra cópia do GoVault."
+			return "O link em " + path + " aponta para outra cópia do GoVault Plus."
 		case "ru":
-			return "Ссылка в " + path + " указывает на другую копию GoVault."
+			return "Ссылка в " + path + " указывает на другую копию GoVault Plus."
 		case "zh-Hans":
-			return path + " 处的链接指向另一个 GoVault 副本。"
+			return path + " 处的链接指向另一个 GoVault Plus 副本。"
 		case "zh-Hant":
-			return path + " 的連結指向另一個 GoVault 副本。"
+			return path + " 的連結指向另一個 GoVault Plus 副本。"
 		}
 	}
 }
 
-// CommandLineToolForeign says "Another program named gv is at {path}. GoVault does not replace it."
+// CommandLineToolForeign says "Another program named gv is at {path}. GoVault Plus does not replace it."
 // in the language the app shows under cx.
 //
 // path is the other program.
@@ -30307,30 +30373,30 @@ func (msgs Messages) CommandLineToolForeign(path string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "Another program named gv is at " + msgs.arg(path) + ". GoVault does not replace it."
+			return "Another program named gv is at " + msgs.arg(path) + ". GoVault Plus does not replace it."
 		case "de":
-			return "Unter " + path + " befindet sich ein anderes Programm namens gv. GoVault ersetzt es nicht."
+			return "Unter " + path + " befindet sich ein anderes Programm namens gv. GoVault Plus ersetzt es nicht."
 		case "es":
-			return "Otro programa llamado gv ya está en " + path + ". GoVault no lo reemplaza."
+			return "Otro programa llamado gv ya está en " + path + ". GoVault Plus no lo reemplaza."
 		case "fr":
-			return "Un autre programme nommé gv se trouve dans " + path + ". GoVault ne le remplace pas."
+			return "Un autre programme nommé gv se trouve dans " + path + ". GoVault Plus ne le remplace pas."
 		case "ja":
-			return path + " に別の gv プログラムが存在します。GoVault は上書きしません。"
+			return path + " に別の gv プログラムが存在します。GoVault Plus は上書きしません。"
 		case "ko":
-			return path + "에 gv라는 다른 프로그램이 있습니다. GoVault는 이를 덮어쓰지 않습니다."
+			return path + "에 gv라는 다른 프로그램이 있습니다. GoVault Plus는 이를 덮어쓰지 않습니다."
 		case "pt-BR":
-			return "Outro programa chamado gv está em " + path + ". O GoVault não o substitui."
+			return "Outro programa chamado gv está em " + path + ". O GoVault Plus não o substitui."
 		case "ru":
-			return "По пути " + path + " находится другая программа gv. GoVault не заменяет её."
+			return "По пути " + path + " находится другая программа gv. GoVault Plus не заменяет её."
 		case "zh-Hans":
-			return path + " 处已存在另一个名为 gv 的程序，GoVault 不会替换它。"
+			return path + " 处已存在另一个名为 gv 的程序，GoVault Plus 不会替换它。"
 		case "zh-Hant":
-			return path + " 已存在另一個名為 gv 的程式，GoVault 不會取代它。"
+			return path + " 已存在另一個名為 gv 的程式，GoVault Plus 不會取代它。"
 		}
 	}
 }
 
-// CommandLineToolUnavailable says "This copy of GoVault does not include the gv command."
+// CommandLineToolUnavailable says "This copy of GoVault Plus does not include the gv command."
 // in the language the app shows under cx.
 func CommandLineToolUnavailable(cx *core.Scope) string { return For(cx).CommandLineToolUnavailable() }
 
@@ -30381,7 +30447,7 @@ func (msgs Messages) CommandLineToolShadowed(path string) string {
 	}
 }
 
-// CommandLineToolOtherOnPath says "Another gv is at {path}, later on the default PATH; with that PATH, GoVault's runs first."
+// CommandLineToolOtherOnPath says "Another gv is at {path}, later on the default PATH; with that PATH, GoVault Plus's runs first."
 // in the language the app shows under cx.
 //
 // Shown under the gv tool's status when another gv is in a directory the default PATH searches after GoVault's link. path is that program.
@@ -30400,30 +30466,30 @@ func (msgs Messages) CommandLineToolOtherOnPath(path string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "Another gv is at " + msgs.arg(path) + ", later on the default PATH; with that PATH, GoVault's runs first."
+			return "Another gv is at " + msgs.arg(path) + ", later on the default PATH; with that PATH, GoVault Plus's runs first."
 		case "de":
-			return "Ein anderes gv liegt unter " + path + " weiter hinten im Standard-PATH; damit wird GoVaults Version zuerst ausgeführt."
+			return "Ein anderes gv liegt unter " + path + " weiter hinten im Standard-PATH; damit wird GoVault Pluss Version zuerst ausgeführt."
 		case "es":
-			return "Hay otro gv en " + path + ", más adelante en el PATH predeterminado; con ese PATH, el de GoVault se ejecuta primero."
+			return "Hay otro gv en " + path + ", más adelante en el PATH predeterminado; con ese PATH, el de GoVault Plus se ejecuta primero."
 		case "fr":
-			return "Un autre gv se trouve dans " + path + ", plus loin dans le PATH par défaut ; avec ce PATH, celui de GoVault s’exécute en premier."
+			return "Un autre gv se trouve dans " + path + ", plus loin dans le PATH par défaut ; avec ce PATH, celui de GoVault Plus s’exécute en premier."
 		case "ja":
-			return "デフォルトの PATH の後ろに " + path + " の別の gv がありますが、この PATH では GoVault のものが先に実行されます。"
+			return "デフォルトの PATH の後ろに " + path + " の別の gv がありますが、この PATH では GoVault Plus のものが先に実行されます。"
 		case "ko":
-			return "기본 PATH의 뒤쪽에 " + path + "의 다른 gv가 있습니다. 해당 PATH에서는 GoVault 버전이 먼저 실행됩니다."
+			return "기본 PATH의 뒤쪽에 " + path + "의 다른 gv가 있습니다. 해당 PATH에서는 GoVault Plus 버전이 먼저 실행됩니다."
 		case "pt-BR":
-			return "Há outro gv em " + path + ", mais adiante no PATH padrão; com esse PATH, o do GoVault é executado primeiro."
+			return "Há outro gv em " + path + ", mais adiante no PATH padrão; com esse PATH, o do GoVault Plus é executado primeiro."
 		case "ru":
-			return "Другой gv находится в " + path + ", дальше в стандартном PATH; с этим PATH сначала запускается версия GoVault."
+			return "Другой gv находится в " + path + ", дальше в стандартном PATH; с этим PATH сначала запускается версия GoVault Plus."
 		case "zh-Hans":
-			return "默认 PATH 后面还存在另一个位于 " + path + " 的 gv；在该 PATH 下，GoVault 的版本会优先运行。"
+			return "默认 PATH 后面还存在另一个位于 " + path + " 的 gv；在该 PATH 下，GoVault Plus 的版本会优先运行。"
 		case "zh-Hant":
-			return "預設 PATH 後方還有另一個位於 " + path + " 的 gv；在該 PATH 下，GoVault 的版本會優先執行。"
+			return "預設 PATH 後方還有另一個位於 " + path + " 的 gv；在該 PATH 下，GoVault Plus 的版本會優先執行。"
 		}
 	}
 }
 
-// CommandLineToolUntrusted says "To install the gv command for all users of this Mac, use the signed GoVault release in the Applications folder."
+// CommandLineToolUntrusted says "To install the gv command for all users of this Mac, use the signed GoVault Plus release in the Applications folder."
 // in the language the app shows under cx.
 func CommandLineToolUntrusted(cx *core.Scope) string { return For(cx).CommandLineToolUntrusted() }
 
@@ -30461,7 +30527,7 @@ func (msgs Messages) UninstallCommandLineTool() string {
 	return msgs.text(textUninstallCommandLineTool)
 }
 
-// CommandLineToolPrompt says "GoVault wants to change the gv command in /usr/local/bin."
+// CommandLineToolPrompt says "GoVault Plus wants to change the gv command in /usr/local/bin."
 // in the language the app shows under cx.
 //
 // The reason macOS shows when it asks for an administrator password.
@@ -30491,14 +30557,14 @@ func BiometricUnavailable(cx *core.Scope) string { return For(cx).BiometricUnava
 // BiometricUnavailable is the package's BiometricUnavailable in the language of msgs.
 func (msgs Messages) BiometricUnavailable() string { return msgs.text(textBiometricUnavailable) }
 
-// WindowsHelloDetail says "After unlocking GoVault once per launch, use your Windows PIN, face, or fingerprint."
+// WindowsHelloDetail says "After unlocking GoVault Plus once per launch, use your Windows PIN, face, or fingerprint."
 // in the language the app shows under cx.
 func WindowsHelloDetail(cx *core.Scope) string { return For(cx).WindowsHelloDetail() }
 
 // WindowsHelloDetail is the package's WindowsHelloDetail in the language of msgs.
 func (msgs Messages) WindowsHelloDetail() string { return msgs.text(textWindowsHelloDetail) }
 
-// WindowsHelloPersistent says "Works after you quit and reopen GoVault."
+// WindowsHelloPersistent says "Works after you quit and reopen GoVault Plus."
 // in the language the app shows under cx.
 func WindowsHelloPersistent(cx *core.Scope) string { return For(cx).WindowsHelloPersistent() }
 
@@ -30533,7 +30599,7 @@ func BiometricHardware(cx *core.Scope) string { return For(cx).BiometricHardware
 // BiometricHardware is the package's BiometricHardware in the language of msgs.
 func (msgs Messages) BiometricHardware() string { return msgs.text(textBiometricHardware) }
 
-// BiometricAppGated says "App-gated: the key is in your login keychain and GoVault asks for {method} before reading it."
+// BiometricAppGated says "App-gated: the key is in your login keychain and GoVault Plus asks for {method} before reading it."
 // in the language the app shows under cx.
 func BiometricAppGated(cx *core.Scope, method string) string {
 	return For(cx).BiometricAppGated(method)
@@ -30550,25 +30616,25 @@ func (msgs Messages) BiometricAppGated(method string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "App-gated: the key is in your login keychain and GoVault asks for " + msgs.arg(method) + " before reading it."
+			return "App-gated: the key is in your login keychain and GoVault Plus asks for " + msgs.arg(method) + " before reading it."
 		case "de":
-			return "App-Verifizierung: Der Schlüssel liegt im Anmelde-Schlüsselbund und GoVault fragt vor dem Lesen nach " + method + "."
+			return "App-Verifizierung: Der Schlüssel liegt im Anmelde-Schlüsselbund und GoVault Plus fragt vor dem Lesen nach " + method + "."
 		case "es":
-			return "Verificación por la app: la clave está en tu llavero de inicio de sesión y GoVault solicita " + method + " antes de leerla."
+			return "Verificación por la app: la clave está en tu llavero de inicio de sesión y GoVault Plus solicita " + method + " antes de leerla."
 		case "fr":
-			return "Vérification par l’application : la clé est dans votre trousseau de session et GoVault demande " + method + " avant de la lire."
+			return "Vérification par l’application : la clé est dans votre trousseau de session et GoVault Plus demande " + method + " avant de la lire."
 		case "ja":
-			return "アプリレベルの認証：キーはログインキーチェーンに保存され、GoVault が読み取り前に " + method + " を要求します。"
+			return "アプリレベルの認証：キーはログインキーチェーンに保存され、GoVault Plus が読み取り前に " + method + " を要求します。"
 		case "ko":
-			return "앱 수준 인증: 키가 로그인 키체인에 저장되며 GoVault가 읽기 전에 " + method + " 인증을 요청합니다."
+			return "앱 수준 인증: 키가 로그인 키체인에 저장되며 GoVault Plus가 읽기 전에 " + method + " 인증을 요청합니다."
 		case "pt-BR":
-			return "Verificação pelo app: a chave fica nas suas chaves de início de sessão e o GoVault pede " + method + " antes de lê-la."
+			return "Verificação pelo app: a chave fica nas suas chaves de início de sessão e o GoVault Plus pede " + method + " antes de lê-la."
 		case "ru":
-			return "Проверка приложением: ключ хранится в связке ключей входа, и GoVault запрашивает " + method + " перед чтением."
+			return "Проверка приложением: ключ хранится в связке ключей входа, и GoVault Plus запрашивает " + method + " перед чтением."
 		case "zh-Hans":
-			return "应用层验证：密钥保存在你的登录钥匙串中，GoVault 在读取前会请求 " + method + " 验证。"
+			return "应用层验证：密钥保存在你的登录钥匙串中，GoVault Plus 在读取前会请求 " + method + " 验证。"
 		case "zh-Hant":
-			return "應用層驗證：金鑰儲存在您的登入鑰匙圈中，GoVault 在讀取前會要求 " + method + " 驗證。"
+			return "應用層驗證：金鑰儲存在您的登入鑰匙圈中，GoVault Plus 在讀取前會要求 " + method + " 驗證。"
 		}
 	}
 }
@@ -30620,7 +30686,7 @@ func (msgs Messages) PromptAutomaticallyDetail(method string) string {
 	}
 }
 
-// OpenGoVault says "Open GoVault"
+// OpenGoVault says "Open GoVault Plus"
 // in the language the app shows under cx.
 func OpenGoVault(cx *core.Scope) string { return For(cx).OpenGoVault() }
 
@@ -30645,7 +30711,7 @@ func LockNow(cx *core.Scope) string { return For(cx).LockNow() }
 // LockNow is the package's LockNow in the language of msgs.
 func (msgs Messages) LockNow() string { return msgs.text(textLockNow) }
 
-// QuitGoVault says "Quit GoVault"
+// QuitGoVault says "Quit GoVault Plus"
 // in the language the app shows under cx.
 func QuitGoVault(cx *core.Scope) string { return For(cx).QuitGoVault() }
 
@@ -30691,7 +30757,7 @@ func ErrorOffline(cx *core.Scope) string { return For(cx).ErrorOffline() }
 // ErrorOffline is the package's ErrorOffline in the language of msgs.
 func (msgs Messages) ErrorOffline() string { return msgs.text(textErrorOffline) }
 
-// ErrorRedirect says "The server redirected to another address, which GoVault does not follow."
+// ErrorRedirect says "The server redirected to another address, which GoVault Plus does not follow."
 // in the language the app shows under cx.
 func ErrorRedirect(cx *core.Scope) string { return For(cx).ErrorRedirect() }
 
@@ -30740,7 +30806,7 @@ func ErrorAccountIDUnknown(cx *core.Scope) string { return For(cx).ErrorAccountI
 // ErrorAccountIDUnknown is the package's ErrorAccountIDUnknown in the language of msgs.
 func (msgs Messages) ErrorAccountIDUnknown() string { return msgs.text(textErrorAccountIDUnknown) }
 
-// ErrorArchiveNotConfirmed says "The server did not confirm the change. GoVault synced to show where the item is now."
+// ErrorArchiveNotConfirmed says "The server did not confirm the change. GoVault Plus synced to show where the item is now."
 // in the language the app shows under cx.
 func ErrorArchiveNotConfirmed(cx *core.Scope) string { return For(cx).ErrorArchiveNotConfirmed() }
 
@@ -30791,7 +30857,7 @@ func ErrorReadOnly(cx *core.Scope) string { return For(cx).ErrorReadOnly() }
 // ErrorReadOnly is the package's ErrorReadOnly in the language of msgs.
 func (msgs Messages) ErrorReadOnly() string { return msgs.text(textErrorReadOnly) }
 
-// ErrorOrganizationKey says "GoVault cannot read this organization’s items. Sync and try again."
+// ErrorOrganizationKey says "GoVault Plus cannot read this organization’s items. Sync and try again."
 // in the language the app shows under cx.
 func ErrorOrganizationKey(cx *core.Scope) string { return For(cx).ErrorOrganizationKey() }
 
@@ -30814,7 +30880,7 @@ func (msgs Messages) ErrorHiddenByOrganization() string {
 	return msgs.text(textErrorHiddenByOrganization)
 }
 
-// ErrorUnsupportedUpload says "The server asked for an attachment upload GoVault does not support."
+// ErrorUnsupportedUpload says "The server asked for an attachment upload GoVault Plus does not support."
 // in the language the app shows under cx.
 func ErrorUnsupportedUpload(cx *core.Scope) string { return For(cx).ErrorUnsupportedUpload() }
 
@@ -30916,14 +30982,14 @@ func ErrorSnapshotNotUpdated(cx *core.Scope) string { return For(cx).ErrorSnapsh
 // ErrorSnapshotNotUpdated is the package's ErrorSnapshotNotUpdated in the language of msgs.
 func (msgs Messages) ErrorSnapshotNotUpdated() string { return msgs.text(textErrorSnapshotNotUpdated) }
 
-// ErrorSealedField says "This item holds encrypted data GoVault cannot copy to a new key."
+// ErrorSealedField says "This item holds encrypted data GoVault Plus cannot copy to a new key."
 // in the language the app shows under cx.
 func ErrorSealedField(cx *core.Scope) string { return For(cx).ErrorSealedField() }
 
 // ErrorSealedField is the package's ErrorSealedField in the language of msgs.
 func (msgs Messages) ErrorSealedField() string { return msgs.text(textErrorSealedField) }
 
-// ErrorUnsupportedCipher says "This item is in a format GoVault cannot read yet."
+// ErrorUnsupportedCipher says "This item is in a format GoVault Plus cannot read yet."
 // in the language the app shows under cx.
 func ErrorUnsupportedCipher(cx *core.Scope) string { return For(cx).ErrorUnsupportedCipher() }
 
@@ -30944,14 +31010,14 @@ func ErrorRepromptRequired(cx *core.Scope) string { return For(cx).ErrorReprompt
 // ErrorRepromptRequired is the package's ErrorRepromptRequired in the language of msgs.
 func (msgs Messages) ErrorRepromptRequired() string { return msgs.text(textErrorRepromptRequired) }
 
-// ErrorUnsupportedType says "GoVault cannot save this type of item yet."
+// ErrorUnsupportedType says "GoVault Plus cannot save this type of item yet."
 // in the language the app shows under cx.
 func ErrorUnsupportedType(cx *core.Scope) string { return For(cx).ErrorUnsupportedType() }
 
 // ErrorUnsupportedType is the package's ErrorUnsupportedType in the language of msgs.
 func (msgs Messages) ErrorUnsupportedType() string { return msgs.text(textErrorUnsupportedType) }
 
-// ErrorAmbiguousUpdate says "GoVault cannot tell which existing items the backup items are."
+// ErrorAmbiguousUpdate says "GoVault Plus cannot tell which existing items the backup items are."
 // in the language the app shows under cx.
 func ErrorAmbiguousUpdate(cx *core.Scope) string { return For(cx).ErrorAmbiguousUpdate() }
 
@@ -30974,7 +31040,7 @@ func (msgs Messages) ErrorWrongBackupPassword() string {
 	return msgs.text(textErrorWrongBackupPassword)
 }
 
-// ErrorBackupTooLarge says "The encrypted backup would be too large for GoVault to import back."
+// ErrorBackupTooLarge says "The encrypted backup would be too large for GoVault Plus to import back."
 // in the language the app shows under cx.
 func ErrorBackupTooLarge(cx *core.Scope) string { return For(cx).ErrorBackupTooLarge() }
 
@@ -31153,7 +31219,7 @@ func Appearance(cx *core.Scope) string { return For(cx).Appearance() }
 // Appearance is the package's Appearance in the language of msgs.
 func (msgs Messages) Appearance() string { return msgs.text(textAppearance) }
 
-// AppearanceDetail says "Show GoVault light or dark, or follow the system."
+// AppearanceDetail says "Show GoVault Plus light or dark, or follow the system."
 // in the language the app shows under cx.
 func AppearanceDetail(cx *core.Scope) string { return For(cx).AppearanceDetail() }
 
@@ -33892,12 +33958,33 @@ func ApiKeyLocalKeyHint(cx *core.Scope) string { return For(cx).ApiKeyLocalKeyHi
 // ApiKeyLocalKeyHint is the package's ApiKeyLocalKeyHint in the language of msgs.
 func (msgs Messages) ApiKeyLocalKeyHint() string { return msgs.text(textApiKeyLocalKeyHint) }
 
-// ImportLoginProfile says "Import Login Profile (.gvprofile)"
+// ImportLoginProfile says "Choose File (.bwcred / .gvprofile)"
 // in the language the app shows under cx.
 func ImportLoginProfile(cx *core.Scope) string { return For(cx).ImportLoginProfile() }
 
 // ImportLoginProfile is the package's ImportLoginProfile in the language of msgs.
 func (msgs Messages) ImportLoginProfile() string { return msgs.text(textImportLoginProfile) }
+
+// LoginDropTitle says "Drop Credential File to Sign In"
+// in the language the app shows under cx.
+func LoginDropTitle(cx *core.Scope) string { return For(cx).LoginDropTitle() }
+
+// LoginDropTitle is the package's LoginDropTitle in the language of msgs.
+func (msgs Messages) LoginDropTitle() string { return msgs.text(textLoginDropTitle) }
+
+// LoginDropActiveTitle says "Release to Import & Sign In"
+// in the language the app shows under cx.
+func LoginDropActiveTitle(cx *core.Scope) string { return For(cx).LoginDropActiveTitle() }
+
+// LoginDropActiveTitle is the package's LoginDropActiveTitle in the language of msgs.
+func (msgs Messages) LoginDropActiveTitle() string { return msgs.text(textLoginDropActiveTitle) }
+
+// LoginDropSubtitle says "Supports .bwcred one-step login & encrypted .gvprofile"
+// in the language the app shows under cx.
+func LoginDropSubtitle(cx *core.Scope) string { return For(cx).LoginDropSubtitle() }
+
+// LoginDropSubtitle is the package's LoginDropSubtitle in the language of msgs.
+func (msgs Messages) LoginDropSubtitle() string { return msgs.text(textLoginDropSubtitle) }
 
 // ExportLoginProfile says "Export Login Profile"
 // in the language the app shows under cx.
@@ -33915,7 +34002,7 @@ func (msgs Messages) ExportLoginProfileDetail() string {
 	return msgs.text(textExportLoginProfileDetail)
 }
 
-// ProfileDropSingle says "Drop a single .gvprofile file."
+// ProfileDropSingle says "Drop a single .bwcred or .gvprofile file."
 // in the language the app shows under cx.
 func ProfileDropSingle(cx *core.Scope) string { return For(cx).ProfileDropSingle() }
 
@@ -33969,7 +34056,7 @@ func ProfilePickerTitle(cx *core.Scope) string { return For(cx).ProfilePickerTit
 // ProfilePickerTitle is the package's ProfilePickerTitle in the language of msgs.
 func (msgs Messages) ProfilePickerTitle() string { return msgs.text(textProfilePickerTitle) }
 
-// ProfilePickerTypes says "GoVault Login Profile"
+// ProfilePickerTypes says "GoVault Plus Credentials (.bwcred, .gvprofile)"
 // in the language the app shows under cx.
 func ProfilePickerTypes(cx *core.Scope) string { return For(cx).ProfilePickerTypes() }
 
@@ -34004,7 +34091,7 @@ func ProfileDifferentServer(cx *core.Scope) string { return For(cx).ProfileDiffe
 // ProfileDifferentServer is the package's ProfileDifferentServer in the language of msgs.
 func (msgs Messages) ProfileDifferentServer() string { return msgs.text(textProfileDifferentServer) }
 
-// ProfileInvalidFormat says "This file is not a valid GoVault login profile."
+// ProfileInvalidFormat says "This file is not a valid .bwcred or .gvprofile login file."
 // in the language the app shows under cx.
 func ProfileInvalidFormat(cx *core.Scope) string { return For(cx).ProfileInvalidFormat() }
 

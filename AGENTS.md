@@ -27,15 +27,17 @@
 
 ## 2. 自适应功能矩阵（保留个人独占 vs 采纳上游原生）
 
-### 保留并维护的 8 项个人独占优势
+### 保留并维护的 10 项个人独占优势
 1. **Personal API Key GUI 登录**：基于上游 `api.Client.LoginAPIKey` 补齐 `state.Service.LoginWithAPIKey` 与登录页 Password/API Key 双模式切换（Master Password 仅本地派生验证，绝不外发）。
-2. **加密便携 `.gvprofile` 登录配置**：`internal/vaultcore/loginprofile`（AES-GCM + Argon2id/PBKDF2 容器、禁止存 Master Password、`DisallowUnknownFields`、`0600` 原子写入），支持登录页拖拽/文件选择器导入与设置页加密导出。
-3. **增强本地 Vault Health（0–100 评分 + 10 项检查 + 无法解密修复）**：在保留上游 5 项检查（复用/弱密码/过期卡片/HTTP/重复分组）基础上，叠加 0–100 加权评分与高中低风险分布、空密码、超 1 年未换密码、缺 URL、缺标题、活跃登录 Passkey 损坏检测（`Fido2Credentials[i].Unreadable`）、诊断弹窗（`health-unreadable-dialog`）、单条 `RefetchCipher` 重拉恢复与个人无法解密条目软删入回收站，并在重复分组提供直达智能去重入口。
-4. **智能登录去重与安全合并（`RouteDedup`）**：`internal/vaultcore/dedup` + `cmd/govault/ui/dedup.go` — 100% 本地纯内存分析，Exact / Same-Site 分组、Same-Site 按用户名子分组与条目级勾选（未勾选标记 `Untouched`）、页内搜索、反选、自定义标题、URI 简化、Path A 纯删 / Path B 安全合并（保留 Passkey/TOTP/附件/备注），冗余条目一律软删至回收站，并联动批量移入文件夹与批量移入回收站。
-5. **可选本地网站可达性扫描（`RouteURLCheck`）**：`internal/vaultcore/urlcheck` + `cmd/govault/ui/urlcheck.go` — 严格手动触发，仅探测 origin（`scheme://host[:port]/`），跳过主流大站与内网/环回地址，支持单条/批量移入文件夹与移入回收站，锁屏/登出立即清空结果。
-6. **非机密扩展搜索安全加固**：修正上游 `v0.9.5` `internal/vaultcore/state/search.go` 的安全回退——严禁索引隐藏自定义字段、完整卡号、CVV、SSN/护照/驾照号或 SSH 私钥；仅索引非隐藏字段、卡品牌/持卡人/卡号后 4 位、非机密身份字段与 SSH 公钥/指纹。
-7. **7 项可折叠 AND 快捷筛选胶囊**：`Has Passkey`、`Has TOTP`、`No URL`、`No Folder`、`HTTP`、`Weak PW`、`Empty PW`（`weak-pw`/`empty-pw` 严格遵守 `effectiveHidePasswordLocked`）。
-8. **登录页独立 Demo 体验窗**：`DesktopShell.OpenDemoWindow()` + `PlatformHooks.OpenDemo` + 登录页 `Try Demo Vault` 入口。
+2. **`.bwcred` 直接拖拽一键登录 + 加密便携 `.gvprofile` 登录配置**：`internal/vaultcore/loginprofile`（`bwcred.go` 完整兼容 `archive/web-v1` PBKDF2-HMAC-SHA256 + AES-256-GCM Base64/原始二进制格式，空 `serverUrl` 自动映射 Bitwarden US 官方云，拖入即自动切换 API Key 模式并一键登录、绝不落盘明文；`profile.go` 保留 `.gvprofile` AES-GCM + Argon2id/PBKDF2 口令加密容器与设置页导出），登录页全窗与虚线拖拽区及文件选择器统一自动识别两种格式。
+3. **macOS 原生满屏双栏登录界面 + 10 语言 `GoVault Plus` 品牌**：`cmd/govault/ui/login.go`（`desktopLoginScreen`、`desktopLoginSidebarWidth`、`loginLeftPanel`、`loginDropZone`、`loginRightFormPanel`）采用无悬浮卡片、无外侧灰边的全窗口满屏分栏布局（左侧全高 `bg-gv-sidebar` 品牌+虚线拖拽区+快捷操作+底部加密声明，全高 1px 分隔线，右侧全高 `bg-gv-list` 居中表单，含 `<740px` 窄窗自适应，覆盖 `1100×720`/`900×560`/`932×1058` 零裁切验收），并全量更新 10 语言用户可见文案为 `GoVault Plus`。
+4. **增强本地 Vault Health（0–100 评分 + 10 项检查 + 无法解密修复）**：在保留上游 5 项检查（复用/弱密码/过期卡片/HTTP/重复分组）基础上，叠加 0–100 加权评分与高中低风险分布、空密码、超 1 年未换密码、缺 URL、缺标题、活跃登录 Passkey 损坏检测（`Fido2Credentials[i].Unreadable`）、诊断弹窗（`health-unreadable-dialog`）、单条 `RefetchCipher` 重拉恢复与个人无法解密条目软删入回收站，并在重复分组提供直达智能去重入口。
+5. **智能登录去重与安全合并（`RouteDedup`）**：`internal/vaultcore/dedup` + `cmd/govault/ui/dedup.go` — 100% 本地纯内存分析，Exact / Same-Site 分组、Same-Site 按用户名子分组与条目级勾选（未勾选标记 `Untouched`）、页内搜索、反选、自定义标题、URI 简化、Path A 纯删 / Path B 安全合并（保留 Passkey/TOTP/附件/备注），冗余条目一律软删至回收站，并联动批量移入文件夹与批量移入回收站。
+6. **可选本地网站可达性扫描（`RouteURLCheck`）**：`internal/vaultcore/urlcheck` + `cmd/govault/ui/urlcheck.go` — 严格手动触发，仅探测 origin（`scheme://host[:port]/`），跳过主流大站与内网/环回地址，支持单条/批量移入文件夹与移入回收站，锁屏/登出立即清空结果。
+7. **非机密扩展搜索安全加固**：修正上游 `v0.9.5` `internal/vaultcore/state/search.go` 的安全回退——严禁索引隐藏自定义字段、完整卡号、CVV、SSN/护照/驾照号或 SSH 私钥；仅索引非隐藏字段、卡品牌/持卡人/卡号后 4 位、非机密身份字段与 SSH 公钥/指纹。
+8. **7 项可折叠 AND 快捷筛选胶囊**：`Has Passkey`、`Has TOTP`、`No URL`、`No Folder`、`HTTP`、`Weak PW`、`Empty PW`（`weak-pw`/`empty-pw` 严格遵守 `effectiveHidePasswordLocked`）。
+9. **登录页独立 Demo 体验窗**：`DesktopShell.OpenDemoWindow()` + `PlatformHooks.OpenDemo` + 登录页 `Try Demo Vault` 入口。
+10. **永久安全与架构守卫（`M0`/`M6`/`M9`/`M10`）**：`/bitwarden` 技能 `module_manifest.json` 与 `bitwarden_upgrade.py audit-identity` 永久守卫独立身份/禁自动更新、非机密搜索、`.bwcred` 拖拽登录与 macOS 满屏双栏登录 UI。
 
 ### 已由上游 v0.9.5 完整吸收并平滑退让采纳的原生能力
 - 官方服务器预设（US / EU / Self-hosted，`login.go`）
@@ -102,4 +104,4 @@ codesign --verify --deep --strict --verbose=2 "$APP"
 
 - **双推要求**：推送前先核对 `git remote -v` 确认为 `perfhelf/bitwarden-vault-manager`，先云端保护性推送 `git push origin main`，再同步执行本地外置盘全量推送：
   `python3 ~/.claude/hooks/local_github_push.py push /Users/User/Documents/tools/bitwarden -m "<提交说明>"`
-- **提交安全红线**：严禁将 `.env*`、个人密钥、`*.gvprofile` 实盘文件或 `.claude-guardian/` 提交至 Git（均已加入 `.gitignore`）。
+- **提交安全红线**：严禁将 `.env*`、个人密钥、`*.bwcred` / `*.gvprofile` 实盘文件或 `.claude-guardian/` 提交至 Git（均已加入 `.gitignore`）。

@@ -36,7 +36,7 @@ typeSSHKeys: Clés SSH
 
 # Sign in
 
-signInTitle: Se connecter à GoVault
+signInTitle: Se connecter à GoVault Plus
 signInSubtitle: Connectez-vous à votre serveur Bitwarden ou Vaultwarden.
 serverURL: URL du serveur
 email: Adresse e-mail
@@ -53,7 +53,7 @@ signInWithSSO: Se connecter avec SSO
 orSignInWith: ou
 ssoServerRequired: L’URL du serveur est requise pour la connexion SSO.
 ssoWaitingTitle: Terminez la connexion dans votre navigateur
-ssoWaitingDetail: Terminez l’authentification unique dans la fenêtre de navigateur ouverte, puis revenez dans GoVault.
+ssoWaitingDetail: Terminez l’authentification unique dans la fenêtre de navigateur ouverte, puis revenez dans GoVault Plus.
 ssoBrowserFailed: Impossible d’ouvrir le navigateur. Définissez un navigateur par défaut et réessayez de vous connecter.
 ssoOpenBrowserAgain: Rouvrir le navigateur
 togglePasswordVisibility: Afficher ou masquer le mot de passe
@@ -87,7 +87,7 @@ twoFactorYubiKeyRequired: Touchez votre YubiKey pour saisir son code.
 twoFactorYubiKeyMalformed: Ce code ne provient pas d’une YubiKey. Touchez votre YubiKey pour en saisir un nouveau.
 twoFactorYubiKeyInvalid: Le serveur n’a pas accepté ce code YubiKey. Touchez à nouveau votre YubiKey pour en saisir un nouveau.
 twoFactorYubiKeyNotRegistered: Cette YubiKey n’est pas enregistrée sur votre compte. Utilisez une YubiKey ajoutée dans les paramètres web de votre coffre.
-twoFactorUnsupported: "Ce compte nécessite une connexion en deux étapes via {methods}, que GoVault ne prend pas encore en charge. Activez l’application d’authentification, l’e-mail ou YubiKey dans les paramètres web de votre coffre pour vous connecter ici."
+twoFactorUnsupported: "Ce compte nécessite une connexion en deux étapes via {methods}, que GoVault Plus ne prend pas encore en charge. Activez l’application d’authentification, l’e-mail ou YubiKey dans les paramètres web de votre coffre pour vous connecter ici."
 twoFactorEmailFailed: "Impossible d’envoyer l’e-mail de vérification. {reason}"
 twoFactorEmailSentTo: "Un code de vérification a été envoyé à {email}."
 twoFactorEmailSent: Un code de vérification a été envoyé à votre adresse e-mail.
@@ -101,12 +101,12 @@ newDeviceFootnote: Bitwarden demande ce code sur chaque nouvel appareil pour les
 
 # Lock screen
 
-lockedTitle: GoVault est verrouillé
+lockedTitle: GoVault Plus est verrouillé
 unlock: Déverrouiller
 unlockWith: "Déverrouiller avec {method}"
 orUseMasterPassword: ou utiliser le mot de passe principal
 localUnlock: Mot de passe de l’application
-localUnlockDetail: Déverrouillez GoVault sur cet appareil.
+localUnlockDetail: Déverrouillez GoVault Plus sur cet appareil.
 setUpLocalUnlock: Configurer…
 changeLocalUnlock: Modifier…
 turnOffLocalUnlock: Désactiver
@@ -122,7 +122,7 @@ localUnlockFailed: Déverrouillage indisponible. Réessayez ou utilisez votre mo
 localUnlockCredentialStoreRequired: L’accès au trousseau du système est nécessaire.
 orUseLocalCredential: ou utilisez le mot de passe de l’application
 useLocalUnlockPassword: Utiliser le mot de passe de l’application
-localSession: Jusqu’à la fermeture de GoVault uniquement.
+localSession: Jusqu’à la fermeture de GoVault Plus uniquement.
 localPersistent: Disponible même après un redémarrage.
 localPersistChoice: Déverrouiller après redémarrage avec le mot de passe de l’application. Un code court ne bénéficie d’aucune protection matérielle contre les essais répétés.
 logOutOrSwitchAccount: Se déconnecter ou changer de compte…
@@ -130,9 +130,9 @@ logOutOrSwitchAccountLabel: Se déconnecter ou changer de compte
 lockFootnote: Les coffres verrouillés restent chiffrés sur cet appareil.
 masterPasswordRequired: Saisissez votre mot de passe principal.
 biometricGeneric: Biométrie
-biometricUnlockReason: Déverrouiller GoVault
-biometricEnableReason: "Activer {method} pour GoVault"
-keychainPromptReason: déverrouiller GoVault
+biometricUnlockReason: Déverrouiller GoVault Plus
+biometricEnableReason: "Activer {method} pour GoVault Plus"
+keychainPromptReason: déverrouiller GoVault Plus
 biometricKeyUnavailable: Clé biométrique enregistrée indisponible. Déverrouillez avec le mot de passe principal.
 biometricKeyCorrupt: Clé biométrique corrompue. Déverrouillez avec le mot de passe principal.
 biometricKeyInvalid: Clé biométrique invalide. Déverrouillez avec le mot de passe principal.
@@ -143,13 +143,13 @@ biometricDisableFailed: Impossible de désactiver le déverrouillage biométriqu
 biometricEnableFailed: Impossible d’activer le déverrouillage biométrique
 biometricDisabled: "{method} désactivé"
 biometricEnabled: "{method} activé"
-biometricEnabledDetail: "Vous pouvez désormais déverrouiller GoVault avec {method}."
+biometricEnabledDetail: "Vous pouvez désormais déverrouiller GoVault Plus avec {method}."
 vaultLocked: Coffre verrouillé
 vaultLockedInactivity: Verrouillé automatiquement après inactivité.
 
 # Log out
 
-logOutTitle: Se déconnecter de GoVault ?
+logOutTitle: Se déconnecter de GoVault Plus ?
 logOutMessage: Le cache chiffré local du coffre et la clé biométrique enregistrée seront supprimés de cet appareil.
 logOut: Se déconnecter
 loggedOut: Déconnecté
@@ -198,7 +198,7 @@ daysAgo: "{count, plural, one {il y a # jour} other {il y a # jours}}"
 shortDate: "{date, date, ::MMMd}"
 signInAgainToSync: Reconnectez-vous pour synchroniser. Votre coffre reste accessible hors ligne en attendant.
 sessionExpiredBanner: Session expirée — votre coffre en cache reste lisible. Reconnectez-vous pour reprendre la synchronisation.
-signInNotSaved: Votre connexion n’a pas pu être enregistrée. Reconnectez-vous afin que GoVault puisse synchroniser après le verrouillage.
+signInNotSaved: Votre connexion n’a pas pu être enregistrée. Reconnectez-vous afin que GoVault Plus puisse synchroniser après le verrouillage.
 signInAgain: Se reconnecter
 
 # Item list
@@ -550,7 +550,7 @@ export: Exporter
 decrypt: Déchiffrer
 backupPasswordTooShort: "{count, plural, one {Utilisez au moins # caractère.} other {Utilisez au moins # caractères.}}"
 backupPasswordsDiffer: Les mots de passe ne correspondent pas.
-backupIncomplete: "{count, plural, one {# élément personnel utilise un format que GoVault ne peut pas lire ; la sauvegarde serait incomplète. Exportez plutôt depuis le coffre web Bitwarden.} other {# éléments personnels utilisent un format que GoVault ne peut pas lire ; la sauvegarde serait incomplète. Exportez plutôt depuis le coffre web Bitwarden.}}"
+backupIncomplete: "{count, plural, one {# élément personnel utilise un format que GoVault Plus ne peut pas lire ; la sauvegarde serait incomplète. Exportez plutôt depuis le coffre web Bitwarden.} other {# éléments personnels utilisent un format que GoVault Plus ne peut pas lire ; la sauvegarde serait incomplète. Exportez plutôt depuis le coffre web Bitwarden.}}"
 exportFailed: Échec de l’export
 backupSaved: Sauvegarde chiffrée enregistrée
 backupSavedDetail: Conservez ce mot de passe en lieu sûr ; il ne peut pas être récupéré.
@@ -594,7 +594,7 @@ importCannotUpdateUnmatchable: "Impossible de mettre à jour : ses champs ou sit
 importReadOnly: l’élément existant est en lecture seule
 importProtected: "protégé : la mise à jour demande votre mot de passe principal"
 importAlreadyIn: "Déjà dans {destination}"
-importUnsupported: GoVault ne peut pas encore enregistrer ce type d’élément ; il est ignoré.
+importUnsupported: GoVault Plus ne peut pas encore enregistrer ce type d’élément ; il est ignoré.
 importAmbiguous: Plusieurs éléments portent ce nom et aucune correspondance n’est sûre. Choisissez « Créer » pour l’ajouter comme nouvel élément.
 importArchivedNoPremium: Archivé dans la sauvegarde ; créé dans votre coffre car l’archive nécessite un abonnement Premium.
 diffName: Nom
@@ -616,7 +616,7 @@ diffCustomFields: Champs personnalisés
 
 general: Général
 language: Langue
-languageDetail: Langue affichée par GoVault. « Langue du système » suit celle de votre appareil.
+languageDetail: Langue affichée par GoVault Plus. « Langue du système » suit celle de votre appareil.
 systemDefault: Langue du système
 account: Compte
 addAccount: Ajouter un compte…
@@ -666,15 +666,15 @@ menuBar: Barre des menus
 tray: Zone de notification
 showMenuBarIcon: Afficher l’icône dans la barre des menus
 showTrayIcon: Afficher l’icône dans la zone de notification
-menuBarIconDetail: Ouvrir, synchroniser ou verrouiller GoVault depuis la barre des menus.
-trayIconDetail: Ouvrir, synchroniser ou verrouiller GoVault depuis la zone de notification.
+menuBarIconDetail: Ouvrir, synchroniser ou verrouiller GoVault Plus depuis la barre des menus.
+trayIconDetail: Ouvrir, synchroniser ou verrouiller GoVault Plus depuis la zone de notification.
 launchAtLogin: Lancer à la connexion
-launchAtLoginDetail: Démarre GoVault automatiquement à l’ouverture de session.
+launchAtLoginDetail: Démarre GoVault Plus automatiquement à l’ouverture de session.
 hideDockIcon: Masquer l’icône du Dock
-hideDockIconDetail: Garder GoVault uniquement dans la barre des menus.
-hideDockIconNeedsMenuBar: Activez d’abord l’icône de la barre des menus pour garder accès à GoVault.
+hideDockIconDetail: Garder GoVault Plus uniquement dans la barre des menus.
+hideDockIconNeedsMenuBar: Activez d’abord l’icône de la barre des menus pour garder accès à GoVault Plus.
 about: À propos
-appVersion: "GoVault {version}"
+appVersion: "GoVault Plus {version}"
 developmentVersion: "{version} (développement)"
 development: "(développement)"
 sshAgent: Agent SSH
@@ -696,38 +696,38 @@ sshAgentUnsupported: Les sockets Unix ne sont pas pris en charge sur ce système
 commandLine: Ligne de commande
 commandLineTool: Outil en ligne de commande gv
 commandLineToolNotInstalled: Utilisez votre coffre dans Terminal et vos scripts avec des commandes Bitwarden CLI. L’installation crée un lien dans /usr/local/bin/gv.
-commandLineToolInstalled: "Installé dans {path}. Mis à jour avec GoVault."
-commandLineToolHomebrew: "Installé par Homebrew dans {path}. Homebrew le met à jour et le supprime avec GoVault."
-commandLineToolBroken: "Le lien dans {path} pointe vers une copie de GoVault qui n’existe plus."
-commandLineToolOtherCopy: "Le lien dans {path} pointe vers une autre copie de GoVault."
-commandLineToolForeign: "Un autre programme nommé gv se trouve dans {path}. GoVault ne le remplace pas."
-commandLineToolUnavailable: Cette copie de GoVault n’inclut pas la commande gv.
+commandLineToolInstalled: "Installé dans {path}. Mis à jour avec GoVault Plus."
+commandLineToolHomebrew: "Installé par Homebrew dans {path}. Homebrew le met à jour et le supprime avec GoVault Plus."
+commandLineToolBroken: "Le lien dans {path} pointe vers une copie de GoVault Plus qui n’existe plus."
+commandLineToolOtherCopy: "Le lien dans {path} pointe vers une autre copie de GoVault Plus."
+commandLineToolForeign: "Un autre programme nommé gv se trouve dans {path}. GoVault Plus ne le remplace pas."
+commandLineToolUnavailable: Cette copie de GoVault Plus n’inclut pas la commande gv.
 commandLineToolShadowed: "Un autre gv dans {path} apparaît avant dans le PATH par défaut ; Terminal risque de l’exécuter à la place."
-commandLineToolOtherOnPath: "Un autre gv se trouve dans {path}, plus loin dans le PATH par défaut ; avec ce PATH, celui de GoVault s’exécute en premier."
-commandLineToolUntrusted: Pour installer la commande gv pour tous les utilisateurs de ce Mac, utilisez la version signée de GoVault dans le dossier Applications.
+commandLineToolOtherOnPath: "Un autre gv se trouve dans {path}, plus loin dans le PATH par défaut ; avec ce PATH, celui de GoVault Plus s’exécute en premier."
+commandLineToolUntrusted: Pour installer la commande gv pour tous les utilisateurs de ce Mac, utilisez la version signée de GoVault Plus dans le dossier Applications.
 installCommandLineTool: Installer
 repairCommandLineTool: Réparer
 uninstallCommandLineTool: Désinstaller
-commandLineToolPrompt: GoVault souhaite modifier la commande gv dans /usr/local/bin.
+commandLineToolPrompt: GoVault Plus souhaite modifier la commande gv dans /usr/local/bin.
 commandLineToolChanged: La commande gv a été modifiée entre-temps. Vérifiez son état et réessayez.
 commandLineToolFailed: Impossible de modifier la commande gv
 biometricUnavailable: Touch ID indisponible sur ce Mac — jumelez un clavier Touch ID ou configurez-le dans Réglages Système.
-windowsHelloDetail: Après avoir déverrouillé GoVault une fois à chaque démarrage, utilisez votre code PIN Windows, votre visage ou votre empreinte.
-windowsHelloPersistent: Fonctionne après avoir quitté et rouvert GoVault.
+windowsHelloDetail: Après avoir déverrouillé GoVault Plus une fois à chaque démarrage, utilisez votre code PIN Windows, votre visage ou votre empreinte.
+windowsHelloPersistent: Fonctionne après avoir quitté et rouvert GoVault Plus.
 windowsHelloRecovery: Déverrouillez avec votre mot de passe maître pour reconfigurer Windows Hello.
 windowsHelloUnavailable: Windows Hello est indisponible. Vérifiez les options de connexion de Windows.
 biometricDetail: Conserve une clé chiffrée dans le trousseau système pour un déverrouillage rapide.
 biometricHardware: "Protection matérielle : macOS ne libère la clé qu’après Touch ID."
-biometricAppGated: "Vérification par l’application : la clé est dans votre trousseau de session et GoVault demande {method} avant de la lire."
+biometricAppGated: "Vérification par l’application : la clé est dans votre trousseau de session et GoVault Plus demande {method} avant de la lire."
 promptAutomatically: Demander automatiquement
 promptAutomaticallyDetail: "Demander {method} dès l’ouverture de la fenêtre verrouillée."
 
 # Menus
 
-openGoVault: Ouvrir GoVault
+openGoVault: Ouvrir GoVault Plus
 syncNowMenu: Synchroniser maintenant
 lockNow: Verrouiller maintenant
-quitGoVault: Quitter GoVault
+quitGoVault: Quitter GoVault Plus
 editMenu: Édition
 windowMenu: Fenêtre
 
@@ -736,24 +736,24 @@ windowMenu: Fenêtre
 errorTwoFactorRequired: Ce compte nécessite une connexion en deux étapes.
 errorUnauthorized: Adresse e-mail ou mot de passe principal invalide.
 errorOffline: Serveur inaccessible. Vérifiez votre connexion et l’URL du serveur.
-errorRedirect: Le serveur a redirigé vers une autre adresse ; GoVault ne suit pas les redirections.
+errorRedirect: Le serveur a redirigé vers une autre adresse ; GoVault Plus ne suit pas les redirections.
 errorNotFound: Le serveur n’a pas trouvé cet élément. Synchronisez et réessayez.
 errorRevisionConflict: Cet élément a été modifié sur un autre appareil. Synchronisez et réessayez.
 errorAttachmentTooLarge: Les pièces jointes sont limitées à 100 MiB.
 errorArchiveUnsupported: Ce serveur ne prend pas en charge l’archive. Vaultwarden 1.36 ou supérieur est requis.
 errorPremiumRequired: L’archive nécessite un abonnement Premium.
 errorAccountIDUnknown: Impossible de confirmer votre identifiant de compte auprès du serveur. Synchronisez et réessayez.
-errorArchiveNotConfirmed: Le serveur n’a pas confirmé la modification. GoVault a synchronisé pour afficher l’emplacement actuel.
+errorArchiveNotConfirmed: Le serveur n’a pas confirmé la modification. GoVault Plus a synchronisé pour afficher l’emplacement actuel.
 errorCipherInTrash: Les éléments de la corbeille ne peuvent pas être archivés. Restaurez l’élément d’abord.
 errorLocked: Le coffre est verrouillé. Déverrouillez-le et réessayez.
 errorLoggedOut: Vous n’êtes pas connecté.
 errorCipherNotFound: Cet élément ne se trouve plus dans votre coffre.
 errorFolderNotFound: Ce dossier ne se trouve plus dans votre coffre.
 errorReadOnly: Cet élément est en lecture seule.
-errorOrganizationKey: GoVault ne peut pas lire les éléments de cette organisation. Synchronisez et réessayez.
+errorOrganizationKey: GoVault Plus ne peut pas lire les éléments de cette organisation. Synchronisez et réessayez.
 errorAttachmentNotFound: Cette pièce jointe ne figure plus dans l’élément.
 errorHiddenByOrganization: Votre organisation masque les secrets de cet élément.
-errorUnsupportedUpload: Le serveur a demandé un envoi de pièce jointe non pris en charge par GoVault.
+errorUnsupportedUpload: Le serveur a demandé un envoi de pièce jointe non pris en charge par GoVault Plus.
 errorServerMismatch: La connexion enregistrée correspond à un autre serveur que cette copie du coffre. Reconnectez-vous.
 errorSignInRequired: Reconnectez-vous pour synchroniser. Votre coffre reste accessible hors ligne en attendant.
 errorDifferentAccount: Cette connexion correspond à un autre compte que le coffre sur cet appareil. Déconnectez-vous d’abord pour changer de compte.
@@ -765,15 +765,15 @@ errorSSOCallbackPortUnavailable: Impossible de démarrer l’écoute locale SSO 
 errorSSOStateMismatch: Impossible de vérifier le retour SSO. Essayez de vous reconnecter.
 errorAccountChanged: Le compte a changé depuis la confirmation. Réessayez.
 errorSnapshotNotUpdated: Le serveur a enregistré la modification, mais la copie locale n’a pas pu être mise à jour. Synchronisez pour actualiser.
-errorSealedField: Cet élément contient des données chiffrées que GoVault ne peut pas copier vers une nouvelle clé.
-errorUnsupportedCipher: Cet élément utilise un format que GoVault ne peut pas encore lire.
+errorSealedField: Cet élément contient des données chiffrées que GoVault Plus ne peut pas copier vers une nouvelle clé.
+errorUnsupportedCipher: Cet élément utilise un format que GoVault Plus ne peut pas encore lire.
 errorChangedSinceReview: L’élément a changé après votre examen de l’import. Examinez-le à nouveau.
 errorRepromptRequired: La mise à jour de cet élément protégé requiert votre mot de passe principal.
-errorUnsupportedType: GoVault ne peut pas encore enregistrer ce type d’élément.
-errorAmbiguousUpdate: GoVault ne parvient pas à associer les éléments de la sauvegarde aux éléments existants.
+errorUnsupportedType: GoVault Plus ne peut pas encore enregistrer ce type d’élément.
+errorAmbiguousUpdate: GoVault Plus ne parvient pas à associer les éléments de la sauvegarde aux éléments existants.
 errorUnreadablePasskey: Une clé d’accès n’a pas pu être déchiffrée.
 errorWrongBackupPassword: Le mot de passe de sauvegarde est incorrect.
-errorBackupTooLarge: La sauvegarde chiffrée serait trop volumineuse pour être réimportée dans GoVault.
+errorBackupTooLarge: La sauvegarde chiffrée serait trop volumineuse pour être réimportée dans GoVault Plus.
 errorServer: "Le serveur a renvoyé une erreur ({status}) : {detail}"
 errorWithDetail: "Une erreur est survenue : {detail}"
 sortItems: Trier les éléments
@@ -786,7 +786,7 @@ selfHosted: Auto-hébergé
 serverBitwardenUS: bitwarden.com (US)
 serverBitwardenEU: bitwarden.eu (EU)
 appearance: Apparence
-appearanceDetail: Afficher GoVault en clair ou en sombre, ou suivre le système.
+appearanceDetail: Afficher GoVault Plus en clair ou en sombre, ou suivre le système.
 appearanceSystem: Système
 appearanceLight: Clair
 appearanceDark: Sombre
@@ -833,18 +833,21 @@ clientSecret: "Secret client"
 clientSecretPlaceholder: "Secret de clé API personnelle"
 apiKeyFieldsRequired: "Saisissez l’URL du serveur, l’e-mail, l’ID client, le secret client et le mot de passe principal."
 apiKeyLocalKeyHint: "Le mot de passe principal n’est utilisé que localement pour déchiffrer le coffre et n’est jamais envoyé."
-importLoginProfile: "Importer un profil de connexion (.gvprofile)"
+importLoginProfile: "Choisir un fichier (.bwcred / .gvprofile)"
+loginDropTitle: "Déposez un fichier d'identifiants"
+loginDropActiveTitle: "Relâchez pour importer et vous connecter"
+loginDropSubtitle: "Prend en charge .bwcred direct et .gvprofile chiffré"
 exportLoginProfile: "Exporter le profil de connexion"
 exportLoginProfileDetail: "Enregistre un fichier .gvprofile chiffré avec serveur, e-mail et clé API optionnelle (jamais le mot de passe principal)."
-profileDropSingle: "Déposez un seul fichier .gvprofile."
+profileDropSingle: "Déposez un seul fichier .bwcred ou .gvprofile."
 profileReadFailed: "Impossible de lire le profil : {reason}"
 profilePickerTitle: "Importer un profil de connexion"
-profilePickerTypes: "Profil de connexion GoVault"
+profilePickerTypes: "Identifiants GoVault Plus (.bwcred, .gvprofile)"
 profileEnterPassphrase: "Saisissez la phrase secrète du profil."
 profileWrongPassphrase: "Phrase secrète incorrecte."
 profileDifferentEmail: "Ce profil appartient à une autre adresse e-mail que celle du coffre verrouillé."
 profileDifferentServer: "Ce profil pointe vers un autre serveur que celui du coffre verrouillé."
-profileInvalidFormat: "Ce fichier n’est pas un profil de connexion GoVault valide."
+profileInvalidFormat: "Ce fichier n'est pas un fichier de connexion .bwcred ou .gvprofile valide."
 profileTooLarge: "Le fichier de profil est trop volumineux (max. 64 Kio)."
 profileImportTitle: "Déverrouiller le profil"
 profileImportDescNamed: "Saisissez la phrase secrète pour déchiffrer {name}."

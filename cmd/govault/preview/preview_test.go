@@ -231,3 +231,74 @@ func TestPreviewMainWindow(t *testing.T) {
 	scene("29-selection-de-light", core.AppearanceLight, inLocale("de", selectThree))
 	scene("30-selection-ru-dark", core.AppearanceDark, inLocale("ru", selectThree))
 }
+
+func TestPreviewDesktopLogin(t *testing.T) {
+	dir := previewDir(t)
+	captureAt := func(w, h core.Points, scenes []struct {
+		name       string
+		appearance core.Appearance
+		mode       LoginAuthMode
+		preset     ServerPreset
+	}) {
+		var m *AppModel
+		var root *core.Scope
+		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+			root = cx
+			m = NewAppModel(cx, demo.NewService(state.StatusLoggedOut), PlatformHooks{
+				Secrets:  demo.NewSecretStore(),
+				PrefsKey: "govault.preview.login",
+				OpenDemo: func() {},
+			})
+			m.MainWinVisible.Set(true)
+			m.SetLanguage("zh-Hans")
+			return MainWindowView(cx, m)
+		}, nsgotest.Size(w, h))
+
+		for _, sc := range scenes {
+			app.Post(func() {
+				root.SetAppearance(sc.appearance)
+				m.SetLanguage("zh-Hans")
+				m.LoginAuthMode.Set(sc.mode)
+				m.SetServerPreset(sc.preset)
+				m.LoginServer.Set("")
+				if sc.preset == PresetUS {
+					m.LoginServer.Set("https://vault.bitwarden.com")
+				}
+				m.LoginEmail.Set("")
+				m.LoginClientID.Set("")
+				m.LoginClientSecret.Set("")
+				m.LoginPassword.Set("")
+			})
+			savePreview(t, app, dir, sc.name)
+		}
+	}
+
+	captureAt(MainWindowWidth, MainWindowHeight, []struct {
+		name       string
+		appearance core.Appearance
+		mode       LoginAuthMode
+		preset     ServerPreset
+	}{
+		{name: "login-desktop-password-light", appearance: core.AppearanceLight, mode: AuthModePassword, preset: PresetSelfHosted},
+		{name: "login-desktop-apikey-light", appearance: core.AppearanceLight, mode: AuthModeAPIKey, preset: PresetSelfHosted},
+		{name: "login-desktop-apikey-dark", appearance: core.AppearanceDark, mode: AuthModeAPIKey, preset: PresetSelfHosted},
+	})
+
+	captureAt(MainWindowMinWidth, MainWindowMinHeight, []struct {
+		name       string
+		appearance core.Appearance
+		mode       LoginAuthMode
+		preset     ServerPreset
+	}{
+		{name: "login-desktop-minsize-apikey-light", appearance: core.AppearanceLight, mode: AuthModeAPIKey, preset: PresetSelfHosted},
+	})
+
+	captureAt(932, 1058, []struct {
+		name       string
+		appearance core.Appearance
+		mode       LoginAuthMode
+		preset     ServerPreset
+	}{
+		{name: "login-desktop-tall-password-light", appearance: core.AppearanceLight, mode: AuthModePassword, preset: PresetSelfHosted},
+	})
+}
