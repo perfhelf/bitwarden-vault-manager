@@ -1,5 +1,5 @@
 // Package health analyzes the decrypted vault locally for password, card,
-// website, and metadata hygiene issues. It performs no network calls.
+// website, passkey, and metadata hygiene issues. It performs no network calls.
 package health
 
 import (
@@ -16,6 +16,7 @@ import (
 
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/state"
+	"github.com/txchen/govault/internal/vaultcore/uri"
 )
 
 const (
@@ -24,18 +25,52 @@ const (
 	StaleWindow       = 365 * 24 * time.Hour
 )
 
-// Issue points at one flagged item. It never carries secret values.
+// Weakness is why a password looks weak; the UI words it.
+type Weakness int
+
+const (
+	NotWeak Weakness = iota
+	WeakCommon
+	WeakShort
+	WeakPattern
+	WeakOneClass
+	WeakGuessable
+)
+
+// Issue points at one flagged item. It never carries secret values. Which
+// of its details are set depends on the list it is in.
 type Issue struct {
 	CipherID string
 	Type     api.CipherType
 	Name     string
 	Subtitle string
-	Detail   string
+	// Weakness is set for weak passwords.
+	Weakness Weakness
+	// ReusedCount is how many items share the password, for reused ones.
+	ReusedCount int
+	// ExpMonth and ExpYear are a card's expiry, its year in full.
+	ExpMonth, ExpYear int
+	// URI is the insecure website of an unsecured login.
+	URI string
+	// StaleDays is how many days ago a stale password was last revised.
+	StaleDays int
+	// UnreadableFields lists corrupted passkey field names on an active login.
+	UnreadableFields []string
+	// Detail carries a diagnostic reason (for unreadable items or fallback display).
+	Detail string
 }
 
 type ReusedGroup struct {
 	Count int
 	Items []Issue
+}
+
+// DuplicateGroup is logins for the same site, by registrable domain, with
+// the same username, compared without case; an empty username is one too.
+type DuplicateGroup struct {
+	Site     string
+	Username string
+	Items    []Issue
 }
 
 type CardIssue struct {
@@ -44,12 +79,14 @@ type CardIssue struct {
 }
 
 type Report struct {
-	Reused      []ReusedGroup
-	Weak        []Issue
-	Empty       []Issue
-	Stale       []Issue
-	Cards       []CardIssue
-	Unsecured   []Issue
+	Reused    []ReusedGroup
+	Weak      []Issue
+	Empty     []Issue
+	Stale     []Issue
+	Cards     []CardIssue
+	Unsecured []Issue
+	// Duplicates counts in TotalIssues by group.
+	Duplicates  []DuplicateGroup
 	MissingURI  []Issue
 	MissingName []Issue
 	Unreadable  []Issue
@@ -76,7 +113,7 @@ func (r Report) HighRisk() int {
 }
 
 func (r Report) MediumRisk() int {
-	n := r.ReusedItems() + len(r.Stale) + len(r.Unsecured)
+	n := r.ReusedItems() + len(r.Stale) + len(r.Unsecured) + len(r.Duplicates)
 	for _, c := range r.Cards {
 		if !c.Expired {
 			n++
@@ -91,20 +128,19 @@ func (r Report) LowRisk() int {
 
 func (r Report) TotalIssues() int {
 	return r.ReusedItems() + len(r.Weak) + len(r.Empty) + len(r.Stale) +
-		len(r.Cards) + len(r.Unsecured) + len(r.MissingURI) + len(r.MissingName) + len(r.Unreadable)
+		len(r.Cards) + len(r.Unsecured) + len(r.Duplicates) +
+		len(r.MissingURI) + len(r.MissingName) + len(r.Unreadable)
 }
 
 // Analyze inspects active items. Items in Trash (DeletedDate != nil) are
 // skipped, while archived items (ArchivedDate != nil) remain included. Logins
 // whose password is hidden by an organization are left out of password checks.
 func Analyze(ciphers []*state.Cipher, now time.Time) Report {
-	return AnalyzeReport(ciphers, nil, now)
+	return AnalyzeReportWithDetails(ciphers, nil, now)
 }
 
 // AnalyzeReport inspects active items and records unreadable personal cipher
-// IDs reported by the vault service. Items in Trash (DeletedDate != nil) are
-// skipped, while archived items (ArchivedDate != nil) remain included. Logins
-// whose password is hidden by an organization are left out of password checks.
+// IDs reported by the vault service.
 func AnalyzeReport(ciphers []*state.Cipher, unreadableIDs []string, now time.Time) Report {
 	details := make([]state.UnreadableItem, 0, len(unreadableIDs))
 	for _, id := range unreadableIDs {
@@ -114,12 +150,15 @@ func AnalyzeReport(ciphers []*state.Cipher, unreadableIDs []string, now time.Tim
 }
 
 // AnalyzeReportWithDetails inspects active items and records unreadable
-// personal items with their decryption failure reasons as well as passkeys
-// with unreadable fields.
+// personal items with their decryption failure reasons as well as active logins
+// whose passkeys have unreadable fields.
 func AnalyzeReportWithDetails(ciphers []*state.Cipher, unreadable []state.UnreadableItem, now time.Time) Report {
 	var r Report
 	byPassword := map[string][]*state.Cipher{}
+	type siteUser struct{ site, user string }
+	bySiteUser := map[siteUser][]*state.Cipher{}
 	seenUnreadable := map[string]bool{}
+
 	for _, c := range ciphers {
 		if c == nil || c.DeletedDate != nil {
 			continue
@@ -133,34 +172,55 @@ func AnalyzeReportWithDetails(ciphers []*state.Cipher, unreadable []state.Unread
 			if fields := unreadablePasskeyFields(c.Login.Fido2Credentials); len(fields) > 0 {
 				seenUnreadable[c.ID] = true
 				r.Unreadable = append(r.Unreadable, Issue{
-					CipherID: c.ID,
-					Type:     c.Type,
-					Name:     c.Name,
-					Subtitle: c.Login.Username,
-					Detail:   "Unreadable passkey field(s): " + strings.Join(fields, ", "),
+					CipherID:         c.ID,
+					Type:             c.Type,
+					Name:             c.Name,
+					Subtitle:         c.Login.Username,
+					UnreadableFields: fields,
+					Detail:           "Unreadable passkey field(s): " + strings.Join(fields, ", "),
 				})
 			}
-			if uri, ok := insecureURI(c.Login.URIs); ok {
-				r.Unsecured = append(r.Unsecured, issue(c, uri))
+			user := strings.ToLower(strings.TrimSpace(c.Login.Username))
+			seen := map[string]bool{}
+			for _, u := range c.Login.URIs {
+				if site := uri.Domain(u.URI); site != "" && !seen[site] {
+					seen[site] = true
+					k := siteUser{site, user}
+					bySiteUser[k] = append(bySiteUser[k], c)
+				}
+			}
+			if insecure, ok := insecureURI(c.Login.URIs); ok {
+				it := issue(c)
+				it.URI = insecure
+				r.Unsecured = append(r.Unsecured, it)
 			}
 			if !hasNonEmptyURI(c.Login.URIs) {
-				r.MissingURI = append(r.MissingURI, issue(c, "No website URI"))
+				it := issue(c)
+				it.Detail = "No website URI"
+				r.MissingURI = append(r.MissingURI, it)
 			}
 			if c.HidePassword {
 				continue
 			}
 			if strings.TrimSpace(c.Login.Password) == "" {
 				if len(c.Login.Fido2Credentials) == 0 {
-					r.Empty = append(r.Empty, issue(c, "No password set"))
+					it := issue(c)
+					it.Detail = "No password set"
+					r.Empty = append(r.Empty, it)
 				}
 				continue
 			}
 			byPassword[c.Login.Password] = append(byPassword[c.Login.Password], c)
-			if reason := WeakReason(c.Login.Password); reason != "" {
-				r.Weak = append(r.Weak, issue(c, reason))
+			if w := WeaknessOf(c.Login.Password); w != NotWeak {
+				it := issue(c)
+				it.Weakness = w
+				r.Weak = append(r.Weak, it)
 			}
-			if detail, stale := staleDetail(c, now); stale {
-				r.Stale = append(r.Stale, issue(c, detail))
+			if days, detail, stale := staleDetail(c, now); stale {
+				it := issue(c)
+				it.StaleDays = days
+				it.Detail = detail
+				r.Stale = append(r.Stale, it)
 			}
 		case c.Card != nil && c.Type == api.CipherTypeCard:
 			if ci, ok := cardIssue(c, now); ok {
@@ -168,6 +228,7 @@ func AnalyzeReportWithDetails(ciphers []*state.Cipher, unreadable []state.Unread
 			}
 		}
 	}
+
 	for _, u := range unreadable {
 		id := strings.TrimSpace(u.ID)
 		if id == "" || seenUnreadable[id] {
@@ -186,17 +247,38 @@ func AnalyzeReportWithDetails(ciphers []*state.Cipher, unreadable []state.Unread
 			Detail:   detail,
 		})
 	}
+
 	for _, group := range byPassword {
 		if len(group) < 2 {
 			continue
 		}
 		g := ReusedGroup{Count: len(group)}
 		for _, c := range group {
-			g.Items = append(g.Items, issue(c, fmt.Sprintf("Used in %d items", len(group))))
+			it := issue(c)
+			it.ReusedCount = len(group)
+			g.Items = append(g.Items, it)
 		}
 		sortIssues(g.Items)
 		r.Reused = append(r.Reused, g)
 	}
+
+	for k, group := range bySiteUser {
+		if len(group) < 2 {
+			continue
+		}
+		g := DuplicateGroup{Site: k.site}
+		for _, c := range group {
+			g.Items = append(g.Items, issue(c))
+		}
+		sortIssues(g.Items)
+		// The username as the first item, in list order, spells it.
+		g.Username = g.Items[0].Subtitle
+		r.Duplicates = append(r.Duplicates, g)
+	}
+
+	slices.SortFunc(r.Duplicates, func(a, b DuplicateGroup) int {
+		return cmp.Or(strings.Compare(a.Site, b.Site), strings.Compare(strings.ToLower(a.Username), strings.ToLower(b.Username)))
+	})
 	slices.SortFunc(r.Reused, func(a, b ReusedGroup) int {
 		if a.Count != b.Count {
 			return b.Count - a.Count
@@ -239,23 +321,23 @@ func computeScore(r Report) int {
 	return score
 }
 
-func staleDetail(c *state.Cipher, now time.Time) (string, bool) {
+func staleDetail(c *state.Cipher, now time.Time) (int, string, bool) {
 	rev := c.Login.PasswordRevisionDate
 	if rev == nil {
 		rev = c.RevisionDate
 	}
 	if rev == nil || rev.IsZero() {
-		return "", false
+		return 0, "", false
 	}
 	age := now.Sub(*rev)
 	if age <= StaleWindow {
-		return "", false
+		return 0, "", false
 	}
 	days := int(age / (24 * time.Hour))
 	if days >= 730 {
-		return fmt.Sprintf("Unchanged for %d years", days/365), true
+		return days, fmt.Sprintf("Unchanged for %d years", days/365), true
 	}
-	return fmt.Sprintf("Unchanged for %d days", days), true
+	return days, fmt.Sprintf("Unchanged for %d days", days), true
 }
 
 func hasNonEmptyURI(uris []state.LoginURI) bool {
@@ -287,7 +369,7 @@ func unreadablePasskeyFields(creds []state.Fido2Credential) []string {
 	return fields
 }
 
-func issue(c *state.Cipher, detail string) Issue {
+func issue(c *state.Cipher) Issue {
 	sub := ""
 	switch {
 	case c.Login != nil:
@@ -305,11 +387,12 @@ func issue(c *state.Cipher, detail string) Issue {
 	case c.SSHKey != nil:
 		sub = c.SSHKey.KeyFingerprint
 	}
-	return Issue{CipherID: c.ID, Type: c.Type, Name: c.Name, Subtitle: sub, Detail: detail}
+	return Issue{CipherID: c.ID, Type: c.Type, Name: c.Name, Subtitle: sub}
 }
 
 func missingNameIssue(c *state.Cipher) Issue {
-	it := issue(c, "Missing title")
+	it := issue(c)
+	it.Detail = "Missing title"
 	if strings.TrimSpace(it.Subtitle) == "" {
 		it.Subtitle = cipherTypeName(c.Type)
 	}
@@ -351,26 +434,26 @@ var commonPasswords = map[string]bool{
 	"summer": true, "winter": true, "spring": true, "autumn": true, "hello": true, "freedom": true,
 }
 
-// WeakReason returns why password is weak, or "" when it looks strong.
-func WeakReason(password string) string {
+// WeaknessOf returns why password is weak, or NotWeak when it looks strong.
+func WeaknessOf(password string) Weakness {
 	runes := []rune(password)
 	if isCommon(password) {
-		return "Common password"
+		return WeakCommon
 	}
 	if len(runes) < MinPasswordLength {
-		return fmt.Sprintf("Shorter than %d characters", MinPasswordLength)
+		return WeakShort
 	}
 	if patternRun(runes)*2 >= len(runes) {
-		return "Mostly a sequence or repeated characters"
+		return WeakPattern
 	}
 	bits := entropyBits(runes)
 	if classes(runes) == 1 && bits < 66 {
-		return "Uses only one type of character"
+		return WeakOneClass
 	}
 	if bits < 50 {
-		return "Easy to guess"
+		return WeakGuessable
 	}
-	return ""
+	return NotWeak
 }
 
 var leet = strings.NewReplacer("@", "a", "4", "a", "0", "o", "1", "i", "3", "e", "$", "s", "5", "s", "7", "t")
@@ -480,12 +563,13 @@ func cardIssue(c *state.Cipher, now time.Time) (CardIssue, bool) {
 		}
 	}
 	end := time.Date(year, time.Month(month)+1, 1, 0, 0, 0, 0, now.Location())
-	label := fmt.Sprintf("%02d/%d", month, year)
+	it := issue(c)
+	it.ExpMonth, it.ExpYear = month, year
 	switch {
 	case !now.Before(end):
-		return CardIssue{Issue: issue(c, "Expired "+label), Expired: true}, true
+		return CardIssue{Issue: it, Expired: true}, true
 	case end.Sub(now) <= ExpiringWindow:
-		return CardIssue{Issue: issue(c, "Expires "+label)}, true
+		return CardIssue{Issue: it}, true
 	}
 	return CardIssue{}, false
 }

@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/txchen/govault/internal/vaultcore/api"
+	"github.com/txchen/govault/internal/vaultcore/crypto"
 	"github.com/txchen/govault/internal/vaultcore/realtime"
 	"github.com/txchen/govault/internal/vaultcore/store"
 )
@@ -203,7 +205,7 @@ func TestService_BoundTokenIsStoredWithItsServer(t *testing.T) {
 	loginThenReopen(t, env, secrets, nil)
 	raw, _, _ := secrets.Get(refreshTokenKeyPrefix + env.profileID)
 	var bound boundRefreshToken
-	if json.Unmarshal([]byte(raw), &bound) != nil || bound.Origin != serverOrigin(env.server.URL) || bound.Token != "ref-1" {
+	if json.Unmarshal([]byte(raw), &bound) != nil || bound.Origin != identityOrigin(env.server.URL) || bound.Token != "ref-1" {
 		t.Fatalf("stored refresh token = %q, want it bound to the server", raw)
 	}
 }
@@ -239,6 +241,12 @@ func TestService_UnvalidatedCredentialsUnlockLocalOnly(t *testing.T) {
 				t.Fatalf("a legacy token was rewritten from snapshot data: %q", raw)
 			}
 
+			if secrets.getFails {
+				if err := svc.Login(context.Background(), localUnlockLogin(env)); err == nil {
+					t.Fatal("login overwrote an unreadable account owner")
+				}
+				secrets.getFails = false
+			}
 			// One fresh sign-in replaces it with a token bound to the
 			// server the user typed.
 			if err := svc.Login(context.Background(), LoginRequest{ServerURL: env.server.URL, Email: env.email, MasterPassword: env.password}); err != nil {
@@ -248,6 +256,83 @@ func TestService_UnvalidatedCredentialsUnlockLocalOnly(t *testing.T) {
 				t.Fatal("still local only after signing in")
 			}
 		})
+	}
+}
+
+func TestCloudTokenCannotSelectSelfHostedIdentityEndpoint(t *testing.T) {
+	svc := &Service{cfg: ServiceConfig{Secrets: newMemSecretStore()}}
+	const base = "https://vault.bitwarden.com"
+	if err := svc.saveRefreshToken("account", base, "token"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.loadRefreshToken("account", base+":443"); !errors.Is(err, ErrServerMismatch) {
+		t.Fatalf("different identity endpoint accepted: %v", err)
+	}
+}
+
+func TestInvalidSnapshotURLNeverRefreshes(t *testing.T) {
+	env := newVaultTestEnv(t)
+	secrets := newMemSecretStore()
+	svc := loginThenReopen(t, env, secrets, func(st store.Store) {
+		snap, err := st.LoadSnapshot(env.profileID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snap.ServerURL += "?invalid"
+		if err := st.SaveSnapshot(snap); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if err := svc.UnlockWithPassword(context.Background(), env.password); err != nil {
+		t.Fatal(err)
+	}
+	assertLocalOnly(t, env, svc)
+	env.mu.Lock()
+	defer env.mu.Unlock()
+	if env.refreshes != 0 {
+		t.Fatalf("sent %d refresh requests", env.refreshes)
+	}
+}
+
+func TestSSOReplacementDropsBiometricKeyForEmptyRotatedVault(t *testing.T) {
+	env := newVaultTestEnv(t)
+	secrets := newMemSecretStore()
+	svc := loginThenReopen(t, env, secrets, nil)
+	ctx := context.Background()
+	if err := svc.UnlockWithPassword(ctx, env.password); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.EnableBiometricUnlock(secrets); err != nil {
+		t.Fatal(err)
+	}
+	svc.Lock()
+	snap, err := svc.loadCurrentSnapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	master, err := crypto.DeriveMasterKey(env.password, snap.Email, snap.KDF)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stretched, err := crypto.StretchMasterKey(master)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rotated := env.cipherKey.Bytes()
+	protected, err := crypto.EncryptBytes(rotated[:], stretched)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap.ProtectedKey = protected.String()
+	snap.RawSyncJSON = []byte(`{"ciphers":[]}`)
+	if _, err := svc.commitSSODurable(svc.AuthAttempt(), nil, snap.AccountID, snap.ServerURL, snap.Email, snap, &api.TokenResponse{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := secrets.Get(userKeyPrefix + snap.AccountID); err != nil || ok {
+		t.Fatalf("biometric unlock can still retrieve a key: found=%t err=%v", ok, err)
+	}
+	if err := svc.UnlockWithPassword(ctx, env.password); err != nil {
+		t.Fatal(err)
 	}
 }
 

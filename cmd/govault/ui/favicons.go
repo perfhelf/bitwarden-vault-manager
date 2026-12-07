@@ -23,6 +23,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
 )
 
@@ -99,8 +100,10 @@ type FaviconStoreConfig struct {
 	HTTPClient *http.Client
 }
 
-// FaviconStore fetches site icons from a Vaultwarden server's /icons
-// service, caching them in memory (LRU), on disk, and remembering misses.
+// FaviconStore fetches site icons from the server's icon service
+// (icons.bitwarden.net / icons.bitwarden.eu on Bitwarden cloud, or
+// base/icons on self-hosted servers), caching them in memory (LRU), on
+// disk, and remembering misses.
 type FaviconStore struct {
 	cfg     FaviconStoreConfig
 	client  *http.Client
@@ -374,10 +377,14 @@ func (s *FaviconStore) load(job faviconJob) ([]byte, error) {
 }
 
 func (s *FaviconStore) fetch(serverURL, domain string) ([]byte, error) {
+	raw := strings.TrimRight(strings.TrimSpace(serverURL), "/")
+	if raw == "" {
+		return nil, errors.New("favicon: server URL is required")
+	}
 	s.fetches.Add(1)
 	ctx, cancel := context.WithTimeout(context.Background(), faviconTimeout)
 	defer cancel()
-	endpoint := strings.TrimRight(strings.TrimSpace(serverURL), "/") + "/icons/" + domain + "/icon.png"
+	endpoint := api.IconsURL(raw) + "/" + domain + "/icon.png"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, err
@@ -426,7 +433,13 @@ func (m *AppModel) setupFavicons() {
 	m.iconEpoch = core.NewSignal(m.Scope, 0)
 	m.iconSigs = map[string]*core.Signal[int]{}
 	m.faviconsOn = core.NewMemo(m.Scope, func() bool { return m.Prefs.Get().FaviconsEnabled() })
-	m.iconServer = core.NewMemo(m.Scope, func() string { return m.Prefs.Get().ServerURL })
+	m.iconServer = core.NewMemo(m.Scope, func() string {
+		p := m.Prefs.Get()
+		if p.AccountID == "" {
+			return ""
+		}
+		return api.WebVaultURL(p.ServerURL)
+	})
 	m.iconAccount = core.NewMemo(m.Scope, func() string { return m.Prefs.Get().AccountID })
 	f := m.Hooks.Favicons
 	if f == nil {
@@ -477,12 +490,12 @@ func (m *AppModel) SetShowFavicons(on bool) {
 func (m *AppModel) ClearIconCache() {
 	if f := m.Hooks.Favicons; f != nil {
 		if err := f.Clear(); err != nil {
-			m.ShowToast(ui.ToastError, m.T("favicons.toast.clear_failed"), err.Error())
+			m.ShowToast(ui.ToastError, locales.IconCacheClearFailed(m.Scope), m.errorText(err))
 			return
 		}
 	}
 	m.iconEpoch.Update(func(v int) int { return v + 1 })
-	m.ShowToast(ui.ToastSuccess, m.T("favicons.toast.cleared"), "")
+	m.ShowToast(ui.ToastSuccess, locales.IconCacheCleared(m.Scope), "")
 }
 
 func (m *AppModel) resetFaviconMemory() {
@@ -503,7 +516,7 @@ func faviconTile(data []byte, size core.Points) core.Node {
 	inner := size * 0.68
 	return core.View{
 		Style: core.Style{
-			Width: core.Pt(size), Height: core.Pt(size), FlexShrink: 0,
+			Width: core.Pt(size), Height: core.Pt(size), FlexShrink: core.NoShrink,
 			CornerRadius: size * 0.26, BorderCurve: core.BorderCurveContinuous,
 			AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Background: core.RGB(0xffffff),

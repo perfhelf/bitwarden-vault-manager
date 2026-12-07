@@ -3,12 +3,16 @@ package main
 import (
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 )
 
 // TestInstallerVersionFloor runs version_at_least from install-linux.sh.
 func TestInstallerVersionFloor(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Linux installer requires POSIX shell and permissions")
+	}
 	if _, err := exec.LookPath("sh"); err != nil {
 		t.Skip("no sh")
 	}
@@ -16,7 +20,7 @@ func TestInstallerVersionFloor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := string(src)
+	text := strings.ReplaceAll(string(src), "\r\n", "\n")
 	start := strings.Index(text, "version_at_least() {")
 	end := strings.Index(text[start:], "\n}\n")
 	if start < 0 || end < 0 {

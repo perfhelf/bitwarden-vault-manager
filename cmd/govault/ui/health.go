@@ -1,13 +1,18 @@
 package ui
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/health"
+	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
 func HealthView(cx *core.Scope, m *AppModel) core.Node {
@@ -23,20 +28,31 @@ func HealthView(cx *core.Scope, m *AppModel) core.Node {
 					return healthTile(m, c, glyph, tint, count, label, filter == c)
 				}
 				blocks := []core.Node{
-					healthScoreCard(m, r),
+					healthScoreCard(cx, r),
 					core.View{
 						TestID: "health-tiles",
-						Class:  "grid grid-cols-2 sm:grid-cols-3 gap-2.5",
+						Class:  "gap-2.5",
 						Children: []core.Node{
-							tile(HealthReused, lucide.Repeat, 0xf08a0a, r.ReusedItems(), m.T("health.tile.reused")),
-							tile(HealthWeak, lucide.ShieldAlert, 0xe5484d, len(r.Weak), m.T("health.tile.weak")),
-							tile(HealthEmpty, lucide.KeyRound, 0xe04f5f, len(r.Empty), m.T("health.tile.empty")),
-							tile(HealthStale, lucide.Clock, 0xd97706, len(r.Stale), m.T("health.tile.stale")),
-							tile(HealthCards, lucide.CalendarClock, 0xa25ddc, len(r.Cards), m.T("health.tile.cards")),
-							tile(HealthUnsecured, lucide.LockOpen, 0x0a84ff, len(r.Unsecured), m.T("health.tile.unsecured")),
-							tile(HealthMissingURI, lucide.Link2Off, 0x14a3b8, len(r.MissingURI), m.T("health.tile.missing_uri")),
-							tile(HealthMissingName, lucide.Tag, 0x6b7a90, len(r.MissingName), m.T("health.tile.missing_name")),
-							tile(HealthUnreadable, lucide.TriangleAlert, 0xd93025, len(r.Unreadable), m.T("health.tile.unreadable")),
+							core.View{
+								Class: "flex-row gap-2.5",
+								Children: []core.Node{
+									tile(HealthReused, lucide.Repeat, 0xf08a0a, r.ReusedItems(), locales.HealthReused(cx)),
+									tile(HealthWeak, lucide.ShieldAlert, 0xe5484d, len(r.Weak), locales.HealthWeak(cx)),
+									tile(HealthEmpty, lucide.KeyRound, 0xe04f5f, len(r.Empty), locales.HealthEmpty(cx)),
+									tile(HealthStale, lucide.Clock, 0xd97706, len(r.Stale), locales.HealthStale(cx)),
+									tile(HealthCards, lucide.CalendarClock, 0xa25ddc, len(r.Cards), locales.HealthExpiringCards(cx)),
+								},
+							},
+							core.View{
+								Class: "flex-row gap-2.5",
+								Children: []core.Node{
+									tile(HealthUnsecured, lucide.LockOpen, 0x0a84ff, len(r.Unsecured), locales.HealthUnsecured(cx)),
+									tile(HealthDuplicates, lucide.Files, 0x12a594, len(r.Duplicates), locales.HealthDuplicates(cx)),
+									tile(HealthMissingURI, lucide.Link2Off, 0x14a3b8, len(r.MissingURI), locales.HealthMissingUri(cx)),
+									tile(HealthMissingName, lucide.Tag, 0x6b7a90, len(r.MissingName), locales.HealthMissingName(cx)),
+									tile(HealthUnreadable, lucide.TriangleAlert, 0xd93025, len(r.Unreadable), locales.HealthUnreadable(cx)),
+								},
+							},
 						},
 					},
 				}
@@ -44,7 +60,7 @@ func HealthView(cx *core.Scope, m *AppModel) core.Node {
 					blocks = append(blocks, core.Text{
 						TestID:  "health-filter-empty",
 						Class:   "px-1 text-[12.5px] text-gv-fg2",
-						Content: m.T("health.filter_empty"),
+						Content: locales.HealthFilterEmpty(cx),
 					})
 				}
 				if r.TotalIssues() == 0 {
@@ -56,8 +72,8 @@ func HealthView(cx *core.Scope, m *AppModel) core.Node {
 							core.View{
 								Class: "flex-1 gap-[2px]",
 								Children: []core.Node{
-									core.Text{Class: "text-[14px] font-semibold text-gv-fg", Content: m.T("health.all_clear_title")},
-									core.Text{Class: "text-[12px] text-gv-fg2", Content: m.T("health.all_clear_desc")},
+									core.Text{Class: "text-[14px] font-semibold text-gv-fg", Content: locales.HealthAllClear(cx)},
+									core.Text{Class: "text-[12px] text-gv-fg2", Content: locales.HealthAllClearDetail(cx)},
 								},
 							},
 						},
@@ -69,44 +85,88 @@ func HealthView(cx *core.Scope, m *AppModel) core.Node {
 					}
 					title := ""
 					if i == 0 {
-						title = m.T("health.section.reused")
+						title = locales.ReusedPasswords(cx)
 					}
-					blocks = append(blocks, section(title, healthList(cx, m, g.Items)))
+					blocks = append(blocks, section(title, healthList(cx, m, g.Items, func(_ int, it health.Issue) string { return locales.UsedInItems(cx, it.ReusedCount) })))
 				}
 				if len(r.Weak) > 0 && show(HealthWeak) {
-					blocks = append(blocks, section(m.T("health.section.weak"), healthList(cx, m, r.Weak)))
+					blocks = append(blocks, section(locales.WeakPasswords(cx), healthList(cx, m, r.Weak, weaknessText(cx))))
 				}
 				if len(r.Empty) > 0 && show(HealthEmpty) {
-					blocks = append(blocks, section(m.T("health.section.empty"), healthList(cx, m, r.Empty)))
+					blocks = append(blocks, section(locales.HealthSectionEmpty(cx), healthList(cx, m, r.Empty, func(int, health.Issue) string { return locales.HealthDetailNoPassword(cx) })))
 				}
 				if len(r.Stale) > 0 && show(HealthStale) {
-					blocks = append(blocks, section(m.T("health.section.stale"), healthList(cx, m, r.Stale)))
+					blocks = append(blocks, section(locales.HealthSectionStale(cx), healthList(cx, m, r.Stale, func(_ int, it health.Issue) string {
+						if it.StaleDays >= 730 {
+							return locales.HealthDetailStaleYears(cx, it.StaleDays/365)
+						}
+						return locales.HealthDetailStaleDays(cx, it.StaleDays)
+					})))
 				}
 				if len(r.Cards) > 0 && show(HealthCards) {
 					items := make([]health.Issue, len(r.Cards))
 					for i, c := range r.Cards {
 						items[i] = c.Issue
 					}
-					blocks = append(blocks, section(m.T("health.section.cards"), healthList(cx, m, items)))
+					blocks = append(blocks, section(locales.HealthExpiringCards(cx), healthList(cx, m, items, func(i int, it health.Issue) string {
+						return cardExpiryText(cx, it, r.Cards[i].Expired)
+					})))
 				}
 				if len(r.Unsecured) > 0 && show(HealthUnsecured) {
-					blocks = append(blocks, section(m.T("health.section.unsecured"), healthList(cx, m, r.Unsecured)))
+					blocks = append(blocks, section(locales.UnsecuredWebsites(cx), healthList(cx, m, r.Unsecured, func(_ int, it health.Issue) string { return it.URI })))
+				}
+				for i, g := range r.Duplicates {
+					if !show(HealthDuplicates) {
+						break
+					}
+					title := ""
+					if i == 0 {
+						title = locales.DuplicateLogins(cx)
+						blocks = append(blocks, core.View{
+							Class: "flex-row justify-end",
+							Children: []core.Node{
+								ui.Button{
+									TestID:  "health-open-dedup",
+									Text:    locales.HealthOpenSmartDedup(cx),
+									Icon:    lucide.CopyCheck,
+									Variant: ui.ButtonSecondary,
+									Size:    ui.SizeSmall,
+									OnPress: func() {
+										m.ResetIdleTimer()
+										m.Route.Set(RouteDedup)
+									},
+								},
+							},
+						})
+					}
+					header := locales.DuplicateGroup(cx, g.Site, g.Username, len(g.Items))
+					if g.Username == "" {
+						header = locales.DuplicateGroupNoUsername(cx, g.Site, len(g.Items))
+					}
+					blocks = append(blocks, section(title, core.View{
+						TestID: "health-duplicate-group",
+						Class:  "gap-1.5",
+						Children: []core.Node{
+							core.Text{MaxLines: 1, Class: "px-1 text-[12px] text-gv-fg2", Content: header},
+							healthList(cx, m, g.Items, func(int, health.Issue) string { return "" }),
+						},
+					}))
 				}
 				if len(r.MissingURI) > 0 && show(HealthMissingURI) {
-					blocks = append(blocks, section(m.T("health.section.missing_uri"), healthList(cx, m, r.MissingURI)))
+					blocks = append(blocks, section(locales.HealthSectionMissingUri(cx), healthList(cx, m, r.MissingURI, func(int, health.Issue) string { return locales.HealthDetailNoUri(cx) })))
 				}
 				if len(r.MissingName) > 0 && show(HealthMissingName) {
-					blocks = append(blocks, section(m.T("health.section.missing_name"), healthList(cx, m, r.MissingName)))
+					blocks = append(blocks, section(locales.HealthSectionMissingName(cx), healthList(cx, m, r.MissingName, func(int, health.Issue) string { return locales.HealthDetailMissingTitle(cx) })))
 				}
 				if len(r.Unreadable) > 0 && show(HealthUnreadable) {
 					blocks = append(blocks, unreadableSection(cx, m, r.Unreadable))
 				}
 				blocks = append(blocks, core.Text{
 					Class:   "px-1 text-[11.5px] text-gv-fg3",
-					Content: m.T("health.privacy_footer"),
+					Content: locales.HealthLocalOnly(cx),
 				})
 				return core.View{
-					Class:    "w-full max-w-[680px] self-center px-7 pt-6 pb-10 gap-5",
+					Class:    "w-full max-w-[780px] self-center px-7 pt-6 pb-10 gap-5",
 					Children: blocks,
 				}
 			}),
@@ -114,36 +174,24 @@ func HealthView(cx *core.Scope, m *AppModel) core.Node {
 	}
 }
 
-func healthScoreTier(m *AppModel, score int) (tier, textClass, pillBgClass, barBgClass string) {
+func healthScoreTier(cx *core.Scope, score int) (tier, textClass, pillBgClass, barBgClass string) {
 	switch {
 	case score >= 90:
-		return m.T("health.score.tier.strong"), "text-gv-success", "bg-gv-success/15", "bg-gv-success"
+		return locales.HealthScoreTierStrong(cx), "text-gv-success", "bg-gv-success/15", "bg-gv-success"
 	case score >= 70:
-		return m.T("health.score.tier.fair"), "text-gv-accent", "bg-gv-accent-soft", "bg-gv-accent"
+		return locales.HealthScoreTierFair(cx), "text-gv-accent", "bg-gv-accent-soft", "bg-gv-accent"
 	case score >= 40:
-		return m.T("health.score.tier.needs_attention"), "text-gv-warn", "bg-gv-warn-soft", "bg-gv-warn"
+		return locales.HealthScoreTierNeedsAttention(cx), "text-gv-warn", "bg-gv-warn-soft", "bg-gv-warn"
 	default:
-		return m.T("health.score.tier.at_risk"), "text-gv-danger", "bg-gv-danger/15", "bg-gv-danger"
+		return locales.HealthScoreTierAtRisk(cx), "text-gv-danger", "bg-gv-danger/15", "bg-gv-danger"
 	}
 }
 
-func healthScoreCard(m *AppModel, r health.Report) core.Node {
-	tier, textClass, pillBgClass, barBgClass := healthScoreTier(m, r.Score)
-	summary := m.T("health.score.no_active")
+func healthScoreCard(cx *core.Scope, r health.Report) core.Node {
+	tier, textClass, pillBgClass, barBgClass := healthScoreTier(cx, r.Score)
+	summary := locales.HealthScoreNoActive(cx)
 	if r.ActiveItems > 0 {
-		issuesText := m.Tf("health.issues_many", r.TotalIssues())
-		if r.TotalIssues() == 1 {
-			issuesText = m.T("health.issues_one")
-		}
-		itemsText := m.Tf("health.items_many", r.ActiveItems)
-		if r.ActiveItems == 1 {
-			itemsText = m.T("health.items_one")
-		}
-		summary = m.Tf("health.score.summary", issuesText, itemsText)
-	}
-	checkedText := m.Tf("health.breakdown.checked_many", r.ActiveItems)
-	if r.ActiveItems == 1 {
-		checkedText = m.T("health.breakdown.checked_one")
+		summary = locales.HealthScoreSummary(cx, r.TotalIssues(), r.ActiveItems)
 	}
 	breakdownDot := func(testID, dotClass, text string) core.Node {
 		return core.View{
@@ -183,7 +231,7 @@ func healthScoreCard(m *AppModel, r health.Report) core.Node {
 								core.View{
 									Class: "flex-row items-center justify-between gap-2",
 									Children: []core.Node{
-										core.Text{Class: "text-[14.5px] font-semibold text-gv-fg", Content: m.T("health.score.title")},
+										core.Text{Class: "text-[14.5px] font-semibold text-gv-fg", Content: locales.HealthScoreTitle(cx)},
 										core.View{
 											Class: "px-2.5 py-[2px] rounded-full " + pillBgClass,
 											Children: []core.Node{
@@ -217,14 +265,14 @@ func healthScoreCard(m *AppModel, r health.Report) core.Node {
 				core.View{
 					Class: "flex-row flex-wrap items-center gap-4 px-4 py-2.5",
 					Children: []core.Node{
-						breakdownDot("health-breakdown-high", "bg-gv-danger", m.Tf("health.breakdown.high", r.HighRisk())),
-						breakdownDot("health-breakdown-medium", "bg-gv-warn", m.Tf("health.breakdown.medium", r.MediumRisk())),
-						breakdownDot("health-breakdown-low", "bg-gv-fg3", m.Tf("health.breakdown.low", r.LowRisk())),
+						breakdownDot("health-breakdown-high", "bg-gv-danger", locales.HealthBreakdownHigh(cx, r.HighRisk())),
+						breakdownDot("health-breakdown-medium", "bg-gv-warn", locales.HealthBreakdownMedium(cx, r.MediumRisk())),
+						breakdownDot("health-breakdown-low", "bg-gv-fg3", locales.HealthBreakdownLow(cx, r.LowRisk())),
 						core.View{Class: "flex-1"},
 						core.Text{
 							TestID:  "health-breakdown-checked",
 							Class:   "text-[11.5px] text-gv-fg3 tabular-nums",
-							Content: checkedText,
+							Content: locales.HealthBreakdownChecked(cx, r.ActiveItems),
 						},
 					},
 				},
@@ -247,6 +295,8 @@ func healthCount(r health.Report, c HealthCategory) int {
 		return len(r.Cards)
 	case HealthUnsecured:
 		return len(r.Unsecured)
+	case HealthDuplicates:
+		return len(r.Duplicates)
 	case HealthMissingURI:
 		return len(r.MissingURI)
 	case HealthMissingName:
@@ -267,38 +317,128 @@ func (m *AppModel) SetHealthFilter(c HealthCategory) {
 	m.HealthFilter.Set(c)
 }
 
-func healthTile(m *AppModel, c HealthCategory, glyph func() *core.SVG, tint uint32, count int, label string, selected bool) core.Node {
-	countClass := "text-[22px] font-semibold text-gv-fg tabular-nums"
-	if count == 0 {
-		countClass = "text-[22px] font-semibold text-gv-fg3 tabular-nums"
+func (m *AppModel) InspectUnreadableItem(it health.Issue) {
+	m.ResetIdleTimer()
+	cp := it
+	m.UnreadableDetail.Set(&cp)
+}
+
+func (m *AppModel) CloseUnreadableDetail() {
+	m.UnreadableDetail.Set(nil)
+}
+
+func (m *AppModel) RefetchUnreadableItem(cx *core.Scope, id string) {
+	if id == "" || m.LockState.Get() != state.StatusUnlocked || m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() || m.UnreadableBusyID.Get() != "" {
+		return
 	}
-	frame := "gap-1.5 px-3.5 py-3 rounded-[10px] bg-gv-card border border-gv-line"
-	if selected {
-		frame = "gap-1.5 px-3.5 py-3 rounded-[10px] bg-gv-accent-soft border border-gv-accent"
+	ctx, cancel, err := m.Core.SessionContext(context.Background())
+	if err != nil {
+		return
 	}
-	return core.View{
-		TestID:   "health-count-" + string(c),
-		Role:     core.RoleButton,
-		Label:    label,
-		Selected: func() bool { return selected },
-		Class:    "w-full",
-		OnPress:  func(core.PressEvent) { m.SetHealthFilter(c) },
-		Children: []core.Node{core.View{
-			Class: frame,
-			Style: core.Style{BorderCurve: core.BorderCurveContinuous},
-			Children: []core.Node{
-				core.View{
-					Class: "w-[24px] h-[24px] rounded-[6px] items-center justify-center",
-					Style: core.Style{Background: core.RGB(tint)},
-					Children: []core.Node{
-						core.Icon{SVG: glyph(), Style: core.Style{Width: core.Pt(13), Height: core.Pt(13), Color: core.RGB(0xffffff)}},
-					},
-				},
-				core.Text{Class: countClass, Content: fmt.Sprintf("%d", count)},
-				core.Text{MaxLines: 1, Class: "text-[12px] text-gv-fg2", Content: label},
-			},
-		}},
+	m.ResetIdleTimer()
+	gen := m.LockGeneration()
+	m.UnreadableBusyID.Set(id)
+
+	go func() {
+		defer cancel()
+		_, err := m.Core.RefetchCipher(ctx, id)
+		if m.LockGeneration() != gen {
+			return
+		}
+		m.Scope.Post(func() {
+			if !m.StillUnlocked(gen) {
+				return
+			}
+			m.UnreadableBusyID.Set("")
+			if errors.Is(err, state.ErrCipherNotFound) {
+				if cur := m.UnreadableDetail.Get(); cur != nil && cur.CipherID == id {
+					m.UnreadableDetail.Set(nil)
+				}
+				m.RefreshVaultData()
+				m.ShowToast(ui.ToastInfo, locales.HealthRefetchRemoved(cx), "")
+				return
+			}
+			var lc *state.LocalCopyError
+			if err != nil && !errors.As(err, &lc) {
+				m.RefreshVaultData()
+				m.ShowToast(ui.ToastError, locales.HealthRefetchFailed(cx), m.errorText(err))
+				return
+			}
+			if cur := m.UnreadableDetail.Get(); cur != nil && cur.CipherID == id {
+				m.UnreadableDetail.Set(nil)
+			}
+			m.RefreshVaultData()
+			if lc != nil {
+				m.ShowLocalCopyWarning(locales.HealthRefetchSuccess(cx))
+				return
+			}
+			m.ShowToast(ui.ToastSuccess, locales.HealthRefetchSuccess(cx), "")
+		})
+	}()
+}
+
+func (m *AppModel) TrashUnreadableItem(cx *core.Scope, it health.Issue) {
+	if it.CipherID == "" || it.Type != 0 || m.LockState.Get() != state.StatusUnlocked || m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() || m.UnreadableBusyID.Get() != "" {
+		return
 	}
+	cx.ShowAlert(core.AlertConfig{
+		Title:   locales.BulkTrashTitle(cx, 1),
+		Message: locales.BulkTrashMessage(cx),
+		Actions: []core.AlertAction{
+			{Label: locales.Cancel(cx), Role: core.AlertCancel},
+			{Label: locales.MoveToTrash(cx), Role: core.AlertDestructive},
+		},
+		Cancelable: true,
+	}, func(idx int) {
+		if idx != 1 || m.LockState.Get() != state.StatusUnlocked || m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() {
+			return
+		}
+		ctx, cancel, err := m.Core.SessionContext(context.Background())
+		if err != nil {
+			return
+		}
+		m.ResetIdleTimer()
+		gen := m.LockGeneration()
+		m.UnreadableBusyID.Set(it.CipherID)
+
+		go func() {
+			defer cancel()
+			err := m.Core.SoftDeleteCipher(ctx, it.CipherID)
+			if m.LockGeneration() != gen {
+				return
+			}
+			m.Scope.Post(func() {
+				if !m.StillUnlocked(gen) {
+					return
+				}
+				m.UnreadableBusyID.Set("")
+				var lc *state.LocalCopyError
+				if err != nil && !errors.As(err, &lc) {
+					m.ShowToast(ui.ToastError, locales.DeleteFailed(cx), m.errorText(err))
+					return
+				}
+				if cur := m.UnreadableDetail.Get(); cur != nil && cur.CipherID == it.CipherID {
+					m.UnreadableDetail.Set(nil)
+				}
+				m.RefreshVaultData()
+				if lc != nil {
+					m.ShowLocalCopyWarning(locales.MovedToTrash(cx))
+					return
+				}
+				m.ShowToast(ui.ToastInfo, locales.MovedToTrash(cx), "")
+			})
+		}()
+	})
+}
+
+func unreadableDetailText(cx *core.Scope, it health.Issue) string {
+	if len(it.UnreadableFields) > 0 {
+		return locales.HealthDetailUnreadablePasskey(cx, strings.Join(it.UnreadableFields, ", "))
+	}
+	if strings.TrimSpace(it.Detail) != "" && it.Detail != "Could not decrypt" {
+		return it.Detail
+	}
+	return locales.HealthDetailCouldNotDecrypt(cx)
 }
 
 func unreadableSection(cx *core.Scope, m *AppModel, items []health.Issue) core.Node {
@@ -311,17 +451,17 @@ func unreadableSection(cx *core.Scope, m *AppModel, items []health.Issue) core.N
 			core.View{
 				Class: "flex-1 gap-[2px]",
 				Children: []core.Node{
-					core.Text{Class: "text-[13px] font-medium text-gv-fg", Content: m.T("health.unreadable.title")},
+					core.Text{Class: "text-[13px] font-medium text-gv-fg", Content: locales.HealthUnreadableBannerTitle(cx)},
 					core.Text{
 						TestID:  "health-unreadable-subtitle",
 						Class:   "text-[11.5px] text-gv-fg2",
-						Content: m.T("health.unreadable.subtitle_plus"),
+						Content: locales.HealthUnreadableBannerSubtitle(cx),
 					},
 				},
 			},
 			ui.Button{
 				TestID:  "health-unreadable-sync",
-				Text:    m.T("common.sync_now"),
+				Text:    locales.SyncNowLabel(cx),
 				Icon:    lucide.RefreshCw,
 				Variant: ui.ButtonSecondary,
 				Size:    ui.SizeSmall,
@@ -334,10 +474,13 @@ func unreadableSection(cx *core.Scope, m *AppModel, items []health.Issue) core.N
 		it := item
 		name := it.Name
 		if name == "Unreadable item" {
-			name = m.T("health.unreadable.item_name")
+			name = locales.HealthUnreadableItemName(cx)
 		}
 		sub := it.Subtitle
-		detail := m.healthDetailText(it.Detail)
+		if it.Type == 0 {
+			sub = locales.HealthItemIdLabel(cx, it.CipherID)
+		}
+		detail := unreadableDetailText(cx, it)
 		lead := core.Node(core.View{
 			Class: "w-[28px] h-[28px] rounded-[7px] items-center justify-center bg-gv-danger/10",
 			Style: core.Style{BorderCurve: core.BorderCurveContinuous},
@@ -348,11 +491,9 @@ func unreadableSection(cx *core.Scope, m *AppModel, items []health.Issue) core.N
 		if it.Type != 0 {
 			title := strings.TrimSpace(name)
 			if title == "" {
-				title = m.T("common.untitled")
+				title = locales.HealthMissingName(cx)
 			}
 			lead = itemEmblem(title, it.Type, "", 28)
-		} else {
-			sub = m.healthSubtitleText(it)
 		}
 		mutatedDisabled := func() bool {
 			return m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() || (m.UnreadableBusyID.Get() != "" && m.UnreadableBusyID.Get() != it.CipherID)
@@ -361,14 +502,14 @@ func unreadableSection(cx *core.Scope, m *AppModel, items []health.Issue) core.N
 		actions := []core.Node{
 			ui.Button{
 				TestID:  "health-unreadable-inspect-" + it.CipherID,
-				Text:    m.T("health.unreadable.details_btn"),
+				Text:    locales.HealthUnreadableDetailsBtn(cx),
 				Variant: ui.ButtonGhost,
 				Size:    ui.SizeSmall,
 				OnPress: func() { m.InspectUnreadableItem(it) },
 			},
 			ui.Button{
 				TestID:   "health-unreadable-refetch-" + it.CipherID,
-				Text:     m.T("health.unreadable.refetch_btn"),
+				Text:     locales.HealthUnreadableRefetchBtn(cx),
 				Variant:  ui.ButtonSecondary,
 				Size:     ui.SizeSmall,
 				Busy:     isBusy,
@@ -379,7 +520,7 @@ func unreadableSection(cx *core.Scope, m *AppModel, items []health.Issue) core.N
 		if it.Type == 0 {
 			actions = append(actions, ui.Button{
 				TestID:   "health-unreadable-trash-" + it.CipherID,
-				Text:     m.T("common.move_to_trash"),
+				Text:     locales.MoveToTrash(cx),
 				Variant:  ui.ButtonSecondary,
 				Size:     ui.SizeSmall,
 				Busy:     isBusy,
@@ -389,7 +530,7 @@ func unreadableSection(cx *core.Scope, m *AppModel, items []health.Issue) core.N
 		} else {
 			actions = append(actions, ui.Button{
 				TestID:  "health-unreadable-open-" + it.CipherID,
-				Text:    m.T("health.unreadable.open_btn"),
+				Text:    locales.HealthUnreadableOpenBtn(cx),
 				Variant: ui.ButtonSecondary,
 				Size:    ui.SizeSmall,
 				OnPress: func() { m.OpenHealthItem(cx, it.CipherID) },
@@ -415,21 +556,140 @@ func unreadableSection(cx *core.Scope, m *AppModel, items []health.Issue) core.N
 			},
 		})
 	}
-	return section(m.T("health.section.unreadable"), card(rows...))
+	return section(locales.HealthSectionUnreadable(cx), card(rows...))
 }
 
-func healthList(cx *core.Scope, m *AppModel, items []health.Issue) core.Node {
+func unreadableDetailDialog(cx *core.Scope, m *AppModel) core.Node {
+	return ui.Dialog{
+		TestID: "health-unreadable-dialog",
+		Open:   func() bool { return m.UnreadableDetail.Get() != nil },
+		OnOpenChange: func(open bool, _ base.Reason) {
+			if !open {
+				m.CloseUnreadableDetail()
+			}
+		},
+		Title:       locales.HealthUnreadableDialogTitle(cx),
+		Description: locales.HealthUnreadableDialogDesc(cx),
+		Children: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node {
+			it := m.UnreadableDetail.Get()
+			if it == nil {
+				return nil
+			}
+			return core.View{
+				Class: "gap-2.5",
+				Children: []core.Node{
+					core.Text{Class: "text-[12.5px] font-medium text-gv-fg", Content: locales.HealthItemIdLabel(cx, it.CipherID)},
+					core.View{
+						Class: "gap-1 px-3 py-2.5 rounded-[8px] bg-gv-fill",
+						Children: []core.Node{
+							core.Text{Class: "text-[11px] font-semibold text-gv-fg3", Content: locales.HealthUnreadableDialogReason(cx)},
+							core.Text{TestID: "health-unreadable-dialog-reason", Class: "text-[12.5px] text-gv-danger", Content: unreadableDetailText(cx, *it)},
+						},
+					},
+				},
+			}
+		})},
+		Footer: []core.Node{
+			ui.Button{
+				TestID:  "health-unreadable-dialog-close",
+				Text:    locales.Cancel(cx),
+				Variant: ui.ButtonSecondary,
+				OnPress: m.CloseUnreadableDetail,
+			},
+			core.Dynamic(func(cx *core.Scope) core.Node {
+				it := m.UnreadableDetail.Get()
+				if it == nil {
+					return nil
+				}
+				return ui.Button{
+					TestID:  "health-unreadable-dialog-refetch",
+					Text:    locales.HealthUnreadableRefetchBtn(cx),
+					Variant: ui.ButtonPrimary,
+					Disabled: func() bool {
+						return m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() || m.UnreadableBusyID.Get() != ""
+					},
+					OnPress: func() { m.RefetchUnreadableItem(cx, it.CipherID) },
+				}
+			}),
+		},
+	}
+}
+
+func healthTile(m *AppModel, c HealthCategory, glyph func() *core.SVG, tint uint32, count int, label string, selected bool) core.Node {
+	countClass := "text-[22px] font-semibold text-gv-fg tabular-nums"
+	if count == 0 {
+		countClass = "text-[22px] font-semibold text-gv-fg3 tabular-nums"
+	}
+	frame := "flex-1 gap-1.5 px-3 py-3 rounded-[10px] bg-gv-card border border-gv-line"
+	if selected {
+		frame = "flex-1 gap-1.5 px-3 py-3 rounded-[10px] bg-gv-accent-soft border border-gv-accent"
+	}
+	return core.View{
+		TestID:   "health-count-" + string(c),
+		Role:     core.RoleButton,
+		Label:    label,
+		Selected: func() bool { return selected },
+		Class:    "flex-1",
+		OnPress:  func(core.PressEvent) { m.SetHealthFilter(c) },
+		Children: []core.Node{core.View{
+			Class: frame,
+			Style: core.Style{BorderCurve: core.BorderCurveContinuous},
+			Children: []core.Node{
+				core.View{
+					Class: "w-[24px] h-[24px] rounded-[6px] items-center justify-center",
+					Style: core.Style{Background: core.RGB(tint)},
+					Children: []core.Node{
+						core.Icon{SVG: glyph(), Style: core.Style{Width: core.Pt(13), Height: core.Pt(13), Color: core.RGB(0xffffff)}},
+					},
+				},
+				core.Text{Class: countClass, Content: fmt.Sprintf("%d", count)},
+				core.Text{MaxLines: 2, Class: "text-[12px] text-gv-fg2", Content: label},
+			},
+		}},
+	}
+}
+
+// weaknessText says why a weak password is weak.
+func weaknessText(cx *core.Scope) func(int, health.Issue) string {
+	return func(_ int, it health.Issue) string {
+		switch it.Weakness {
+		case health.WeakCommon:
+			return locales.WeakCommon(cx)
+		case health.WeakShort:
+			return locales.WeakShort(cx, health.MinPasswordLength)
+		case health.WeakPattern:
+			return locales.WeakPattern(cx)
+		case health.WeakOneClass:
+			return locales.WeakOneClass(cx)
+		case health.WeakGuessable:
+			return locales.WeakGuessable(cx)
+		}
+		return ""
+	}
+}
+
+// cardExpiryText says when a card expired or expires, as MM/YYYY.
+func cardExpiryText(cx *core.Scope, it health.Issue, expired bool) string {
+	expiry := fmt.Sprintf("%02d/%d", it.ExpMonth, it.ExpYear)
+	if expired {
+		return locales.CardExpired(cx, expiry)
+	}
+	return locales.CardExpires(cx, expiry)
+}
+
+// healthList lists flagged items, each with what detail says of it.
+func healthList(cx *core.Scope, m *AppModel, items []health.Issue, detail func(int, health.Issue) string) core.Node {
 	rows := make([]core.Node, 0, len(items))
-	for _, it := range items {
+	for i, it := range items {
 		issue := it
 		title := strings.TrimSpace(issue.Name)
 		if title == "" {
-			title = m.T("common.untitled")
+			title = locales.HealthMissingName(cx)
 		}
 		rows = append(rows, core.View{
 			TestID:  "health-item",
 			Role:    core.RoleButton,
-			Label:   m.Tf("a11y.open_item", title),
+			Label:   locales.OpenItem(cx, title),
 			Class:   "flex-row items-center gap-3 ps-3.5 pe-3 py-2 min-h-[48px] active:bg-gv-fill",
 			OnPress: func(core.PressEvent) { m.OpenHealthItem(cx, issue.CipherID) },
 			Children: []core.Node{
@@ -438,11 +698,11 @@ func healthList(cx *core.Scope, m *AppModel, items []health.Issue) core.Node {
 					Class: "flex-1 gap-[2px] overflow-hidden",
 					Children: []core.Node{
 						core.Text{MaxLines: 1, Class: "text-[13.5px] text-gv-fg", Content: title},
-						core.Text{MaxLines: 1, Class: "text-[11.5px] text-gv-fg3", Content: m.healthSubtitleText(issue)},
+						core.Text{MaxLines: 1, Class: "text-[11.5px] text-gv-fg3", Content: issue.Subtitle},
 					},
 				},
-				core.Text{MaxLines: 1, Class: "text-[12px] text-gv-fg2 text-end", Content: m.healthDetailText(issue.Detail)},
-				icon(rtlSVG(cx, lucide.ChevronRight(), lucide.ChevronLeft()), 12, "text-gv-fg3"),
+				core.Text{MaxLines: 1, Class: "text-[12px] text-gv-fg2 text-end", Content: detail(i, issue)},
+				icon(lucide.ChevronRight(), 12, "text-gv-fg3"),
 			},
 		})
 	}

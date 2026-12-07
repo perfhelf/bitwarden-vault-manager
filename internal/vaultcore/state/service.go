@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
+	"github.com/txchen/govault/internal/vaultcore/keyring"
 	"github.com/txchen/govault/internal/vaultcore/realtime"
 	"github.com/txchen/govault/internal/vaultcore/store"
 )
@@ -28,14 +28,29 @@ const (
 type ServiceConfig struct {
 	Store             store.Store
 	Secrets           store.SecretStore
+	LocalUnlockStore  func() (keyring.Store, error)
 	AccountID         string
 	DeviceID          string
 	DeviceName        string
 	DeviceType        int
 	HTTPClient        *http.Client
 	NewRealtimeClient func(serverURL string) (realtime.Client, error)
-	OnStatusChange    func(LockStatus)
+	OnStatusChange    func(LockStatus, uint64)
 	OnVaultUpdated    func()
+	// Tokens, when set, supplies access tokens instead of the refresh
+	// token kept in Secrets, for a client that manages its own sign-in,
+	// such as gv. A session unlocked with it is never local-only.
+	Tokens TokenSource
+	// NewClient, when set, builds the API client instead of the default
+	// one for the snapshot's server URL.
+	NewClient func(serverURL string) (*api.Client, error)
+}
+
+// TokenSource gives a Service its access tokens.
+type TokenSource interface {
+	// AccessToken returns a valid access token other than stale,
+	// renewing one when needed.
+	AccessToken(ctx context.Context, stale string) (string, error)
 }
 
 type Service struct {
@@ -60,10 +75,15 @@ type Service struct {
 	sessionCancel     context.CancelFunc
 	unreadable        []string
 	unreadableDetails []UnreadableItem
-	premium           bool
-	archiveKnown      bool
-	archiveAbsent     bool
-	credsUnsaved      bool
+	// userID is the server ID of the signed-in user (profile.id), which item
+	// writes name as encryptedFor. It is kept apart from accountID, the key
+	// the vault is stored under, which an older server may have left as
+	// the email.
+	userID        string
+	premium       bool
+	archiveKnown  bool
+	archiveAbsent bool
+	credsUnsaved  bool
 	// localOnly marks an unlocked session whose saved sign-in could not be
 	// validated: the vault is readable, but nothing goes to the server
 	// until the user signs in again.
@@ -72,9 +92,11 @@ type Service struct {
 	// snapshot to edit, through the disk write, to publishing the result
 	// in memory. snapSeq counts publications, so a sync that fetched before
 	// a change was committed can tell it is stale.
-	persistMu sync.Mutex
-	snapSeq   uint64
-	secretMu  sync.Mutex
+	persistMu     sync.Mutex
+	snapSeq       uint64
+	secretMu      sync.Mutex
+	sessionRing   *keyring.Memory
+	logoutCleanup chan struct{} // guarded by mu
 	// refreshMu makes one token refresh at a time, so concurrent callers
 	// never send the same rotating refresh token twice.
 	refreshMu sync.Mutex
@@ -90,9 +112,10 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 		return nil, errors.New("state: Store is required")
 	}
 	s := &Service{
-		cfg:       cfg,
-		status:    StatusLoggedOut,
-		accountID: cfg.AccountID,
+		sessionRing: keyring.NewMemory(),
+		cfg:         cfg,
+		status:      StatusLoggedOut,
+		accountID:   cfg.AccountID,
 	}
 	if cfg.AccountID != "" {
 		if snap, err := cfg.Store.LoadSnapshot(cfg.AccountID); err == nil {
@@ -115,8 +138,10 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) error {
 	// Sign In Again goes only to the server this account last signed in to,
 	// as the secret store records it; nothing, prelogin included, is sent
 	// anywhere else.
-	if err := s.checkSameAccountOrigin(req.SameAccount, serverURL); err != nil {
-		return err
+	if want := req.SameAccount; want != nil {
+		if trusted := s.TrustedServerURL(want.ID); trusted != "" && serverOrigin(trusted) != serverOrigin(serverURL) {
+			return ErrDifferentAccount
+		}
 	}
 	client, kdfCfg, masterKey, pwHash, err := s.prepareLogin(ctx, req)
 	if err != nil {
@@ -136,7 +161,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) error {
 		}
 	}
 
-	tok, err := client.LoginPassword(ctx, email, pwHash, twoFactor)
+	tok, err := client.LoginPasswordWith(ctx, email, pwHash, api.PasswordLoginOptions{TwoFactor: twoFactor, NewDeviceOTP: req.NewDeviceOTP})
 	if err != nil {
 		if usedRemembered && errors.Is(err, api.ErrTwoFactorRequired) {
 			_ = s.cfg.Secrets.Delete(rememberKey)
@@ -149,86 +174,6 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) error {
 		return err
 	}
 
-	return s.completeLogin(ctx, gen, client, serverURL, email, kdfCfg, tok, userKey, req.SameAccount, rememberKey)
-}
-
-func (s *Service) LoginWithAPIKey(ctx context.Context, req LoginAPIKeyRequest) error {
-	gen := s.attemptFrom(ctx)
-	serverURL := strings.TrimRight(strings.TrimSpace(req.ServerURL), "/")
-	clientID := strings.TrimSpace(req.ClientID)
-	clientSecret := strings.TrimSpace(req.ClientSecret)
-	email := crypto.NormalizeEmail(req.Email)
-	if serverURL == "" {
-		return errors.New("state: server URL is required")
-	}
-	if clientID == "" || clientSecret == "" {
-		return errors.New("state: client ID and client secret are required")
-	}
-	if email == "" {
-		return errors.New("state: email is required")
-	}
-	if len(req.MasterPassword) == 0 {
-		return errors.New("state: master password is required")
-	}
-	if err := s.checkSameAccountOrigin(req.SameAccount, serverURL); err != nil {
-		return err
-	}
-
-	client, err := s.newAPIClient(serverURL)
-	if err != nil {
-		return err
-	}
-	tok, err := client.LoginAPIKey(ctx, clientID, clientSecret)
-	if err != nil {
-		return err
-	}
-
-	kdfCfg, ok := tok.KDFConfig()
-	if !ok {
-		kdfCfg, err = client.Prelogin(ctx, email)
-		if err != nil {
-			return err
-		}
-	}
-
-	masterKey, err := crypto.DeriveMasterKey(req.MasterPassword, email, kdfCfg)
-	if err != nil {
-		return err
-	}
-	defer crypto.ZeroBytes(masterKey[:])
-
-	userKey, err := crypto.DecryptUserKey(tok.Key, masterKey)
-	if err != nil {
-		return err
-	}
-
-	return s.completeLogin(ctx, gen, client, serverURL, email, kdfCfg, tok, userKey, req.SameAccount, "")
-}
-
-func (s *Service) checkSameAccountOrigin(want *Account, serverURL string) error {
-	if want == nil {
-		return nil
-	}
-	if trusted := s.TrustedServerURL(want.ID); trusted != "" && serverOrigin(trusted) != serverOrigin(serverURL) {
-		return ErrDifferentAccount
-	}
-	if want.ServerURL != "" && serverOrigin(want.ServerURL) != serverOrigin(serverURL) {
-		return ErrDifferentAccount
-	}
-	return nil
-}
-
-func (s *Service) completeLogin(
-	ctx context.Context,
-	gen uint64,
-	client *api.Client,
-	serverURL, email string,
-	kdfCfg crypto.KDFConfig,
-	tok *api.TokenResponse,
-	userKey *crypto.SymmetricKey,
-	sameAccount *Account,
-	rememberKey string,
-) error {
 	// The revision is read before the vault, so a change made in between
 	// makes the snapshot look older, never newer, than it is.
 	revDate, _ := client.RevisionDate(ctx, tok.AccessToken)
@@ -254,7 +199,7 @@ func (s *Service) completeLogin(
 	if accountID == "" {
 		accountID = crypto.NormalizeEmail(email)
 	}
-	if sameAccount != nil && (sameAccount.ID != accountID || serverOrigin(sameAccount.ServerURL) != serverOrigin(serverURL)) {
+	if want := req.SameAccount; want != nil && (want.ID != accountID || serverOrigin(want.ServerURL) != serverOrigin(serverURL)) {
 		userKey.Zero()
 		return ErrDifferentAccount
 	}
@@ -269,15 +214,15 @@ func (s *Service) completeLogin(
 		LastSyncAt:    time.Now().UTC(),
 		RawSyncJSON:   rawSync,
 	}
-	if s.attemptGen() != gen {
-		userKey.Zero()
-		return ErrLocked
-	}
-	if err := s.cfg.Store.SaveSnapshot(snap); err != nil {
+	if err := s.waitForLogoutCleanup(ctx, gen); err != nil {
 		userKey.Zero()
 		return err
 	}
-	if s.cfg.Secrets != nil {
+	if err := s.saveLoginSnapshot(snap, gen); err != nil {
+		userKey.Zero()
+		return err
+	}
+	if s.cfg.Secrets != nil && tok.RefreshToken != "" {
 		// secretMu orders this write with logout's deletion: a logout that
 		// began first wins, and one that comes later deletes the token.
 		s.secretMu.Lock()
@@ -286,12 +231,7 @@ func (s *Service) completeLogin(
 			userKey.Zero()
 			return ErrLocked
 		}
-		var err error
-		if tok.RefreshToken != "" {
-			err = s.saveRefreshToken(accountID, snap.ServerURL, tok.RefreshToken)
-		} else {
-			err = s.cfg.Secrets.Delete(refreshTokenKeyPrefix + accountID)
-		}
+		err := s.saveRefreshToken(accountID, snap.ServerURL, tok.RefreshToken)
 		if err == nil {
 			err = s.saveSignInRecord(accountID, snap.ServerURL)
 		}
@@ -300,8 +240,168 @@ func (s *Service) completeLogin(
 			userKey.Zero()
 			return err
 		}
-		if rememberKey != "" && tok.TwoFactorToken != "" {
-			_ = s.cfg.Secrets.Set(rememberKey, tok.TwoFactorToken)
+	}
+	if s.cfg.Secrets != nil && tok.TwoFactorToken != "" {
+		_ = s.cfg.Secrets.Set(rememberKey, tok.TwoFactorToken)
+	}
+
+	s.mu.Lock()
+	if s.sessionGen != gen {
+		s.mu.Unlock()
+		userKey.Zero()
+		return ErrLocked
+	}
+	s.stopRealtimeLocked()
+	s.startSessionLocked()
+	if s.userKey != nil {
+		s.userKey.Zero()
+	}
+	s.accountID = accountID
+	s.snapshot = snap
+	s.apiClient = client
+	s.accessToken = tok.AccessToken
+	s.localOnly = false
+	s.credsUnsaved = false
+	s.userKey = userKey
+	s.applyDataLocked(data)
+	committed = true
+	s.status = StatusUnlocked
+	gen = s.sessionGen
+	s.mu.Unlock()
+
+	s.notifyStatus(StatusUnlocked, gen)
+	s.notifyUpdated()
+	return nil
+}
+
+// LoginWithAPIKey authenticates with a Bitwarden/Vaultwarden Personal API Key
+// (client_credentials) while deriving and verifying the vault encryption key
+// strictly on-device from the Master Password.
+func (s *Service) LoginWithAPIKey(ctx context.Context, req LoginAPIKeyRequest) error {
+	gen := s.attemptFrom(ctx)
+	serverURL := strings.TrimRight(strings.TrimSpace(req.ServerURL), "/")
+	clientID := strings.TrimSpace(req.ClientID)
+	clientSecret := strings.TrimSpace(req.ClientSecret)
+	email := crypto.NormalizeEmail(req.Email)
+	if serverURL == "" {
+		return errors.New("state: server URL is required")
+	}
+	if clientID == "" || clientSecret == "" {
+		return errors.New("state: client ID and client secret are required")
+	}
+	if email == "" {
+		return errors.New("state: email is required")
+	}
+	if len(req.MasterPassword) == 0 {
+		return errors.New("state: master password is required")
+	}
+	if want := req.SameAccount; want != nil {
+		if trusted := s.TrustedServerURL(want.ID); trusted != "" && serverOrigin(trusted) != serverOrigin(serverURL) {
+			return ErrDifferentAccount
+		}
+		if want.ServerURL != "" && serverOrigin(want.ServerURL) != serverOrigin(serverURL) {
+			return ErrDifferentAccount
+		}
+	}
+
+	client, err := s.newAPIClient(serverURL)
+	if err != nil {
+		return err
+	}
+	tok, err := client.LoginAPIKey(ctx, clientID, clientSecret)
+	if err != nil {
+		return err
+	}
+
+	kdfCfg := tok.MasterPasswordKDF()
+	if kdfCfg.Iterations == 0 {
+		kdfCfg, err = client.Prelogin(ctx, email)
+		if err != nil {
+			return err
+		}
+	}
+	salt := email
+	if sSalt := crypto.NormalizeEmail(tok.MasterPasswordSalt()); sSalt != "" {
+		salt = sSalt
+	}
+	masterKey, err := crypto.DeriveMasterKey(req.MasterPassword, salt, kdfCfg)
+	if err != nil {
+		return err
+	}
+	defer crypto.ZeroBytes(masterKey[:])
+
+	protectedKey := tok.MasterPasswordProtectedKey()
+	userKey, err := crypto.DecryptUserKey(protectedKey, masterKey)
+	if err != nil {
+		return err
+	}
+
+	revDate, _ := client.RevisionDate(ctx, tok.AccessToken)
+	syncResp, rawSync, err := client.Sync(ctx, tok.AccessToken)
+	if err != nil {
+		userKey.Zero()
+		return err
+	}
+
+	data, err := decryptSyncResponse(syncResp, userKey)
+	if err != nil {
+		userKey.Zero()
+		return err
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			data.zero()
+		}
+	}()
+
+	accountID := syncResp.Profile.ID
+	if accountID == "" {
+		accountID = crypto.NormalizeEmail(email)
+	}
+	if want := req.SameAccount; want != nil && (want.ID != accountID || serverOrigin(want.ServerURL) != serverOrigin(serverURL)) {
+		userKey.Zero()
+		return ErrDifferentAccount
+	}
+	snap := &store.Snapshot{
+		SchemaVersion: store.CurrentSchemaVersion,
+		AccountID:     accountID,
+		ServerURL:     serverURL,
+		Email:         email,
+		KDF:           kdfCfg,
+		ProtectedKey:  protectedKey,
+		RevisionDate:  revDate,
+		LastSyncAt:    time.Now().UTC(),
+		RawSyncJSON:   rawSync,
+	}
+	if err := s.waitForLogoutCleanup(ctx, gen); err != nil {
+		userKey.Zero()
+		return err
+	}
+	if err := s.saveLoginSnapshot(snap, gen); err != nil {
+		userKey.Zero()
+		return err
+	}
+	if s.cfg.Secrets != nil {
+		s.secretMu.Lock()
+		if s.attemptGen() != gen {
+			s.secretMu.Unlock()
+			userKey.Zero()
+			return ErrLocked
+		}
+		var secErr error
+		if tok.RefreshToken != "" {
+			secErr = s.saveRefreshToken(accountID, snap.ServerURL, tok.RefreshToken)
+		} else {
+			secErr = s.cfg.Secrets.Delete(refreshTokenKeyPrefix + accountID)
+		}
+		if secErr == nil {
+			secErr = s.saveSignInRecord(accountID, snap.ServerURL)
+		}
+		s.secretMu.Unlock()
+		if secErr != nil {
+			userKey.Zero()
+			return secErr
 		}
 	}
 
@@ -326,11 +426,258 @@ func (s *Service) completeLogin(
 	s.applyDataLocked(data)
 	committed = true
 	s.status = StatusUnlocked
+	gen = s.sessionGen
 	s.mu.Unlock()
 
-	s.notifyStatus(StatusUnlocked)
+	s.notifyStatus(StatusUnlocked, gen)
 	s.notifyUpdated()
 	return nil
+}
+
+// LoginSSO exchanges an SSO authorization code and PKCE verifier for a
+// signed-in session and saves the encrypted vault snapshot. Because SSO
+// does not supply the master password, the vault enters StatusLocked so
+// the caller can unlock it with UnlockWithPassword.
+func (s *Service) LoginSSO(ctx context.Context, req SSOLoginRequest) error {
+	gen := s.attemptFrom(ctx)
+	serverURL := req.ServerURL
+	if want := req.SameAccount; want != nil {
+		if trusted := s.TrustedServerURL(want.ID); trusted != "" && serverOrigin(trusted) != serverOrigin(serverURL) {
+			return ErrDifferentAccount
+		}
+	}
+	client, err := s.newAPIClient(serverURL)
+	if err != nil {
+		return err
+	}
+
+	var twoFactor *api.TwoFactorLogin
+	usedRemembered := false
+	rememberKey := ""
+	if code := strings.TrimSpace(req.TwoFactorCode); code != "" {
+		twoFactor = &api.TwoFactorLogin{Provider: req.TwoFactorProvider, Token: code, Remember: req.RememberDevice}
+	} else if s.cfg.Secrets != nil && strings.TrimSpace(req.Email) != "" {
+		rememberKey = twoFactorRememberKey(serverURL, req.Email)
+		if remembered, ok, _ := s.cfg.Secrets.Get(rememberKey); ok && remembered != "" {
+			twoFactor = &api.TwoFactorLogin{Provider: api.TwoFactorRemember, Token: remembered}
+			usedRemembered = true
+		}
+	}
+
+	tok, err := client.LoginSSO(ctx, api.SSOLoginOptions{
+		Code:         req.Code,
+		CodeVerifier: req.CodeVerifier,
+		RedirectURI:  req.RedirectURI,
+		TwoFactor:    twoFactor,
+	})
+	if err != nil {
+		if usedRemembered && rememberKey != "" && errors.Is(err, api.ErrTwoFactorRequired) {
+			_ = s.cfg.Secrets.Delete(rememberKey)
+		}
+		return err
+	}
+
+	if err := checkSSODecryptionSupport(tok); err != nil {
+		return err
+	}
+	sub, err := api.TokenSubject(tok.AccessToken)
+	if err != nil {
+		return err
+	}
+
+	revDate, _ := client.RevisionDate(ctx, tok.AccessToken)
+	syncResp, rawSync, err := client.Sync(ctx, tok.AccessToken)
+	if err != nil {
+		return err
+	}
+
+	if syncResp.Profile.ID != "" && syncResp.Profile.ID != sub {
+		return ErrDifferentAccount
+	}
+	email := crypto.NormalizeEmail(syncResp.Profile.Email)
+	if email == "" {
+		email = crypto.NormalizeEmail(req.Email)
+	}
+	accountID := syncResp.Profile.ID
+	if accountID == "" {
+		accountID = sub
+	}
+	if accountID == "" {
+		accountID = email
+	}
+	if want := req.SameAccount; want != nil && (want.ID != accountID || serverOrigin(want.ServerURL) != serverOrigin(serverURL)) {
+		return ErrDifferentAccount
+	}
+
+	protectedKey := tok.MasterPasswordProtectedKey()
+	if protectedKey == "" {
+		protectedKey = syncResp.Profile.Key
+	}
+	if protectedKey == "" {
+		return ErrSSOMasterPasswordRequired
+	}
+
+	kdfCfg := tok.MasterPasswordKDF()
+	if kdfCfg.Iterations == 0 {
+		kdfCfg = crypto.KDFConfig{Type: crypto.KDFType(syncResp.Profile.KDF), Iterations: uint32(syncResp.Profile.KDFIters)}
+		if syncResp.Profile.KDFMemory != nil {
+			kdfCfg.MemoryMB = uint32(*syncResp.Profile.KDFMemory)
+		}
+		if syncResp.Profile.KDFParallel != nil {
+			kdfCfg.Parallelism = uint32(*syncResp.Profile.KDFParallel)
+		}
+	}
+
+	snap := &store.Snapshot{
+		SchemaVersion: store.CurrentSchemaVersion,
+		AccountID:     accountID,
+		ServerURL:     strings.TrimRight(strings.TrimSpace(serverURL), "/"),
+		Email:         email,
+		KDFSalt:       tok.MasterPasswordSalt(),
+		KDF:           kdfCfg,
+		ProtectedKey:  protectedKey,
+		RevisionDate:  revDate,
+		LastSyncAt:    time.Now().UTC(),
+		RawSyncJSON:   rawSync,
+	}
+
+	// Serialize durable writes with persistMu and secretMu so revocation or
+	// a failing secret store cannot leave a half-written account on disk.
+	if err := s.waitForLogoutCleanup(ctx, gen); err != nil {
+		return err
+	}
+	prevStatus, err := s.commitSSODurable(gen, client, accountID, serverURL, email, snap, tok)
+	if err != nil {
+		return err
+	}
+
+	// Only notify if an unlocked session was actually left; on normal SSO
+	// login (LoggedOut -> Locked) and ReSignIn (Locked -> Locked), the
+	// caller drives the transition to the unlock screen without triggering
+	// the production shell's "left unlocked" revocation handler.
+	if prevStatus == StatusUnlocked {
+		s.notifyStatus(StatusLocked, gen+1)
+	}
+	return nil
+}
+
+func (s *Service) commitSSODurable(gen uint64, client *api.Client, accountID, serverURL, email string, snap *store.Snapshot, tok *api.TokenResponse) (LockStatus, error) {
+	s.persistMu.Lock()
+	defer s.persistMu.Unlock()
+	s.secretMu.Lock()
+	defer s.secretMu.Unlock()
+
+	if s.attemptGen() != gen {
+		return StatusLoggedOut, ErrLocked
+	}
+	// Positively read existing durable state (or confirm not-found) before
+	// writing anything, so rollback can never delete data it failed to read.
+	prevSnap, err := s.previousSnapshot(snap)
+	if err != nil {
+		return StatusLoggedOut, err
+	}
+	hadPrevSnap := prevSnap != nil
+	restoreSnap := func() error {
+		if hadPrevSnap {
+			return s.cfg.Store.SaveSnapshot(prevSnap)
+		}
+		return s.cfg.Store.DeleteSnapshot(accountID)
+	}
+
+	var prevRefresh, prevSignIn string
+	var hadRefresh, hadSignIn bool
+	if s.cfg.Secrets != nil && tok.RefreshToken != "" {
+		var err error
+		if prevRefresh, hadRefresh, err = s.cfg.Secrets.Get(refreshTokenKeyPrefix + accountID); err != nil {
+			return StatusLoggedOut, err
+		}
+		if prevSignIn, hadSignIn, err = s.cfg.Secrets.Get(signInRecordPrefix + accountID); err != nil {
+			return StatusLoggedOut, err
+		}
+	}
+	restoreSecrets := func() error {
+		if s.cfg.Secrets == nil || tok.RefreshToken == "" {
+			return nil
+		}
+		var rErr, sErr error
+		if hadRefresh {
+			rErr = s.cfg.Secrets.Set(refreshTokenKeyPrefix+accountID, prevRefresh)
+		} else {
+			rErr = s.cfg.Secrets.Delete(refreshTokenKeyPrefix + accountID)
+		}
+		if hadSignIn {
+			sErr = s.cfg.Secrets.Set(signInRecordPrefix+accountID, prevSignIn)
+		} else {
+			sErr = s.cfg.Secrets.Delete(signInRecordPrefix + accountID)
+		}
+		return errors.Join(rErr, sErr)
+	}
+
+	if hadPrevSnap && prevSnap.ProtectedKey != snap.ProtectedKey && s.cfg.Secrets != nil {
+		if err := s.cfg.Secrets.Delete(userKeyPrefix + accountID); err != nil {
+			return StatusLoggedOut, err
+		}
+	}
+	if err := s.retainLocalUnlock(snap, prevSnap, gen); err != nil {
+		return StatusLoggedOut, err
+	}
+	if err := s.cfg.Store.SaveSnapshot(snap); err != nil {
+		return StatusLoggedOut, err
+	}
+	if s.cfg.Secrets != nil && tok.RefreshToken != "" {
+		if err := s.saveRefreshToken(accountID, snap.ServerURL, tok.RefreshToken); err != nil {
+			return StatusLoggedOut, errors.Join(err, restoreSnap())
+		}
+		if err := s.saveSignInRecord(accountID, snap.ServerURL); err != nil {
+			return StatusLoggedOut, errors.Join(err, restoreSecrets(), restoreSnap())
+		}
+	}
+
+	s.mu.Lock()
+	if s.sessionGen != gen {
+		s.mu.Unlock()
+		return StatusLoggedOut, errors.Join(ErrLocked, restoreSecrets(), restoreSnap())
+	}
+	prevStatus := s.status
+	s.stopRealtimeLocked()
+	s.endSessionLocked()
+	if s.userKey != nil {
+		s.userKey.Zero()
+		s.userKey = nil
+	}
+	s.clearDataLocked()
+	s.accountID = accountID
+	s.snapshot = snap
+	s.apiClient = client
+	s.localOnly = false
+	s.credsUnsaved = false
+	s.status = StatusLocked
+	s.mu.Unlock()
+
+	if s.cfg.Secrets != nil && tok.TwoFactorToken != "" && email != "" {
+		_ = s.cfg.Secrets.Set(twoFactorRememberKey(serverURL, email), tok.TwoFactorToken)
+	}
+	return prevStatus, nil
+}
+
+func checkSSODecryptionSupport(tok *api.TokenResponse) error {
+	if tok == nil {
+		return nil
+	}
+	if tok.ForcePasswordReset {
+		return ErrSSOForcePasswordReset
+	}
+	if tok.UserDecryptionOptions == nil || tok.UserDecryptionOptions.HasMasterPassword {
+		return nil
+	}
+	opt := tok.UserDecryptionOptions
+	if opt.KeyConnectorOption != nil {
+		return ErrSSOKeyConnectorUnsupported
+	}
+	if opt.TrustedDeviceOption != nil {
+		return ErrSSOTrustedDeviceUnsupported
+	}
+	return ErrSSOMasterPasswordRequired
 }
 
 func (s *Service) SendEmailTwoFactorCode(ctx context.Context, req LoginRequest) error {
@@ -340,6 +687,30 @@ func (s *Service) SendEmailTwoFactorCode(ctx context.Context, req LoginRequest) 
 	}
 	crypto.ZeroBytes(masterKey[:])
 	return client.SendEmailTwoFactorLogin(ctx, req.Email, pwHash)
+}
+
+func (s *Service) SendEmailTwoFactorCodeSSO(ctx context.Context, serverURL, email, ssoSessionToken string) error {
+	client, err := s.newAPIClient(serverURL)
+	if err != nil {
+		return err
+	}
+	return client.SendEmailTwoFactorLoginSSO(ctx, email, ssoSessionToken)
+}
+
+// ResendNewDeviceOTP asks the server to email the new device verification
+// code again, for the login req describes.
+func (s *Service) ResendNewDeviceOTP(ctx context.Context, req LoginRequest) error {
+	if want := req.SameAccount; want != nil {
+		if trusted := s.TrustedServerURL(want.ID); trusted != "" && serverOrigin(trusted) != serverOrigin(req.ServerURL) {
+			return ErrDifferentAccount
+		}
+	}
+	client, _, masterKey, pwHash, err := s.prepareLogin(ctx, req)
+	if err != nil {
+		return err
+	}
+	crypto.ZeroBytes(masterKey[:])
+	return client.ResendNewDeviceOTP(ctx, req.Email, pwHash)
 }
 
 func (s *Service) prepareLogin(ctx context.Context, req LoginRequest) (*api.Client, crypto.KDFConfig, [32]byte, string, error) {
@@ -408,18 +779,23 @@ func (s *Service) Account() Account {
 // record each sign-in keeps in the secret store, or "" when there is none
 // (such as after an upgrade from a version that kept no record).
 func (s *Service) TrustedServerURL(accountID string) string {
+	url, _ := s.signInServer(accountID)
+	return url
+}
+
+func (s *Service) signInServer(accountID string) (string, error) {
 	if s.cfg.Secrets == nil || accountID == "" {
-		return ""
+		return "", nil
 	}
 	raw, ok, err := s.cfg.Secrets.Get(signInRecordPrefix + accountID)
 	if err != nil || !ok {
-		return ""
+		return "", err
 	}
 	var rec signInRecord
 	if json.Unmarshal([]byte(raw), &rec) != nil || rec.AccountID != accountID || serverOrigin(rec.ServerURL) == "" {
-		return ""
+		return "", errors.New("invalid sign-in record")
 	}
-	return rec.ServerURL
+	return rec.ServerURL, nil
 }
 
 const signInRecordPrefix = "signin:"
@@ -478,26 +854,20 @@ func (s *Service) UnlockWithPassword(ctx context.Context, masterPassword []byte)
 		return err
 	}
 
-	masterKey, err := crypto.DeriveMasterKey(masterPassword, snap.Email, snap.KDF)
-	if err != nil {
-		return err
-	}
-	defer crypto.ZeroBytes(masterKey[:])
-
-	userKey, err := crypto.DecryptUserKey(snap.ProtectedKey, masterKey)
+	userKey, err := snapshotUserKey(snap, masterPassword)
 	if err != nil {
 		return err
 	}
 	defer userKey.Zero()
 
-	return s.unlock(ctx, userKey, gen)
+	return s.unlockSnapshot(userKey, gen, snap)
 }
 
 func (s *Service) UnlockWithUserKey(ctx context.Context, userKey *crypto.SymmetricKey) error {
 	return s.unlock(ctx, userKey, s.attemptFrom(ctx))
 }
 
-func (s *Service) unlock(ctx context.Context, userKey *crypto.SymmetricKey, gen uint64) error {
+func (s *Service) unlock(_ context.Context, userKey *crypto.SymmetricKey, gen uint64) error {
 	if userKey == nil {
 		return crypto.ErrInvalidKeyLength
 	}
@@ -505,7 +875,10 @@ func (s *Service) unlock(ctx context.Context, userKey *crypto.SymmetricKey, gen 
 	if err != nil {
 		return err
 	}
+	return s.unlockSnapshot(userKey, gen, snap)
+}
 
+func (s *Service) unlockSnapshot(userKey *crypto.SymmetricKey, gen uint64, snap *store.Snapshot) error {
 	var syncResp api.SyncResponse
 	if err := json.Unmarshal(snap.RawSyncJSON, &syncResp); err != nil {
 		return err
@@ -528,7 +901,10 @@ func (s *Service) unlock(ctx context.Context, userKey *crypto.SymmetricKey, gen 
 	// be trusted or read; it is then local only.
 	// A local-only session builds no API client, so a malformed server
 	// address in the snapshot cannot keep a good vault shut.
-	_, credErr := s.loadRefreshToken(snap.AccountID, snap.ServerURL)
+	var credErr error
+	if s.cfg.Tokens == nil {
+		_, credErr = s.loadRefreshToken(snap.AccountID, snap.ServerURL)
+	}
 	localOnly := credErr != nil || snap.ServerURL == ""
 	var client *api.Client
 	if !localOnly {
@@ -538,7 +914,7 @@ func (s *Service) unlock(ctx context.Context, userKey *crypto.SymmetricKey, gen 
 	}
 
 	s.mu.Lock()
-	if s.sessionGen != gen {
+	if s.sessionGen != gen || s.logoutCleanup != nil || s.status == StatusLoggedOut {
 		s.mu.Unlock()
 		ownedKey.Zero()
 		data.zero()
@@ -557,14 +933,41 @@ func (s *Service) unlock(ctx context.Context, userKey *crypto.SymmetricKey, gen 
 	s.userKey = ownedKey
 	s.applyDataLocked(data)
 	s.status = StatusUnlocked
+	gen = s.sessionGen
 	s.mu.Unlock()
 
-	s.notifyStatus(StatusUnlocked)
+	s.notifyStatus(StatusUnlocked, gen)
 	s.notifyUpdated()
 	return nil
 }
 
+// SetAccountBiometric binds a delayed desktop credential change to its initiating session.
+func (s *Service) SetAccountBiometric(id string, attempt uint64, enable bool) error {
+	s.persistMu.Lock()
+	defer s.persistMu.Unlock()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.status != StatusUnlocked || s.sessionGen != attempt || id != s.accountID {
+		return ErrLocked
+	}
+	if s.cfg.Secrets == nil {
+		return ErrInvalidSecretStore
+	}
+	if !enable {
+		return s.cfg.Secrets.Delete(userKeyPrefix + id)
+	}
+	raw := s.userKey.Bytes()
+	defer clear(raw[:])
+	if session, ok := s.cfg.Secrets.(store.SessionUserKeys); ok {
+		session.SetUserKey(id, raw[:])
+		return nil
+	}
+	return s.cfg.Secrets.Set(userKeyPrefix+id, base64.StdEncoding.EncodeToString(raw[:]))
+}
+
 func (s *Service) EnableBiometricUnlock(secrets store.SecretStore) error {
+	s.persistMu.Lock()
+	defer s.persistMu.Unlock()
 	if secrets == nil {
 		return ErrInvalidSecretStore
 	}
@@ -575,10 +978,38 @@ func (s *Service) EnableBiometricUnlock(secrets store.SecretStore) error {
 	}
 	accountID := s.accountID
 	raw := s.userKey.Bytes()
-	s.mu.RUnlock()
 	defer crypto.ZeroBytes(raw[:])
 
+	if session, ok := secrets.(store.SessionUserKeys); ok {
+		session.SetUserKey(accountID, raw[:])
+		s.mu.RUnlock()
+		return nil
+	}
+	s.mu.RUnlock()
 	return secrets.Set(userKeyPrefix+accountID, base64.StdEncoding.EncodeToString(raw[:]))
+}
+
+// EnrollUserKey lets the platform verify a candidate outside the session lock.
+// Only its short publication step runs under the original unlocked session.
+func (s *Service) EnrollUserKey(id string, attempt uint64, enroll func([]byte, func(func() error) error) error) error {
+	s.mu.RLock()
+	if s.status != StatusUnlocked || s.accountID != id || s.sessionGen != attempt {
+		s.mu.RUnlock()
+		return ErrLocked
+	}
+	raw := s.userKey.Bytes()
+	s.mu.RUnlock()
+	defer clear(raw[:])
+	return enroll(raw[:], func(publish func() error) error {
+		s.persistMu.Lock()
+		defer s.persistMu.Unlock()
+		s.mu.RLock()
+		defer s.mu.RUnlock()
+		if s.status != StatusUnlocked || s.accountID != id || s.sessionGen != attempt {
+			return ErrLocked
+		}
+		return publish()
+	})
 }
 
 func (s *Service) DisableBiometricUnlock(secrets store.SecretStore) error {
@@ -612,71 +1043,74 @@ func (s *Service) Lock() {
 		}
 		nextStatus = s.status
 	}
+	gen := s.sessionGen
 	s.mu.Unlock()
 
-	s.notifyStatus(nextStatus)
+	s.notifyStatus(nextStatus, gen)
 }
 
-// Logout ends the session and clears memory first, so observers can revoke
-// derived secrets before the slower snapshot and keychain deletion.
-func (s *Service) Logout(ctx context.Context, secrets store.SecretStore) error {
-	return s.logout(secrets, nil)
-}
-
-// logoutIfSession logs out only while gen is still the active session, so a
-// delayed event from an earlier session cannot end a later one.
-func (s *Service) logoutIfSession(gen uint64, secrets store.SecretStore) error {
-	return s.logout(secrets, &gen)
-}
-
-func (s *Service) logout(secrets store.SecretStore, gen *uint64) error {
-	s.mu.Lock()
-	if gen != nil && (s.sessionGen != *gen || s.sessionCtx == nil) {
-		s.mu.Unlock()
-		return nil
+// SwitchAccount installs only the requested saved snapshot. A failed switch never ends the active session.
+func (s *Service) SwitchAccount(accountID string) (*SnapshotMeta, error) {
+	s.persistMu.Lock()
+	snap, err := s.cfg.Store.LoadSnapshot(accountID)
+	if err == nil && (snap == nil || snap.AccountID != accountID || snap.SchemaVersion != store.CurrentSchemaVersion) {
+		err = store.ErrInvalidSnapshot
 	}
+	if err != nil {
+		s.persistMu.Unlock()
+		return nil, err
+	}
+	s.mu.Lock()
+	// A logout still deleting its account's keys clears the service when
+	// it finishes, which would take the account switched to with it.
+	if s.logoutCleanup != nil {
+		s.mu.Unlock()
+		s.persistMu.Unlock()
+		return nil, ErrLocked
+	}
+	s.clearSessionEnrollmentLocked()
+	wasUnlocked := s.status == StatusUnlocked
 	s.endSessionLocked()
 	s.stopRealtimeLocked()
-	accountID := s.accountID
 	if s.userKey != nil {
 		s.userKey.Zero()
 		s.userKey = nil
 	}
 	s.clearDataLocked()
-	s.snapshot = nil
+	s.accountID = accountID
+	s.snapshot = snap
 	s.apiClient = nil
-	s.accountID = ""
-	s.status = StatusLoggedOut
+	s.localOnly = false
+	s.status = StatusLocked
+	gen := s.sessionGen
 	s.mu.Unlock()
-
-	s.notifyStatus(StatusLoggedOut)
-	if accountID == "" {
-		return nil
-	}
-
-	var errs []error
-	s.persistMu.Lock()
-	if err := s.cfg.Store.DeleteSnapshot(accountID); err != nil && !errors.Is(err, store.ErrSnapshotNotFound) {
-		errs = append(errs, err)
-	}
 	s.persistMu.Unlock()
-	s.secretMu.Lock()
-	defer s.secretMu.Unlock()
-	stores := []store.SecretStore{secrets}
-	if s.cfg.Secrets != nil && s.cfg.Secrets != secrets {
-		stores = append(stores, s.cfg.Secrets)
+
+	if wasUnlocked {
+		s.notifyStatus(StatusLocked, gen)
 	}
-	for _, sec := range stores {
-		if sec == nil {
-			continue
-		}
-		for _, key := range []string{refreshTokenKeyPrefix + accountID, userKeyPrefix + accountID, signInRecordPrefix + accountID} {
-			if err := sec.Delete(key); err != nil {
-				errs = append(errs, fmt.Errorf("state: delete %s: %w", strings.TrimSuffix(key, accountID), err))
-			}
-		}
+	kdf := snap.KDF
+	return &SnapshotMeta{AccountID: accountID, Email: snap.Email, ServerURL: snap.ServerURL, KDF: &kdf, LastSyncAt: snap.LastSyncAt}, nil
+}
+
+type SnapshotMeta struct {
+	AccountID, Email, ServerURL string
+	KDF                         *crypto.KDFConfig
+	LastSyncAt                  time.Time
+}
+
+func (s *Service) ClearSessionEnrollment() {
+	s.persistMu.Lock()
+	defer s.persistMu.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.clearSessionEnrollmentLocked()
+}
+
+func (s *Service) clearSessionEnrollmentLocked() {
+	if s.snapshot != nil {
+		s.sessionRing.Delete(localUnlockServiceName, enrollmentSlot(s.snapshot))
 	}
-	return errors.Join(errs...)
 }
 
 func (s *Service) SyncNow(ctx context.Context) error {
@@ -730,21 +1164,9 @@ func (s *Service) syncOnce(ctx context.Context, force bool) error {
 		return err
 	}
 
-	data, err := decryptSyncResponse(res.resp, o.userKey)
-	if err != nil {
+	if err := o.commitSync(res.raw, res.resp, revDate); err != nil {
 		return err
 	}
-	committed := false
-	defer func() {
-		if !committed {
-			data.zero()
-		}
-	}()
-
-	if err := o.commitSync(res.raw, res.resp.Profile.Key, revDate, data); err != nil {
-		return err
-	}
-	committed = true
 	s.notifyUpdated()
 	return nil
 }
@@ -752,7 +1174,7 @@ func (s *Service) syncOnce(ctx context.Context, force bool) error {
 // commitSync replaces the snapshot and memory with a sync result, unless a
 // change was committed since o began; then it returns errSyncStale and
 // leaves both untouched.
-func (o *op) commitSync(raw []byte, protectedKey string, revDate time.Time, data *vaultData) error {
+func (o *op) commitSync(raw []byte, resp *api.SyncResponse, revDate time.Time) error {
 	s := o.s
 	s.persistMu.Lock()
 	defer s.persistMu.Unlock()
@@ -771,17 +1193,30 @@ func (o *op) commitSync(raw []byte, protectedKey string, revDate time.Time, data
 	if !revDate.IsZero() {
 		updated.RevisionDate = revDate
 	}
-	if protectedKey != "" {
+	if protectedKey := resp.Profile.Key; protectedKey != "" {
+		if cur.ProtectedKey != protectedKey {
+			if err := s.retireAccountEnrollment(cur); err != nil {
+				return err
+			}
+			updated.LocalUnlock = nil
+		}
 		updated.ProtectedKey = protectedKey
 	}
 	updated.LastSyncAt = time.Now().UTC()
 	updated.RawSyncJSON = raw
+	// Retire the old enrollment even if the rotated vault no longer decrypts.
+	data, err := decryptSyncResponse(resp, o.userKey)
+	if err != nil {
+		return err
+	}
 	if err := s.cfg.Store.SaveSnapshot(&updated); err != nil {
+		data.zero()
 		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !o.currentLocked() {
+		data.zero()
 		return ErrLocked
 	}
 	s.snapshot = &updated
@@ -882,7 +1317,7 @@ func (s *Service) Search(query string, filter SearchFilter) []CipherSummary {
 	if s.status != StatusUnlocked {
 		return nil
 	}
-	return SearchCiphersWith(s.ciphers, query, filter, s.effectiveHidePasswordLocked, s.effectiveReadOnlyLocked)
+	return searchCiphers(s.ciphers, query, filter, s.effectiveHidePasswordLocked)
 }
 
 func (s *Service) GetCipher(id string) (*Cipher, error) {
@@ -1012,10 +1447,17 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 	if err != nil {
 		return nil, err
 	}
-	payload.EncryptedFor = o.encryptedFor()
+	userID, err := o.serverUserID()
+	if err != nil {
+		return nil, err
+	}
+	payload.EncryptedFor = &userID
 
 	encResp, err := withAuth(o, func(ctx context.Context, tok string) (*api.EncryptedCipher, error) {
-		if c.ID == "" {
+		switch {
+		case c.ID == "" && c.OrganizationID != nil && *c.OrganizationID != "":
+			return o.client.CreateOrganizationCipher(ctx, tok, payload, c.CollectionIDs)
+		case c.ID == "":
 			return o.client.CreateCipher(ctx, tok, payload)
 		}
 		return o.client.UpdateCipher(ctx, tok, c.ID, payload)
@@ -1045,6 +1487,9 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 // land on a vault that changed during the request (errSnapshotMoved).
 func (o *op) commitCipherIfUnchanged(decrypted *Cipher, enc *api.EncryptedCipher) (*Cipher, error) {
 	o.s.noteArchiveEvidence(enc)
+	// The copies are taken before decrypted is published: once it is in
+	// s.ciphers, other operations change it under s.mu.
+	out := cloneCipher(decrypted)
 	stored := *enc
 	if len(stored.CollectionIDs) == 0 {
 		stored.CollectionIDs = append([]string(nil), decrypted.CollectionIDs...)
@@ -1057,9 +1502,8 @@ func (o *op) commitCipherIfUnchanged(decrypted *Cipher, enc *api.EncryptedCipher
 		return nil, err
 	}
 	o.s.notifyUpdated()
-	out := cloneCipher(decrypted)
 	if lc := (*LocalCopyError)(nil); errors.As(err, &lc) {
-		lc.Cipher = cloneCipher(decrypted)
+		lc.Cipher = cloneCipher(out)
 		return out, lc
 	}
 	return out, err
@@ -1071,6 +1515,9 @@ func (o *op) commitCipherIfUnchanged(decrypted *Cipher, enc *api.EncryptedCipher
 // error.
 func (o *op) commitCipher(decrypted *Cipher, enc *api.EncryptedCipher) (*Cipher, error) {
 	o.s.noteArchiveEvidence(enc)
+	// The copies are taken before decrypted is published: once it is in
+	// s.ciphers, other operations change it under s.mu.
+	out := cloneCipher(decrypted)
 	stored := *enc
 	if len(stored.CollectionIDs) == 0 {
 		stored.CollectionIDs = append([]string(nil), decrypted.CollectionIDs...)
@@ -1083,9 +1530,8 @@ func (o *op) commitCipher(decrypted *Cipher, enc *api.EncryptedCipher) (*Cipher,
 		return nil, ErrLocked
 	}
 	o.s.notifyUpdated()
-	out := cloneCipher(decrypted)
 	if lc := (*LocalCopyError)(nil); errors.As(err, &lc) {
-		lc.Cipher = cloneCipher(decrypted)
+		lc.Cipher = cloneCipher(out)
 		return out, lc
 	}
 	return out, err
@@ -1127,11 +1573,39 @@ func (s *Service) SoftDeleteCipher(ctx context.Context, id string) error {
 	}, func() {
 		if c, ok := s.ciphers[id]; ok {
 			c.DeletedDate = &now
-		} else {
-			s.removeUnreadableLocked(id)
 		}
+		s.removeUnreadableLocked(id)
 	})
 	s.notifyUpdated()
+	return err
+}
+
+// moveBatch is the most IDs Bitwarden's cloud takes in one move.
+const moveBatch = 500
+
+// MoveCiphers puts the items of ids in folderID, or in no folder for nil,
+// then syncs, also after a failed batch, as the batches before it moved.
+func (s *Service) MoveCiphers(ctx context.Context, ids []string, folderID *string) error {
+	o, err := s.beginOp(ctx)
+	if err != nil {
+		return err
+	}
+	defer o.end()
+	var moveErr error
+	for start := 0; start < len(ids) && moveErr == nil; start += moveBatch {
+		batch := ids[start:min(start+moveBatch, len(ids))]
+		_, moveErr = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
+			return struct{}{}, o.client.MoveCiphers(ctx, tok, batch, folderID)
+		})
+	}
+	err = s.sync(ctx, true)
+	s.notifyUpdated()
+	if errors.Is(err, ErrSyncDeferred) {
+		err = nil
+	}
+	if moveErr != nil {
+		return moveErr
+	}
 	return err
 }
 
@@ -1207,225 +1681,6 @@ func (o *op) removeCipher(id string) error {
 	}, func() {
 		delete(o.s.ciphers, id)
 		o.s.removeUnreadableLocked(id)
-	})
-}
-
-func normalizeFolderPtr(folderID *string) *string {
-	if folderID == nil || *folderID == "" {
-		return nil
-	}
-	return cloneStringPtr(folderID)
-}
-
-func (s *Service) prepareBulkCiphers(ctx context.Context, ids []string, checkFolder *string) (*op, []string, map[string]struct{}, error) {
-	o, err := s.beginOp(ctx)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	if len(ids) == 0 {
-		return o, nil, nil, nil
-	}
-	unique := make([]string, 0, len(ids))
-	seen := make(map[string]struct{}, len(ids))
-	for _, id := range ids {
-		if strings.TrimSpace(id) == "" {
-			o.end()
-			return nil, nil, nil, ErrCipherNotFound
-		}
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		unique = append(unique, id)
-	}
-
-	s.mu.RLock()
-	if !o.currentLocked() {
-		s.mu.RUnlock()
-		o.end()
-		return nil, nil, nil, ErrLocked
-	}
-	if checkFolder != nil && *checkFolder != "" {
-		if _, ok := s.folders[*checkFolder]; !ok {
-			s.mu.RUnlock()
-			o.end()
-			return nil, nil, nil, ErrFolderNotFound
-		}
-	}
-	for _, id := range unique {
-		c, ok := s.ciphers[id]
-		if !ok {
-			s.mu.RUnlock()
-			o.end()
-			return nil, nil, nil, ErrCipherNotFound
-		}
-		if s.effectiveReadOnlyLocked(c) {
-			s.mu.RUnlock()
-			o.end()
-			return nil, nil, nil, ErrReadOnlyCipher
-		}
-	}
-	s.mu.RUnlock()
-	return o, unique, seen, nil
-}
-
-func (o *op) commitBulk(edit func(resp *api.SyncResponse), apply func()) error {
-	err := o.updateSnapshot(edit, apply)
-	if !errors.Is(err, ErrLocked) {
-		o.s.notifyUpdated()
-	}
-	return err
-}
-
-func (s *Service) BulkSoftDelete(ctx context.Context, ids []string) error {
-	o, unique, idSet, err := s.prepareBulkCiphers(ctx, ids, nil)
-	if err != nil || len(unique) == 0 {
-		if o != nil {
-			o.end()
-		}
-		return err
-	}
-	defer o.end()
-
-	_, err = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
-		return struct{}{}, o.client.BulkSoftDeleteCiphers(ctx, tok, unique)
-	})
-	if err != nil {
-		return err
-	}
-
-	now := time.Now().UTC()
-	return o.commitBulk(func(resp *api.SyncResponse) {
-		for i := range resp.Ciphers {
-			if _, ok := idSet[resp.Ciphers[i].ID]; ok {
-				ts := now
-				resp.Ciphers[i].DeletedDate = &ts
-			}
-		}
-	}, func() {
-		for id := range idSet {
-			if c, ok := s.ciphers[id]; ok {
-				ts := now
-				c.DeletedDate = &ts
-			}
-		}
-	})
-}
-
-func (s *Service) BulkMoveFolder(ctx context.Context, ids []string, folderID *string) error {
-	target := normalizeFolderPtr(folderID)
-	o, unique, idSet, err := s.prepareBulkCiphers(ctx, ids, target)
-	if err != nil || len(unique) == 0 {
-		if o != nil {
-			o.end()
-		}
-		return err
-	}
-	defer o.end()
-
-	_, err = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
-		return struct{}{}, o.client.BulkMoveCiphers(ctx, tok, unique, target)
-	})
-	if err != nil {
-		return err
-	}
-
-	return o.commitBulk(func(resp *api.SyncResponse) {
-		for i := range resp.Ciphers {
-			if _, ok := idSet[resp.Ciphers[i].ID]; ok {
-				resp.Ciphers[i].FolderID = cloneStringPtr(target)
-			}
-		}
-	}, func() {
-		for id := range idSet {
-			if c, ok := s.ciphers[id]; ok {
-				c.FolderID = cloneStringPtr(target)
-			}
-		}
-	})
-}
-
-func (s *Service) BulkRestore(ctx context.Context, ids []string, targetFolderID *string) error {
-	moveFolder := targetFolderID != nil
-	target := normalizeFolderPtr(targetFolderID)
-	o, unique, idSet, err := s.prepareBulkCiphers(ctx, ids, target)
-	if err != nil || len(unique) == 0 {
-		if o != nil {
-			o.end()
-		}
-		return err
-	}
-	defer o.end()
-
-	_, err = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
-		return struct{}{}, o.client.BulkRestoreCiphers(ctx, tok, unique)
-	})
-	if err != nil {
-		return err
-	}
-
-	var moveErr error
-	if moveFolder {
-		_, moveErr = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
-			return struct{}{}, o.client.BulkMoveCiphers(ctx, tok, unique, target)
-		})
-	}
-
-	applyMove := moveFolder && moveErr == nil
-	snapErr := o.commitBulk(func(resp *api.SyncResponse) {
-		for i := range resp.Ciphers {
-			if _, ok := idSet[resp.Ciphers[i].ID]; ok {
-				resp.Ciphers[i].DeletedDate = nil
-				if applyMove {
-					resp.Ciphers[i].FolderID = cloneStringPtr(target)
-				}
-			}
-		}
-	}, func() {
-		for id := range idSet {
-			if c, ok := s.ciphers[id]; ok {
-				c.DeletedDate = nil
-				if applyMove {
-					c.FolderID = cloneStringPtr(target)
-				}
-			}
-		}
-	})
-	if moveErr != nil {
-		if snapErr == nil || errors.Is(snapErr, ErrLocked) {
-			return moveErr
-		}
-		return errors.Join(moveErr, snapErr)
-	}
-	return snapErr
-}
-
-func (s *Service) BulkHardDelete(ctx context.Context, ids []string) error {
-	o, unique, idSet, err := s.prepareBulkCiphers(ctx, ids, nil)
-	if err != nil || len(unique) == 0 {
-		if o != nil {
-			o.end()
-		}
-		return err
-	}
-	defer o.end()
-
-	_, err = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
-		return struct{}{}, o.client.BulkHardDeleteCiphers(ctx, tok, unique)
-	})
-	if err != nil {
-		return err
-	}
-
-	return o.commitBulk(func(resp *api.SyncResponse) {
-		resp.Ciphers = slices.DeleteFunc(resp.Ciphers, func(c api.EncryptedCipher) bool {
-			_, ok := idSet[c.ID]
-			return ok
-		})
-	}, func() {
-		for id := range idSet {
-			delete(s.ciphers, id)
-		}
 	})
 }
 
@@ -1627,12 +1882,23 @@ func (s *Service) loadCurrentSnapshot() (*store.Snapshot, error) {
 }
 
 func (s *Service) newAPIClient(serverURL string) (*api.Client, error) {
+	e, err := api.ResolveEndpoints(strings.TrimRight(strings.TrimSpace(serverURL), "/"))
+	if err != nil {
+		return nil, err
+	}
+	if s.cfg.NewClient != nil {
+		return s.cfg.NewClient(serverURL)
+	}
+	// Bitwarden's US and EU clouds serve the API and identity on hosts of
+	// their own, as gv resolves them; other servers under their base URL.
 	return api.NewClient(api.ClientConfig{
-		ServerURL:  serverURL,
-		DeviceID:   s.cfg.DeviceID,
-		DeviceName: s.cfg.DeviceName,
-		DeviceType: s.cfg.DeviceType,
-		HTTPClient: s.cfg.HTTPClient,
+		ServerURL:   serverURL,
+		APIURL:      e.API,
+		IdentityURL: e.Identity,
+		DeviceID:    s.cfg.DeviceID,
+		DeviceName:  s.cfg.DeviceName,
+		DeviceType:  s.cfg.DeviceType,
+		HTTPClient:  s.cfg.HTTPClient,
 	})
 }
 
@@ -1643,9 +1909,9 @@ func (s *Service) stopRealtimeLocked() {
 	}
 }
 
-func (s *Service) notifyStatus(st LockStatus) {
+func (s *Service) notifyStatus(st LockStatus, gen uint64) {
 	if s.cfg.OnStatusChange != nil {
-		s.cfg.OnStatusChange(st)
+		s.cfg.OnStatusChange(st, gen)
 	}
 }
 
@@ -1660,6 +1926,7 @@ type vaultData struct {
 	// a newer format; a backup without them would be incomplete.
 	unreadable        []string
 	unreadableDetails []UnreadableItem
+	userID            string
 	premium           bool
 	// archiveKnown: the server reported archivedDate on its ciphers;
 	// archiveAbsent: it sent ciphers and none reported it.
@@ -1692,6 +1959,7 @@ func (s *Service) applyDataLocked(d *vaultData) {
 	s.unreadable = d.unreadable
 	s.unreadableDetails = d.unreadableDetails
 	s.premium = d.premium
+	s.userID = d.userID
 	s.archiveKnown = d.archiveKnown
 	s.archiveAbsent = !d.archiveKnown && len(d.ciphers) > 0
 }
@@ -1941,6 +2209,7 @@ func (s *Service) clearDataLocked() {
 	s.unreadable = nil
 	s.unreadableDetails = nil
 	s.premium = false
+	s.userID = ""
 	s.archiveKnown = false
 	s.archiveAbsent = false
 }
@@ -1973,12 +2242,28 @@ func (s *Service) Collections() []Collection {
 	return out
 }
 
+// wrappedPrivateKey is the account's private key wrapped with the user
+// key: profile.privateKey, or accountKeys, which newer servers send.
+func wrappedPrivateKey(p *api.Profile) string {
+	if p.PrivateKey != nil && *p.PrivateKey != "" {
+		return *p.PrivateKey
+	}
+	var keys struct {
+		PublicKeyEncryptionKeyPair struct {
+			WrappedPrivateKey string `json:"wrappedPrivateKey"`
+		} `json:"publicKeyEncryptionKeyPair"`
+	}
+	_ = json.Unmarshal(p.Extra["accountKeys"], &keys)
+	return keys.PublicKeyEncryptionKeyPair.WrappedPrivateKey
+}
+
 func unwrapOrgKeys(p *api.Profile, userKey *crypto.SymmetricKey) map[string]*crypto.SymmetricKey {
 	keys := map[string]*crypto.SymmetricKey{}
-	if p.PrivateKey == nil || *p.PrivateKey == "" || len(p.Organizations) == 0 {
+	wrapped := wrappedPrivateKey(p)
+	if wrapped == "" || len(p.Organizations) == 0 {
 		return keys
 	}
-	priv, err := crypto.DecryptPrivateKey(*p.PrivateKey, userKey)
+	priv, err := crypto.DecryptPrivateKey(wrapped, userKey)
 	if err != nil {
 		return keys
 	}
@@ -2002,6 +2287,7 @@ func decryptSyncResponse(resp *api.SyncResponse, userKey *crypto.SymmetricKey) (
 		collections: map[string]Collection{},
 		orgKeys:     unwrapOrgKeys(&resp.Profile, userKey),
 		premium:     profileFlag(resp.Profile.Extra, "premium") || profileFlag(resp.Profile.Extra, "premiumFromOrganization"),
+		userID:      resp.Profile.ID,
 	}
 	for _, org := range resp.Profile.Organizations {
 		if _, ok := d.orgKeys[org.ID]; ok {
@@ -2025,14 +2311,13 @@ func decryptSyncResponse(resp *api.SyncResponse, userKey *crypto.SymmetricKey) (
 				continue
 			}
 			if errors.Is(err, ErrUnsupportedCipherFormat) {
-				if enc.DeletedDate != nil {
-					continue
+				if enc.DeletedDate == nil {
+					d.unreadable = append(d.unreadable, enc.ID)
+					d.unreadableDetails = append(d.unreadableDetails, UnreadableItem{
+						ID:     enc.ID,
+						Reason: unreadableReason(err),
+					})
 				}
-				d.unreadable = append(d.unreadable, enc.ID)
-				d.unreadableDetails = append(d.unreadableDetails, UnreadableItem{
-					ID:     enc.ID,
-					Reason: unreadableReason(err),
-				})
 				continue
 			}
 			d.zero()

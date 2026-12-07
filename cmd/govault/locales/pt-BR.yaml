@@ -1,0 +1,1072 @@
+globalShortcut: "Atalho global para mostrar ou ocultar"
+recordShortcut: "Gravar atalho"
+pressShortcut: "Pressione uma combinação (Esc para cancelar)"
+shortcutPending: "Aguardando o registro do atalho…"
+shortcutTaken: "Atalho já em uso"
+shortcutUnsupported: "Atalho não compatível"
+# GoVault Brazilian Portuguese (pt-BR) message catalog.
+
+# Common words
+
+cancel: Cancelar
+save: Salvar
+delete: Excluir
+remove: Remover
+edit: Editar
+restore: Restaurar
+verify: Verificar
+copy: Copiar
+undo: Desfazer
+never: Nunca
+notAvailable: "—"
+
+# Item types
+
+typeLogin: Credencial
+typeSecureNote: Anotação segura
+typeCard: Cartão
+typeIdentity: Identidade
+typeSSHKey: Chave SSH
+typeItem: Item
+typeLogins: Credenciais
+typeCards: Cartões
+typeIdentities: Identidades
+typeSecureNotes: Anotações seguras
+typeSSHKeys: Chaves SSH
+
+# Sign in
+
+signInTitle: Entrar no GoVault
+signInSubtitle: Conecte-se ao seu servidor Bitwarden ou Vaultwarden.
+serverURL: URL do servidor
+email: E-mail
+masterPassword: Senha principal
+masterPasswordPlaceholder: Senha principal
+required: Obrigatório
+emailPlaceholder: nome@exemplo.com.br
+insecureServer: Este servidor não usa HTTPS. Sua senha principal e os dados do cofre serão enviados sem criptografia; use-o apenas em uma rede confiável.
+signIn: Entrar
+backToUnlock: Voltar ao desbloqueio
+signInFootnote: Criptografia de ponta a ponta. Sua senha principal nunca sai deste dispositivo.
+signInFieldsRequired: URL do servidor, e-mail e senha principal são obrigatórios.
+signInWithSSO: Entrar com SSO
+orSignInWith: ou
+ssoServerRequired: A URL do servidor é obrigatória para entrar com SSO.
+ssoWaitingTitle: Conclua o login no navegador
+ssoWaitingDetail: Conclua o login único na janela do navegador aberta e retorne ao GoVault.
+ssoBrowserFailed: Não foi possível abrir o navegador. Defina um navegador padrão e tente entrar novamente.
+ssoOpenBrowserAgain: Abrir navegador novamente
+togglePasswordVisibility: Mostrar ou ocultar senha
+
+# Two-step login
+
+twoFactorTitle: Verificação em duas etapas
+twoFactorEnterEmailCodeTo: "Digite o código enviado para {email}."
+twoFactorEnterEmailCode: Digite o código enviado para seu e-mail.
+twoFactorEnterAuthenticatorCode: Digite o código de 6 dígitos do seu aplicativo autenticador.
+twoFactorEnterYubiKey: Insira sua YubiKey e toque nela.
+twoFactorMethod: Método de verificação
+twoFactorAuthenticator: Aplicativo autenticador
+twoFactorEmail: E-mail
+twoFactorYubiKey: YubiKey
+twoFactorDuo: Duo
+twoFactorOrganizationDuo: Duo (Organização)
+twoFactorU2F: FIDO U2F
+twoFactorWebAuthn: Chave de acesso / WebAuthn
+twoFactorRememberedDevice: Dispositivo lembrado
+twoFactorOtherProvider: "Método {number, number, integer}"
+verificationCode: Código de verificação
+rememberDevice: Lembrar este dispositivo
+backToSignIn: Voltar ao login
+sendCode: Enviar código
+resendCode: Reenviar código
+twoFactorFootnote: A autenticação em duas etapas mantém seu cofre seguro mesmo se sua senha vazar.
+twoFactorCodeRequired: Digite o código de verificação.
+twoFactorCodeInvalid: Código de verificação inválido. Verifique e tente novamente.
+twoFactorYubiKeyRequired: Toque na sua YubiKey para inserir o código.
+twoFactorYubiKeyMalformed: Esse código não é de uma YubiKey. Toque na sua YubiKey para inserir um novo.
+twoFactorYubiKeyInvalid: O servidor não aceitou este código da YubiKey. Toque novamente na sua YubiKey para inserir um novo.
+twoFactorYubiKeyNotRegistered: Esta YubiKey não está registrada na sua conta. Use uma YubiKey adicionada nas configurações web do seu cofre.
+twoFactorUnsupported: "Esta conta exige autenticação em duas etapas com {methods}, ainda não suportada pelo GoVault. Ative Aplicativo autenticador, E-mail ou YubiKey nas configurações web do seu cofre para entrar aqui."
+twoFactorEmailFailed: "Não foi possível enviar o e-mail de verificação. {reason}"
+twoFactorEmailSentTo: "Um código de verificação foi enviado para {email}."
+twoFactorEmailSent: Um código de verificação foi enviado para seu e-mail.
+
+# New device verification
+
+newDeviceTitle: Verifique sua identidade
+newDeviceEnterCodeTo: "Seu servidor não reconhece este dispositivo. Digite o código enviado para {email}."
+newDeviceCodeInvalid: Código de verificação inválido ou expirado. Verifique o código ou escolha “Reenviar código” para obter um novo.
+newDeviceFootnote: O Bitwarden solicita este código em cada novo dispositivo para contas sem autenticação em duas etapas.
+
+# Lock screen
+
+lockedTitle: O GoVault está bloqueado
+unlock: Desbloquear
+unlockWith: "Desbloquear com {method}"
+orUseMasterPassword: ou use sua senha principal
+localUnlock: Senha do aplicativo
+localUnlockDetail: Desbloqueie o GoVault neste dispositivo.
+setUpLocalUnlock: Configurar…
+changeLocalUnlock: Alterar…
+turnOffLocalUnlock: Desativar
+localUnlockSetupDetail: Confirme a configuração com sua senha mestra.
+localUnlockDisableDetail: Confirme a desativação com sua senha mestra.
+localUnlockPasswordRequirements: Use de 6 a 128 caracteres, pelo menos 6 sem contar os espaços nas extremidades. É possível usar apenas dígitos.
+confirmLocalCredential: Confirmar senha do aplicativo
+localCredentialMismatch: As duas entradas devem ser iguais.
+localCredentialRequired: Digite a senha do aplicativo.
+incorrectLocalCredential: Senha do aplicativo incorreta.
+localUnlockRetry: Desativada após cinco tentativas incorretas. Use sua senha mestra.
+localUnlockFailed: Desbloqueio indisponível. Tente novamente ou use sua senha mestra.
+localUnlockCredentialStoreRequired: É necessário acessar o armazenamento de credenciais do sistema.
+orUseLocalCredential: ou use a senha do aplicativo
+useLocalUnlockPassword: Usar senha do aplicativo
+localSession: Somente até fechar o GoVault.
+localPersistent: Disponível mesmo após reiniciar.
+localPersistChoice: Desbloquear com a senha do aplicativo após reiniciar. Um PIN curto não tem proteção por hardware contra tentativas de adivinhação.
+logOutOrSwitchAccount: Sair ou trocar de conta…
+logOutOrSwitchAccountLabel: Sair ou trocar de conta
+lockFootnote: Cofres bloqueados permanecem criptografados neste dispositivo.
+masterPasswordRequired: Digite sua senha principal.
+biometricGeneric: Biometria
+biometricUnlockReason: Desbloquear o GoVault
+biometricEnableReason: "Ativar {method} para o GoVault"
+keychainPromptReason: desbloquear o GoVault
+biometricKeyUnavailable: Chave biométrica salva indisponível. Desbloqueie com sua senha principal.
+biometricKeyCorrupt: Chave biométrica corrompida. Desbloqueie com sua senha principal.
+biometricKeyInvalid: Chave biométrica inválida. Desbloqueie com sua senha principal.
+biometricFailed: Falha na autenticação biométrica. Digite sua senha principal.
+keychainUnavailable: Chaves indisponíveis
+keychainUnavailableDetail: Não foi possível acessar as chaves do sistema.
+biometricDisableFailed: Não foi possível desativar o desbloqueio biométrico
+biometricEnableFailed: Não foi possível ativar o desbloqueio biométrico
+biometricDisabled: "{method} desativado"
+biometricEnabled: "{method} ativado"
+biometricEnabledDetail: "Agora você pode desbloquear o GoVault com {method}."
+vaultLocked: Cofre bloqueado
+vaultLockedInactivity: Bloqueado automaticamente por inatividade.
+
+# Log out
+
+logOutTitle: Sair do GoVault?
+logOutMessage: O cache local criptografado do cofre e a chave biométrica salva serão removidos deste dispositivo.
+logOut: Sair
+loggedOut: Desconectado
+logOutSecretsLeft: "Alguns segredos salvos não puderam ser removidos: {reason}"
+
+# Toolbar and sidebar
+
+back: Voltar
+forward: Avançar
+searchVault: Pesquisar no cofre
+clearSearch: Limpar pesquisa
+offline: Offline
+syncNowLabel: Sincronizar agora
+lockVault: Bloquear cofre
+newItem: Novo item
+allItems: Todos os itens
+favorites: Favoritos
+categories: Categorias
+folders: Pastas
+newFolder: Nova pasta
+collections: Conjuntos
+tools: Ferramentas
+generator: Gerador
+vaultHealth: Saúde do cofre
+archive: Arquivo
+trash: Lixeira
+settings: Configurações
+importTitle: Importar
+noFolder: Sem pasta
+collection: Conjunto
+folder: Pasta
+folderActions: Ações da pasta
+renameFolderMenu: Renomear pasta…
+deleteFolder: Excluir pasta
+resizePane: Redimensionar painel
+syncing: Sincronizando…
+syncPending: Sync pendente
+syncOfflineCached: Offline · cofre em cache
+sessionExpired: Sessão expirada
+synced: Sincronizado
+syncedWhen: "Sincronizado {when}"
+justNow: agora mesmo
+minutesAgo: "{count, plural, one {há # minuto} other {há # minutos}}"
+hoursAgo: "{count, plural, one {há # hora} other {há # horas}}"
+daysAgo: "{count, plural, one {há # dia} other {há # dias}}"
+shortDate: "{date, date, ::MMMd}"
+signInAgainToSync: Entre novamente para sincronizar. Até lá, seu cofre continua disponível offline.
+sessionExpiredBanner: Sessão expirada — seu cofre em cache continua legível. Entre novamente para retomar a sincronização.
+signInNotSaved: Não foi possível salvar seu login. Entre novamente para que o GoVault possa sincronizar após o bloqueio.
+signInAgain: Entrar novamente
+
+# Item list
+
+itemCount: "{count, plural, one {# item} other {# itens}}"
+trashCanRestore: Itens na lixeira podem ser restaurados.
+emptyTrash: Esvaziar lixeira
+searchInAllItems: Em Todos os itens
+searchIn: "Em “{section}”"
+searchOnlyIn: "Apenas “{section}”"
+searchAllItems: Pesquisar em tudo
+noResults: Sem resultados
+trashIsEmpty: A lixeira está vazia
+noItems: Nenhum item
+nothingInSectionMatches: "Nada em “{section}” corresponde a “{query}”."
+nothingMatches: "Nada corresponde a “{query}”."
+trashEmptyHint: Itens excluídos aparecem aqui.
+noItemsHint: Escolha “Novo item” para adicionar sua primeira entrada.
+noItemSelected: Nenhum item selecionado
+noItemSelectedHint: Escolha um item da lista para ver seus detalhes.
+shortcutSearch: Pesquisar
+shortcutNewItem: Novo item
+shortcutLock: Bloquear
+
+# Item context menu
+
+copyUsernameMenu: Copiar usuário
+copyPasswordMenu: Copiar senha
+copyVerificationCodeMenu: Copiar código de verificação
+copyPublicKeyMenu: Copiar chave pública
+deletePermanentlyMenu: Excluir permanentemente…
+addToFavorites: Adicionar aos favoritos
+removeFromFavorites: Remover dos favoritos
+clone: Clonar
+archiveAction: Arquivar
+unarchiveAction: Desarquivar
+moveToTrash: Mover para a lixeira
+
+# Item details
+
+username: Nome de usuário
+password: Senha
+hiddenByOrganization: Oculto pela sua organização
+revealPassword: Mostrar senha
+copyPassword: Copiar senha
+copyUsername: Copiar usuário
+credentials: Credenciais
+website: Site
+websiteNumbered: "Site {number, number, integer}"
+openWebsite: Abrir site
+copyWebsite: Copiar site
+websites: Sites
+cardholderName: Nome do titular
+copyCardholder: Copiar titular
+cardNumber: Número do cartão
+revealCardNumber: Mostrar número do cartão
+copyCardNumber: Copiar número do cartão
+expiration: Vencimento
+copyExpiration: Copiar vencimento
+securityCode: Código de segurança
+brand: Bandeira
+cardDetails: Detalhes do cartão
+fullName: Nome completo
+company: Empresa
+phone: Telefone
+personal: Pessoal
+address: Endereço
+copyAddress: Copiar endereço
+socialSecurityNumber: Número de CPF
+passportNumber: Número do passaporte
+copyPassportNumber: Copiar número do passaporte
+licenseNumber: Número da CNH
+copyLicenseNumber: Copiar número da CNH
+documents: Documentos
+customFields: Campos personalizados
+notes: Anotações
+fingerprint: Impressão digital
+copyFingerprint: Copiar impressão digital
+publicKey: Chave pública
+copyPublicKey: Copiar chave pública
+privateKey: Chave privada
+revealField: "Mostrar {field}"
+copyField: "Copiar {field}"
+passwordHistory: "Histórico de senhas ({count, number, integer})"
+usedUntil: "Usada até {date, date, medium} às {date, time, short}"
+oldPassword: senha antiga
+viewOnly: Somente leitura
+passwordReprompt: Pedir senha
+inTrash: Na lixeira
+archived: Arquivado
+deletePermanently: Excluir permanentemente
+toggleFavorite: Alternar favorito
+cloneItem: Clonar item
+timeRemaining: Tempo restante
+secondsLeft: "{seconds, plural, one {# s} other {# s}}"
+revealVerificationCode: Mostrar código de verificação
+copyVerificationCode: Copiar código de verificação
+cardPictureBrand: CARTÃO
+cardPictureCardholder: TITULAR
+cardPictureExpires: VALIDADE
+updatedOn: "Atualizado em {date, date, medium} às {date, time, short}"
+createdOn: "Criado em {date, date, medium}"
+deletedWhen: "Excluído {when}"
+
+# Copying
+
+copied: "{field} copiado"
+passwordCopied: Senha copiada
+usernameCopied: Nome de usuário copiado
+verificationCodeCopied: Código de verificação copiado
+publicKeyCopied: Chave pública copiada
+websiteCopied: Site copiado
+cardholderNameCopied: Titular copiado
+cardNumberCopied: Número do cartão copiado
+expirationCopied: Vencimento copiado
+securityCodeCopied: Código de segurança copiado
+fullNameCopied: Nome completo copiado
+companyCopied: Empresa copiada
+emailCopied: E-mail copiado
+phoneCopied: Telefone copiado
+addressCopied: Endereço copiado
+ssnCopied: Número de CPF copiado
+passportNumberCopied: Número do passaporte copiado
+licenseNumberCopied: Número da CNH copiado
+fingerprintCopied: Impressão digital copiada
+privateKeyCopied: Chave privada copiada
+oldPasswordCopied: Senha antiga copiada
+generatedCopied: Senha gerada copiada
+copyFailed: Falha ao copiar
+clearsInConcealed: "Privado · limpa em {seconds, plural, one {# segundo} other {# segundos}}"
+clearsIn: "Limpa em {seconds, plural, one {# segundo} other {# segundos}}"
+concealedFromHistory: Oculto do histórico da área de transferência
+
+# Master password reprompt
+
+repromptTitle: Verificação de senha principal
+repromptPrompt: "{action, select, copyPassword {Digite sua senha principal para copiar a senha.} copyTOTP {Digite sua senha principal para copiar o código de verificação.} revealTOTP {Digite sua senha principal para mostrar o código de verificação.} revealPassword {Digite sua senha principal para mostrar a senha.} revealCardNumber {Digite sua senha principal para mostrar o número do cartão.} copyCardNumber {Digite sua senha principal para copiar o número do cartão.} revealSecurityCode {Digite sua senha principal para mostrar o código de segurança.} copySecurityCode {Digite sua senha principal para copiar o código de segurança.} revealSSN {Digite sua senha principal para mostrar o número de CPF.} copySSN {Digite sua senha principal para copiar o número de CPF.} revealField {Digite sua senha principal para mostrar o campo personalizado.} copyField {Digite sua senha principal para copiar o campo personalizado.} revealPrivateKey {Digite sua senha principal para mostrar a chave privada.} copyPrivateKey {Digite sua senha principal para copiar a chave privada.} revealOldPassword {Digite sua senha principal para mostrar a senha antiga.} copyOldPassword {Digite sua senha principal para copiar a senha antiga.} editItem {Digite sua senha principal para editar o item.} cloneItem {Digite sua senha principal para clonar o item.} archiveItem {Digite sua senha principal para arquivar o item.} unarchiveItem {Digite sua senha principal para desarquivar o item.} downloadAttachment {Digite sua senha principal para baixar o anexo.} exportVault {Digite sua senha principal para exportar seu cofre.} updateProtectedItem {Digite sua senha principal para atualizar um item protegido.} other {Digite sua senha principal para continuar.}}"
+repromptBiometricReason: "{action, select, copyPassword {Verificar para copiar a senha} copyTOTP {Verificar para copiar o código de verificação} revealTOTP {Verificar para mostrar o código de verificação} revealPassword {Verificar para mostrar a senha} revealCardNumber {Verificar para mostrar o número do cartão} copyCardNumber {Verificar para copiar o número do cartão} revealSecurityCode {Verificar para mostrar o código de segurança} copySecurityCode {Verificar para copiar o código de segurança} revealSSN {Verificar para mostrar o número de CPF} copySSN {Verificar para copiar o número de CPF} revealField {Verificar para mostrar o campo personalizado} copyField {Verificar para copiar o campo personalizado} revealPrivateKey {Verificar para mostrar a chave privada} copyPrivateKey {Verificar para copiar a chave privada} revealOldPassword {Verificar para mostrar a senha antiga} copyOldPassword {Verificar para copiar a senha antiga} editItem {Verificar para editar o item} cloneItem {Verificar para clonar o item} archiveItem {Verificar para arquivar o item} unarchiveItem {Verificar para desarquivar o item} downloadAttachment {Verificar para baixar o anexo} exportVault {Verificar para exportar seu cofre} updateProtectedItem {Verificar para atualizar um item protegido} other {Verificar para continuar}}"
+repromptUnavailable: A verificação de senha principal não está disponível.
+incorrectMasterPassword: Senha principal incorreta.
+
+# Saving, trash and folders
+
+discardChangesTitle: Descartar alterações não salvas?
+discardChangesMessage: Suas edições neste item ainda não foram salvas.
+keepEditing: Continuar editando
+discard: Descartar
+nameRequired: O nome é obrigatório.
+cannotSaveOffline: Não é possível salvar offline.
+itemSaved: Item salvo
+saveFailed: Falha ao salvar
+itemChangedTitle: Item alterado em outro dispositivo
+itemChangedMessage: Este item foi atualizado em outro lugar desde a última sincronização. Recarregue a versão mais recente para não sobrescrever alterações.
+reloadLatest: Recarregar versão
+localCopyNotUpdated: Salvo no servidor, mas a cópia neste dispositivo não pôde ser atualizada.
+syncNowAction: Sincronizar
+updateFailed: Falha ao atualizar
+favoriteUpdated: Favorito atualizado
+moveToTrashFailed: Falha ao mover para a lixeira
+movedToTrash: Movido para a lixeira
+archiveFailed: Falha ao arquivar
+unarchiveFailed: Falha ao desarquivar
+itemArchived: Item arquivado
+itemUnarchived: Item desarquivado
+restoreFailed: Falha ao restaurar
+itemRestored: Item restaurado
+deletePermanentlyTitle: Excluir permanentemente?
+deletePermanentlyMessage: "“{name}” será excluído permanentemente e não poderá ser recuperado."
+deleteFailed: Falha ao excluir
+permanentlyDeleted: Excluído permanentemente
+emptyTrashTitle: Esvaziar a lixeira?
+emptyTrashMessage: "{count, plural, one {# item será excluído permanentemente e não poderá ser recuperado.} other {# itens serão excluídos permanentemente e não poderão ser recuperados.}}"
+emptyTrashFailed: Falha ao esvaziar a lixeira
+trashEmptied: Lixeira esvaziada
+trashReadOnlyKept: "{count, plural, one {# item somente leitura permaneceu na lixeira.} other {# itens somente leitura permaneceram na lixeira.}}"
+trashChangedKept: "{count, plural, one {# item foi alterado em outro dispositivo e mantido.} other {# itens foram alterados em outro dispositivo e mantidos.}}"
+trashPartlyDeleted: "{count, plural, one {# item excluído} other {# itens excluídos}}"
+trashSomeNotDeleted: "Alguns itens não puderam ser excluídos: {reason}"
+passkeysNotCopied: Chaves de acesso não são copiadas
+passkeysNotCopiedDetail: A cópia contém os dados de login sem a chave de acesso.
+cloneName: "{name} (Cópia)"
+newFolderTitle: Nova pasta
+renameFolderTitle: Renomear pasta
+folderName: Nome da pasta
+folderNameRequired: O nome da pasta é obrigatório.
+folderSaved: Pasta salva
+deleteFolderTitle: Excluir pasta?
+deleteFolderMessage: "Os itens dentro de “{name}” serão movidos para “Sem pasta”."
+deleteFolderFailed: Falha ao excluir pasta
+folderDeleted: Pasta excluída
+
+# Sync
+
+sessionExpiredToast: Sessão expirada
+sessionExpiredToastDetail: Entre novamente para retomar a sincronização.
+offlineToastDetail: Exibindo cofre em cache.
+syncFailed: Falha na sincronização
+vaultSynced: Cofre sincronizado
+
+# Editor
+
+newItemOfType: "{kind, select, login {Nova credencial} secureNote {Nova anotação segura} card {Novo cartão} identity {Nova identidade} sshKey {Nova chave SSH} other {Novo item}}"
+editItemOfType: "{kind, select, login {Editar credencial} secureNote {Editar anotação segura} card {Editar cartão} identity {Editar identidade} sshKey {Editar chave SSH} other {Editar item}}"
+unsavedChanges: Alterações não salvas
+noChanges: Sem alterações
+itemSection: Item
+type: Tipo
+name: Nome
+favorite: Favorito
+masterPasswordReprompt: Resolicitar senha principal
+addNote: Adicionar uma anotação
+generatePassword: Gerar senha
+authenticatorKey: Autenticador
+authenticatorKeyPlaceholder: URI otpauth:// ou chave de configuração
+removeWebsite: Remover site
+addWebsite: Adicionar site
+cardholder: Titular
+nameOnCard: Nome no cartão
+brandPlaceholder: Visa, Mastercard, Amex…
+cardNumberLabel: Número
+expiryMonthPlaceholder: MM
+expiryYearPlaceholder: AAAA
+securityCodePlaceholder: CVV
+firstName: Nome
+lastName: Sobrenome
+phonePlaceholder: "+55 11 91234-5678"
+street: Endereço
+streetPlaceholder: Av. Paulista, 1000
+city: Cidade
+stateZip: Estado / CEP
+stateRegion: Estado
+postalCode: CEP
+country: País
+generateSSHKey: Gerar chave Ed25519
+sshKeyGenerateFailed: "Não foi possível gerar a chave SSH: {reason}"
+fieldTypeText: Texto
+fieldTypeHidden: Oculto
+fieldName: Nome do campo
+fieldValue: Valor
+removeField: Remover campo
+addField: Adicionar campo
+passkey: Chave de acesso
+removedWhenSaved: Removida ao salvar
+removePasskey: Remover chave de acesso
+removePasskeyTitle: Remover chave de acesso?
+removePasskeyMessage: Você não poderá mais entrar com esta chave de acesso.
+passkeySiteCreated: "{site} · Criada em {date, date, medium}"
+passkeyCreated: "Criada em {date, date, medium}"
+passkeyStored: Armazenada neste item
+
+# Attachments
+
+attachments: Anexos
+attachFile: Anexar arquivo
+attachFileTitle: Anexar arquivo
+attachButton: Anexar
+downloadFile: "Baixar {file}"
+deleteFile: "Excluir {file}"
+saveAttachmentTitle: Salvar anexo
+saveHere: Salvar aqui
+downloadFailed: Falha no download
+attachmentSaved: Anexo salvo
+couldNotOpenFile: Não foi possível abrir o arquivo
+fileTooLarge: Arquivo muito grande
+attachmentLimit: Os anexos têm limite de 100 MiB.
+uploadFailed: Falha no envio
+fileAttached: Arquivo anexado
+deleteAttachmentTitle: Excluir anexo?
+deleteAttachmentMessage: "“{file}” será excluído permanentemente."
+attachmentDeleted: Anexo excluído
+bytes: "{count, number, integer} B"
+kilobytes: "{size, number, ::.0} KB"
+megabytes: "{size, number, ::.0} MB"
+gigabytes: "{size, number, ::.0} GB"
+terabytes: "{size, number, ::.0} TB"
+
+# Generator
+
+passwordMode: Senha
+passphraseMode: Frase secreta
+strengthWeak: Fraca
+strengthFair: Razoável
+strengthStrong: Forte
+strengthVeryStrong: Muito forte
+entropyBits: "{bits, plural, one {≈ # bit de entropia} other {≈ # bits de entropia}}"
+regenerate: Regerar
+usePassword: Usar senha
+length: Comprimento
+characters: Caracteres
+uppercase: Maiúsculas
+lowercase: Minúsculas
+numbers: Números
+symbols: Símbolos
+avoidAmbiguous: Evitar caracteres ambíguos
+avoidAmbiguousDetail: Exclui l, 1, I, O e 0
+words: Palavras
+options: Opções
+wordSeparator: Separador de palavras
+wordSeparatorDetail: Colocado entre cada palavra
+capitalizeWords: Inicial maiúscula
+capitalizeWordsExample: Correct-Horse-Battery
+includeNumber: Incluir um número
+includeNumberDetail: Adiciona um dígito a uma palavra
+generateUsername: Gerar nome de usuário
+usernameRandomWord: Palavra aleatória
+usernamePlusEmail: E-mail com sinal de +
+usernameCatchAll: E-mail pega-tudo
+usernameCapitalize: Inicial maiúscula
+usernameIncludeNumberDetail: Adiciona quatro dígitos
+plusEmailDetail: E-mails enviados ao endereço gerado chegam aqui
+catchAllDomain: Domínio
+catchAllDomainDetail: Configurado para aceitar e-mails de qualquer endereço
+usernameNeedsEmail: Digite um endereço de e-mail
+usernameNeedsDomain: Digite seu domínio pega-tudo
+useUsername: Usar nome de usuário
+
+# Vault Health
+
+healthReused: Reutilizadas
+healthWeak: Fracas
+healthExpiringCards: Cartões vencendo
+healthUnsecured: HTTP inseguro
+healthFilterEmpty: Nenhum problema nesta categoria.
+healthAllClear: Tudo certo
+healthAllClearDetail: Nenhuma senha reutilizada ou fraca, cartão vencendo ou site inseguro.
+reusedPasswords: Senhas reutilizadas
+weakPasswords: Senhas fracas
+unsecuredWebsites: Sites inseguros
+healthLocalOnly: Verificado apenas neste dispositivo. Nada é enviado a servidores.
+openItem: "Abrir {name}"
+usedInItems: "{count, plural, one {Usada em # item} other {Usada em # itens}}"
+weakCommon: Senha comum
+weakShort: "{count, plural, one {Menos de # caractere} other {Menos de # caracteres}}"
+weakPattern: Maioria em sequência ou caracteres repetidos
+weakOneClass: Usa apenas um tipo de caractere
+weakGuessable: Fácil de adivinhar
+cardExpired: "Vencido {expiry}"
+cardExpires: "Vence {expiry}"
+
+# Backup and import
+
+backupPasswordTitle: Senha do backup
+protectBackupTitle: Proteger seu backup
+backupPasswordPrompt: Digite a senha usada para exportar este backup.
+protectBackupPrompt: Escolha uma senha para o backup criptografado. Ela não pode ser recuperada se você esquecer.
+backupPassword: Senha do backup
+confirmPassword: Confirmar senha
+export: Exportar
+decrypt: Descriptografar
+backupPasswordTooShort: "{count, plural, one {Use pelo menos # caractere.} other {Use pelo menos # caracteres.}}"
+backupPasswordsDiffer: As senhas não coincidem.
+backupIncomplete: "{count, plural, one {# item pessoal está em um formato que o GoVault não consegue ler, então o backup ficaria incompleto. Exporte pelo cofre web do Bitwarden.} other {# itens pessoais estão em um formato que o GoVault não consegue ler, então o backup ficaria incompleto. Exporte pelo cofre web do Bitwarden.}}"
+exportFailed: Falha ao exportar
+backupSaved: Backup criptografado salvo
+backupSavedDetail: Guarde a senha do backup em segurança; ela não pode ser recuperada.
+importBackupTitle: Importar backup
+importButton: Importar
+importFailed: Falha ao importar
+backupFileTooLarge: "O arquivo é maior que {size, number, integer} MiB."
+backupPasswordRequired: Digite a senha do backup.
+incorrectBackupPassword: Senha do backup incorreta.
+notBitwardenExport: Este não é um arquivo JSON exportado do Bitwarden.
+backupAccountRestricted: Este backup está vinculado à sua conta. Exporte-o novamente como arquivo protegido por senha.
+importResult: "Importado: {created, number, integer} criados, {updated, number, integer} atualizados"
+importSomeFailed: "{count, plural, one {# item falhou: {reason}} other {# itens falharam: {reason}}}"
+importSkipped: "{count, number, integer} ignorados"
+importCreate: Criar
+importCreateCopy: Criar cópia
+importUpdate: Atualizar existente
+importSkip: Ignorar
+noImport: Nenhuma importação em andamento
+noImportHint: Escolha “Importar backup” em Configurações para revisar um backup.
+reviewImport: Revisar importação
+importSummary: "{file} · {added, number, integer} novos, {changed, number, integer} alterados, {identical, number, integer} idênticos. Nada muda até você aplicar."
+selectAllNew: Selecionar novos
+skipAllConflicts: Ignorar conflitos
+copyAllConflicts: Copiar conflitos
+updateAllConflicts: Atualizar conflitos
+skipAll: Ignorar tudo
+importGroupChanged: "Alterados ({count, number, integer})"
+importGroupNew: "Novos ({count, number, integer})"
+importGroupIdentical: "Idênticos ({count, number, integer})"
+importApply: "Aplicar: {create, number, integer} criar, {update, number, integer} atualizar, {skip, number, integer} ignorar"
+personalVault: seu cofre pessoal
+anOrganization: uma organização
+sharedVaultOf: "o cofre compartilhado de {organization}"
+organizationCollections: "{organization} · {collections}"
+showIdentical: "{count, plural, one {Mostrar # item idêntico} other {Mostrar # itens idênticos}}"
+hideIdentical: "{count, plural, one {Ocultar # item idêntico} other {Ocultar # itens idênticos}}"
+importDiffers: "Diferenças: {fields} · em {destination}"
+importCannotUpdateIncomplete: "não pode atualizar: o item do backup está incompleto"
+importCannotUpdateUnmatchable: "não pode atualizar: seus campos ou sites não podem ser combinados com segurança"
+importReadOnly: o item existente é somente leitura
+importProtected: "protegido: atualizar solicita sua senha principal"
+importAlreadyIn: "Já está em {destination}"
+importUnsupported: O GoVault ainda não pode salvar este tipo de item, portanto foi ignorado.
+importAmbiguous: Vários itens do cofre têm este nome, sem correspondência segura. Escolha “Criar” para adicioná-lo como novo item.
+importArchivedNoPremium: Arquivado no backup; será criado no seu cofre porque o Arquivo exige assinatura Premium.
+diffName: Nome
+diffNotes: Anotações
+diffFolder: Pasta
+diffFavorite: Favorito
+diffReprompt: Pedir senha
+diffUsername: Usuário
+diffPassword: Senha
+diffTOTP: Código de verificação
+diffWebsites: Sites
+diffPasskey: Chave de acesso
+diffCard: Cartão
+diffIdentity: Identidade
+diffSSHKey: Chave SSH
+diffCustomFields: Campos personalizados
+
+# Settings
+
+general: Geral
+language: Idioma
+languageDetail: Idioma exibido pelo GoVault. “Padrão do sistema” segue o idioma do sistema.
+systemDefault: Padrão do sistema
+account: Conta
+addAccount: Adicionar conta…
+multipleAccounts: Várias contas
+multipleAccountsDetail: Entre em outra conta e alterne entre elas clicando no nome da conta na barra lateral.
+switchAccount: Trocar de conta
+switchAccountFailed: Não foi possível trocar de conta
+syncNow: Sincronizar agora
+keyDerivation: Derivação de chave
+kdfArgon2id: "Argon2id · {memory, number, integer} MiB · {iterations, plural, one {# iteração} other {# iterações}} · {threads, plural, one {# thread} other {# threads}}"
+kdfPBKDF2: "PBKDF2-SHA256 · {iterations, plural, one {# iteração} other {# iterações}}"
+lastSync: Última sincronização
+notYetSynced: Ainda não sincronizado
+lastSyncAt: "{date, date, medium} às {date, time, short}"
+logOutHint: Sair remove o cache local do cofre.
+security: Segurança
+autoLock: Bloqueio automático
+autoLockDetail: Bloqueia o cofre após um período de inatividade.
+afterMinutes: "{count, plural, one {Após # minuto} other {Após # minutos}}"
+afterHours: "{count, plural, one {Após # hora} other {Após # horas}}"
+afterSeconds: "{count, plural, one {Após # segundo} other {Após # segundos}}"
+lockOnSleep: Bloquear ao repousar ou bloquear tela
+lockOnSleepDetail: Bloqueia o cofre quando seu Mac entra em repouso ou a tela é bloqueada.
+backup: Backup
+exportBackup: Exportar backup criptografado
+exportBackupDetail: Arquivo JSON compatível com Bitwarden protegido por uma senha de sua escolha.
+exportEllipsis: Exportar…
+importBackup: Importar backup
+importBackupDetail: JSON do Bitwarden, criptografado ou simples. Revise cada item antes de alterar qualquer coisa.
+importEllipsis: Importar…
+privacy: Privacidade
+showWebsiteIcons: Mostrar ícones de sites
+showWebsiteIconsDetail: Obtém ícones de sites do seu servidor Vaultwarden.
+iconCache: Cache de ícones
+iconCacheDetail: Remove ícones de sites baixados deste dispositivo.
+clearIconCache: Limpar cache de ícones
+iconCacheCleared: Cache de ícones limpo
+iconCacheClearFailed: Não foi possível limpar o cache de ícones
+clipboard: Área de transferência
+clearCopiedSecrets: Limpar segredos copiados
+clearCopiedSecretsDetail: Limpa a área de transferência se ainda contiver o valor copiado.
+concealedClipboard: Área de transferência privada
+concealedClipboardDetail: Marca segredos para que gerenciadores de área de transferência os ignorem.
+concealedActive: Ativo
+macOSOnly: Apenas macOS
+menuBar: Barra de menus
+tray: Bandeja
+showMenuBarIcon: Mostrar ícone na barra de menus
+showTrayIcon: Mostrar ícone na bandeja
+menuBarIconDetail: Abra, sincronize ou bloqueie o GoVault pela barra de menus.
+trayIconDetail: Abra, sincronize ou bloqueie o GoVault pela bandeja do sistema.
+launchAtLogin: Iniciar no login
+launchAtLoginDetail: Inicia o GoVault automaticamente ao iniciar sessão.
+hideDockIcon: Ocultar ícone no Dock
+hideDockIconDetail: Manter o GoVault apenas na barra de menus.
+hideDockIconNeedsMenuBar: Ative primeiro o ícone da barra de menus para manter o GoVault acessível.
+about: Sobre
+appVersion: "GoVault {version}"
+developmentVersion: "{version} (desenvolvimento)"
+development: "(desenvolvimento)"
+sshAgent: Agente SSH
+enableSSHAgent: Ativar agente SSH
+enableSSHAgentDetail: Fornece chaves SSH do cofre desbloqueado. Chaves com resolicitação de senha principal não são fornecidas.
+sshSignTitle: "Permitir assinatura SSH?"
+sshSignDescription: "Um cliente do agente SSH está pedindo para assinar com esta chave do cofre. Permita somente se esperava esta solicitação."
+sshSignDeny: "Negar"
+sshSignAllowOnce: "Permitir uma vez"
+sshFollowVault: "Seguir o bloqueio do cofre"
+sshFollowVaultDetail: "Quando desativado, pede autorização antes de cada assinatura. Quando ativado, assina com o cofre desbloqueado e pede para desbloqueá-lo se uma solicitação corresponder a uma chave. As chaves públicas continuam disponíveis para clientes locais do agente enquanto o cofre está bloqueado."
+sshUnlockTitle: "Desbloqueie o cofre para aprovar esta solicitação de assinatura SSH"
+socket: Socket
+copySSHAuthSock: Copiar SSH_AUTH_SOCK
+sshAgentUnavailable: "Agente indisponível: {reason}"
+sshAgentInUse: Outro processo já está usando este socket.
+sshAgentNotSocket: O caminho do socket existe e não é um socket.
+sshAgentUnsupported: Sockets Unix não são suportados neste sistema.
+commandLine: Linha de comando
+commandLineTool: Ferramenta de linha de comando gv
+commandLineToolNotInstalled: Use seu cofre no Terminal e em scripts com comandos do Bitwarden CLI. A instalação cria um link em /usr/local/bin/gv.
+commandLineToolInstalled: "Instalada em {path}. Atualiza junto com o GoVault."
+commandLineToolHomebrew: "Instalada pelo Homebrew em {path}. O Homebrew atualiza e remove junto com o GoVault."
+commandLineToolBroken: "O link em {path} aponta para uma cópia do GoVault que não existe mais."
+commandLineToolOtherCopy: "O link em {path} aponta para outra cópia do GoVault."
+commandLineToolForeign: "Outro programa chamado gv está em {path}. O GoVault não o substitui."
+commandLineToolUnavailable: Esta cópia do GoVault não inclui o comando gv.
+commandLineToolShadowed: "Outro gv em {path} aparece antes no PATH padrão, então o Terminal pode executá-lo no lugar."
+commandLineToolOtherOnPath: "Há outro gv em {path}, mais adiante no PATH padrão; com esse PATH, o do GoVault é executado primeiro."
+commandLineToolUntrusted: Para instalar o comando gv para todos os usuários deste Mac, use a versão assinada do GoVault na pasta Aplicativos.
+installCommandLineTool: Instalar
+repairCommandLineTool: Reparar
+uninstallCommandLineTool: Desinstalar
+commandLineToolPrompt: O GoVault deseja alterar o comando gv em /usr/local/bin.
+commandLineToolChanged: O comando gv foi alterado nesse meio-tempo. Verifique o status e tente novamente.
+commandLineToolFailed: Não foi possível alterar o comando gv
+biometricUnavailable: Touch ID indisponível neste Mac — emparelhe um teclado com Touch ID ou configure nos Ajustes do Sistema.
+windowsHelloDetail: Depois de desbloquear o GoVault uma vez a cada inicialização, use seu PIN do Windows, rosto ou impressão digital.
+windowsHelloPersistent: Funciona após fechar e reabrir o GoVault.
+windowsHelloRecovery: Desbloqueie com sua senha mestra para configurar o Windows Hello novamente.
+windowsHelloUnavailable: O Windows Hello está indisponível. Verifique as opções de entrada do Windows.
+biometricDetail: Mantém uma chave protegida nas chaves do sistema para desbloqueio rápido.
+biometricHardware: "Proteção por hardware: o macOS libera a chave somente após Touch ID."
+biometricAppGated: "Verificação pelo app: a chave fica nas suas chaves de início de sessão e o GoVault pede {method} antes de lê-la."
+promptAutomatically: Solicitar automaticamente
+promptAutomaticallyDetail: "Solicitar {method} assim que a janela bloqueada abrir."
+
+# Menus
+
+openGoVault: Abrir GoVault
+syncNowMenu: Sincronizar agora
+lockNow: Bloquear agora
+quitGoVault: Encerrar GoVault
+editMenu: Editar
+windowMenu: Janela
+
+# Errors from the vault
+
+errorTwoFactorRequired: Esta conta exige autenticação em duas etapas.
+errorUnauthorized: E-mail ou senha principal inválidos.
+errorOffline: Servidor inacessível. Verifique sua conexão e a URL do servidor.
+errorRedirect: O servidor redirecionou para outro endereço; o GoVault não segue redirecionamentos.
+errorNotFound: O servidor não encontrou este item. Sincronize e tente novamente.
+errorRevisionConflict: Este item foi alterado em outro dispositivo. Sincronize e tente novamente.
+errorAttachmentTooLarge: Os anexos têm limite de 100 MiB.
+errorArchiveUnsupported: Este servidor não suporta Arquivo. Requer Vaultwarden 1.36 ou posterior.
+errorPremiumRequired: O Arquivo exige uma assinatura Premium.
+errorAccountIDUnknown: Não foi possível confirmar seu ID de conta com o servidor. Sincronize e tente novamente.
+errorArchiveNotConfirmed: O servidor não confirmou a alteração. O GoVault sincronizou para mostrar onde o item está.
+errorCipherInTrash: Itens na lixeira não podem ser arquivados. Restaure o item primeiro.
+errorLocked: O cofre está bloqueado. Desbloqueie e tente novamente.
+errorLoggedOut: Você não está conectado.
+errorCipherNotFound: Este item não está mais no seu cofre.
+errorFolderNotFound: Esta pasta não está mais no seu cofre.
+errorReadOnly: Este item é somente leitura.
+errorOrganizationKey: O GoVault não consegue ler os itens desta organização. Sincronize e tente novamente.
+errorAttachmentNotFound: Este anexo não está mais no item.
+errorHiddenByOrganization: Sua organização oculta os segredos deste item.
+errorUnsupportedUpload: O servidor solicitou um envio de anexo não suportado pelo GoVault.
+errorServerMismatch: O login salvo pertence a um servidor diferente desta cópia do cofre. Entre novamente.
+errorSignInRequired: Entre novamente para sincronizar. Até lá, seu cofre continua disponível offline.
+errorDifferentAccount: Este login é de uma conta diferente da do cofre neste dispositivo. Para trocar de conta, saia primeiro.
+errorSSOMasterPasswordRequired: Esta conta SSO ainda não tem uma senha principal. Defina uma primeiro no cofre web.
+errorSSOForcePasswordReset: Sua organização exige a redefinição da senha principal. Redefina-a primeiro no cofre web.
+errorSSOKeyConnectorUnsupported: SSO com Key Connector ainda não é compatível.
+errorSSOTrustedDeviceUnsupported: SSO com criptografia de dispositivo confiável ainda não é compatível.
+errorSSOCallbackPortUnavailable: Não foi possível iniciar o retorno local de SSO (as portas 8065–8070 estão em uso).
+errorSSOStateMismatch: Não foi possível verificar o retorno do SSO. Tente entrar novamente.
+errorAccountChanged: A conta mudou desde a confirmação. Tente novamente.
+errorSnapshotNotUpdated: O servidor tem a alteração, mas a cópia neste dispositivo não pôde ser atualizada. Sincronize para atualizar.
+errorSealedField: Este item contém dados criptografados que o GoVault não pode copiar para uma nova chave.
+errorUnsupportedCipher: Este item está em um formato que o GoVault ainda não consegue ler.
+errorChangedSinceReview: O item mudou depois que você revisou a importação. Revise novamente.
+errorRepromptRequired: Atualizar este item protegido exige sua senha principal.
+errorUnsupportedType: O GoVault ainda não pode salvar este tipo de item.
+errorAmbiguousUpdate: O GoVault não consegue identificar a quais itens existentes correspondem os itens do backup.
+errorUnreadablePasskey: Não foi possível descriptografar uma chave de acesso.
+errorWrongBackupPassword: A senha do backup está incorreta.
+errorBackupTooLarge: O backup criptografado seria grande demais para o GoVault reimportar.
+errorServer: "O servidor retornou um erro ({status}): {detail}"
+errorWithDetail: "Algo deu errado: {detail}"
+sortItems: Ordenar itens
+sortNameAscending: Nome A–Z
+sortNameDescending: Nome Z–A
+sortModifiedNewest: Modificado, mais recentes
+sortModifiedOldest: Modificado, mais antigos
+server: Servidor
+selfHosted: Auto-hospedado
+serverBitwardenUS: bitwarden.com (US)
+serverBitwardenEU: bitwarden.eu (EU)
+appearance: Aparência
+appearanceDetail: Mostra o GoVault em modo claro ou escuro, ou segue o sistema.
+appearanceSystem: Sistema
+appearanceLight: Claro
+appearanceDark: Escuro
+hasPasskey: Tem chave de acesso
+duplicateLogins: Credenciais duplicadas
+duplicateGroup: "{site} · {username} · {count, plural, one {# item} other {# itens}}"
+duplicateGroupNoUsername: "{site} · Sem usuário · {count, plural, one {# item} other {# itens}}"
+itemsSelected: "{count, plural, one {# item selecionado} other {# itens selecionados}}"
+moveToFolderMenu: Mover para pasta…
+moveToTrashMenu: Mover para a lixeira…
+bulkTrashTitle: "{count, plural, one {Mover # item para a lixeira?} other {Mover # itens para a lixeira?}}"
+bulkTrashMessage: Você pode restaurar itens da lixeira até excluí-los permanentemente.
+bulkDeleteTitle: "{count, plural, one {Excluir # item permanentemente?} other {Excluir # itens permanentemente?}}"
+bulkDeleteMessage: Isso não pode ser desfeito. Os itens serão removidos de todos os dispositivos.
+bulkMoveTitle: "{count, plural, one {Mover # item para uma pasta} other {Mover # itens para uma pasta}}"
+move: Mover
+bulkAlreadyInFolder: "{count, plural, one {# item já está nesta pasta e permanece como está.} other {# itens já estão nesta pasta e permanecem como estão.}}"
+bulkSkipped: "{count, plural, one {# item selecionado será ignorado: você não pode alterá-lo.} other {# itens selecionados serão ignorados: você não pode alterá-los.}}"
+selectionOffline: Offline. Reconecte-se para alterar estes itens.
+bulkItemFailed: "{name} ({reason})"
+bulkDeleteKept: "{count, plural, one {# item foi alterado em outro lugar e mantido} other {# itens foram alterados em outro lugar e mantidos}}"
+bulkNotDone: "{count, plural, one {# não pôde ser alterado: {details}.} other {# não puderam ser alterados: {details}.}}"
+bulkTrashedCount: "{count, plural, =0 {Nada movido para a lixeira} one {# item movido para a lixeira} other {# itens movidos para a lixeira}}"
+bulkRestoredCount: "{count, plural, =0 {Nada restaurado} one {# item restaurado} other {# itens restaurados}}"
+bulkArchivedCount: "{count, plural, =0 {Nada arquivado} one {# item arquivado} other {# itens arquivados}}"
+bulkUnarchivedCount: "{count, plural, =0 {Nada desarquivado} one {# item desarquivado} other {# itens desarquivados}}"
+bulkDeletedCount: "{count, plural, =0 {Nada excluído} one {# item excluído permanentemente} other {# itens excluídos permanentemente}}"
+bulkMovedCount: "{count, plural, =0 {Nada movido} one {# item movido} other {# itens movidos}}"
+vaultItems: Itens do cofre
+healthDuplicates: Duplicados
+bulkMoveStopped: A movimentação não terminou
+bulkMoveMaybePartial: "{reason} Alguns itens podem já estar na pasta."
+
+# NSGo catalogs
+
+# GoVault Plus personal edition
+personalEditionManagedLocally: "Edição pessoal aprimorada · Atualizações automáticas desativadas"
+tryDemoVault: "Testar cofre de demonstração"
+loginModeLabel: "Método de login"
+loginModePassword: "Senha mestra"
+loginModeApiKey: "Chave de API"
+clientId: "ID do cliente"
+clientSecret: "Segredo do cliente"
+clientSecretPlaceholder: "Segredo da chave de API pessoal"
+apiKeyFieldsRequired: "Informe a URL do servidor, e-mail, ID do cliente, segredo e senha mestra."
+apiKeyLocalKeyHint: "A senha mestra é usada apenas localmente para descriptografar o cofre e nunca é enviada ao servidor."
+importLoginProfile: "Importar perfil de login (.gvprofile)"
+exportLoginProfile: "Exportar perfil de login"
+exportLoginProfileDetail: "Salva um arquivo .gvprofile criptografado com servidor, e-mail e chave API opcional (nunca a senha mestra)."
+profileDropSingle: "Solte apenas um arquivo .gvprofile."
+profileReadFailed: "Não foi possível ler o perfil: {reason}"
+profilePickerTitle: "Importar perfil de login"
+profilePickerTypes: "Perfil de login GoVault"
+profileEnterPassphrase: "Digite a senha do perfil."
+profileWrongPassphrase: "Senha do perfil incorreta."
+profileDifferentEmail: "Este perfil pertence a um e-mail diferente do cofre bloqueado."
+profileDifferentServer: "Este perfil aponta para um servidor diferente do cofre bloqueado."
+profileInvalidFormat: "Este arquivo não é um perfil de login GoVault válido."
+profileTooLarge: "O arquivo de perfil é grande demais (máx. 64 KiB)."
+profileImportTitle: "Desbloquear perfil de login"
+profileImportDescNamed: "Digite a senha para descriptografar {name}."
+profileImportDescDefault: "Digite a senha usada para criptografar este perfil."
+profilePassphrase: "Senha do perfil"
+profilePassphraseMinPlaceholder: "Pelo menos 8 caracteres"
+profileConfirmPassphrase: "Confirmar senha"
+profileExportTitle: "Exportar perfil de login"
+profileExportDesc: "Criptografado com AES-GCM + Argon2id. Sua senha mestra nunca é salva."
+profileExportFieldsRequired: "A URL do servidor e o e-mail são obrigatórios."
+profileExportApiKeyRequired: "ID do cliente e segredo são obrigatórios no modo chave API."
+profileExportMinLength: "A senha deve ter pelo menos {min, number, integer} caracteres."
+profileExportMismatch: "As senhas não coincidem."
+profileExportSaved: "Perfil de login salvo"
+profileExportFailed: "Não foi possível exportar o perfil de login"
+quickFiltersToggle: "Filtros"
+quickFiltersClear: "Limpar"
+quickFilterHasPasskey: "Com Passkey"
+quickFilterHasTotp: "Com TOTP"
+quickFilterNoUrl: "Sem URL"
+quickFilterNoFolder: "Sem pasta"
+quickFilterHttp: "HTTP"
+quickFilterWeakPw: "Senha fraca"
+quickFilterEmptyPw: "Senha vazia"
+healthScoreTitle: "Pontuação de saúde"
+healthScoreTierStrong: "Forte"
+healthScoreTierFair: "Razoável"
+healthScoreTierNeedsAttention: "Requer atenção"
+healthScoreTierAtRisk: "Em risco"
+healthScoreNoActive: "Nenhum item ativo para verificar."
+healthScoreSummary: "{issues, plural, one {# problema} other {# problemas}} em {items, plural, one {# item ativo} other {# itens ativos}}"
+healthBreakdownHigh: "Alto: {count, number, integer}"
+healthBreakdownMedium: "Médio: {count, number, integer}"
+healthBreakdownLow: "Baixo: {count, number, integer}"
+healthBreakdownChecked: "{count, plural, one {# item verificado} other {# itens verificados}}"
+healthEmpty: "Sem senha"
+healthStale: "Antigas"
+healthMissingUri: "Sem URL"
+healthMissingName: "Sem título"
+healthUnreadable: "Ilegíveis"
+healthSectionEmpty: "Logins sem senha"
+healthSectionStale: "Senhas antigas (>1 ano)"
+healthSectionMissingUri: "Logins sem endereço de site"
+healthSectionMissingName: "Itens sem título"
+healthSectionUnreadable: "Itens ilegíveis e passkeys corrompidas"
+healthDetailNoUri: "Sem URL do site"
+healthDetailNoPassword: "Sem senha"
+healthDetailMissingTitle: "Sem título"
+healthDetailStaleDays: "Sem alteração há {days, number, integer} dias"
+healthDetailStaleYears: "Sem alteração há {years, plural, one {# ano} other {# anos}}"
+healthDetailUnreadablePasskey: "Campos de passkey ilegíveis: {fields}"
+healthDetailCouldNotDecrypt: "Não foi possível descriptografar"
+healthItemIdLabel: "ID do item: {id}"
+healthUnreadableBannerTitle: "Alguns itens ou campos de passkey não puderam ser descriptografados"
+healthUnreadableBannerSubtitle: "Inspecione detalhes, baixe novamente do servidor ou mova itens ilegíveis para a Lixeira."
+healthUnreadableItemName: "Item ilegível"
+healthUnreadableDetailsBtn: "Detalhes"
+healthUnreadableRefetchBtn: "Recarregar"
+healthUnreadableOpenBtn: "Abrir"
+healthUnreadableDialogTitle: "Diagnóstico de item ilegível"
+healthUnreadableDialogDesc: "Registrado localmente durante a descriptografia. Nenhum segredo é exibido."
+healthUnreadableDialogReason: "Motivo da falha"
+healthRefetchSuccess: "Item recuperado do servidor"
+healthRefetchRemoved: "O item não existe mais no servidor e foi removido localmente"
+healthRefetchFailed: "Falha ao recarregar"
+healthOpenSmartDedup: "Abrir deduplicação inteligente"
+dedupTitle: "Duplicados"
+dedupSubtitle: "Análise 100% local. Mescle logins duplicados sem perder passkeys, TOTP ou notas; itens redundantes vão para a Lixeira."
+dedupTabAll: "Todos os grupos"
+dedupTabExact: "Duplicados exatos"
+dedupTabSameSite: "Mesmo site"
+dedupStatRedundant: "Itens redundantes"
+dedupStatSelected: "Grupos selecionados"
+dedupSearchPlaceholder: "Buscar grupos, sites ou usuários…"
+dedupSelectAllExact: "Selecionar exatos"
+dedupInvertSelection: "Inverter"
+dedupSimplifyUrls: "Simplificar URIs para o domínio base"
+dedupMergeSelected: "Mesclar selecionados ({count, number, integer})"
+dedupMergeGroup: "Mesclar grupo"
+dedupMergingProgress: "Mesclando grupo {done, number, integer} de {total, number, integer}…"
+dedupEmptyTitle: "Nenhum login duplicado encontrado"
+dedupEmptyDesc: "Seus logins ativos não possuem duplicados exatos ou do mesmo site."
+dedupFilterEmpty: "Nenhum grupo corresponde ao filtro atual."
+dedupPathPureDelete: "Via A · Apenas lixeira"
+dedupPathMerge: "Via B · Mesclar"
+dedupBadgeKeep: "Manter"
+dedupBadgeTrash: "Para Lixeira"
+dedupBadgeUntouched: "Intacto"
+dedupBlockedBadge: "Protegido · Não mesclável"
+dedupCustomTitlePlaceholder: "Título mesclado (opcional)"
+dedupNoUsername: "(Sem usuário)"
+dedupConfirmTitle: "Mesclar {groups, plural, one {# grupo} other {# grupos}}?"
+dedupConfirmMessage: "{trashed, plural, one {# item redundante} other {# itens redundantes}} serão movidos para a Lixeira."
+dedupConfirmAction: "Mesclar e mover para Lixeira"
+dedupResultSummary: "{merged, number, integer} grupo(s) mesclado(s), {trashed, number, integer} item(ns) movido(s) para a Lixeira."
+dedupResultWithErrors: "{failed, number, integer} grupo(s) falharam: {reason}"
+urlCheckTitle: "Verificar sites"
+urlCheckPrivacyNotice: "Verificação local sob demanda. Consulta apenas scheme://host[:port]/ do seu dispositivo; caminhos e segredos nunca são enviados. Domínios populares e locais são ignorados."
+urlCheckStartScan: "Iniciar verificação"
+urlCheckRescan: "Verificar novamente"
+urlCheckScanningProgress: "Verificando {done, number, integer} de {total, number, integer} domínios…"
+urlCheckStatScanned: "Verificados"
+urlCheckStatDead: "Inacessíveis"
+urlCheckStatSkipped: "Ignorados"
+urlCheckStatOk: "Acessíveis"
+urlCheckAllReachableTitle: "Todos os sites verificados responderam"
+urlCheckAllReachableDesc: "Nenhum site inacessível ou inválido foi encontrado nesta verificação."
+urlCheckSelectAll: "Selecionar tudo"
+urlCheckReadOnlyBadge: "Somente leitura"
+urlCheckReasonDns: "DNS não encontrado"
+urlCheckReasonRefused: "Conexão recusada"
+urlCheckReasonTimeout: "Tempo esgotado"
+urlCheckReasonTls: "Erro de certificado TLS"
+urlCheckReasonInvalid: "URL inválida"
+urlCheckReasonHttp: "HTTP {code, number, integer}"
+urlCheckReasonUnreachable: "Inacessível"
+toolFolderDialogTitle: "Mover itens selecionados para pasta"
+toolFolderDialogDesc: "Escolha a pasta de destino para {count, plural, one {# item} other {# itens}}."
+
+github.com/nsgo-dev/nsgo/desktop/locales:
+  edit: Editar
+  window: Janela
+  about: Sobre
+  aboutApp: "Sobre {app}"
+  hide: Ocultar
+  hideApp: "Ocultar {app}"
+  hideOthers: Ocultar Outros
+  showAll: Mostrar Tudo
+  quit: Encerrar
+  quitApp: "Encerrar {app}"
+  undo: Desfazer
+  redo: Refazer
+  cut: Cortar
+  copy: Copiar
+  paste: Colar
+  delete: Apagar
+  selectAll: Selecionar Tudo
+  minimize: Minimizar
+  zoom: Ampliar/Reduzir
+  toggleFullScreen: Tela Cheia
+  enterFullScreen: Entrar em Tela Cheia
+  exitFullScreen: Sair da Tela Cheia
+  close: Fechar
+  guideDrag: "Arraste {app} para a lista acima para permitir “{permission}”."
+  guideDragHint: Arrastar
+  permissionAccessibility: Acessibilidade
+  permissionDeviceControl: Controle de Dispositivo e Acesso a Dados
+  permissionScreenRecording: Gravação de Tela
+  permissionScreenAudioRecording: Gravação de Tela e Áudio do Sistema
+  permissionInputMonitoring: Monitoramento de Entrada
+  permissionFullDiskAccess: Acesso Total ao Disco
+  permissionAppManagement: Gerenciamento de Apps
+  permissionDeveloperTools: Ferramentas de Desenvolvedor
+  permissionBluetooth: Bluetooth
+  permissionMediaLibrary: Mídia e Apple Music
+  authSessionDone: Você pode fechar esta página e voltar ao aplicativo.
+  pasteAndMatchStyle: Colar e Combinar Estilo
+  startSpeaking: Iniciar Fala
+  stopSpeaking: Parar Fala
+  bringAllToFront: Trazer Todas para a Frente
+  services: Serviços
+  help: Ajuda
+  roleLink: link
+  roleTab: aba
+  roleSearchBox: campo de busca
+  roleStatus: status
+  roleMenu: menu
+  roleMenuItem: item de menu
+  roleDialog: caixa de diálogo
+  roleAlert: alerta
+  roleTable: tabela
+  roleGrid: grade
+  roleRow: linha
+  roleColumnHeader: cabeçalho de coluna
+  roleCell: célula
+  statePartiallyChecked: parcialmente marcado
+  stateExpanded: expandido
+  stateCollapsed: recolhido
+  spokenSeparator: ", "
+
+github.com/nsgo-dev/nsgo/base/locales:
+  sortBy: "Ordenar por {column}"
+  diffUnchangedLines: "{n, plural, one {# linha inalterada} other {# linhas inalteradas}}"
+  diffExpandAll: Expandir tudo
+  diffStage: Preparar
+  diffDiscardChanges: Descartar alterações…
+  collapseMerge: Recolher mesclagem
+  expandMerge: Expandir mesclagem
+  colorHue: Matiz
+  colorAlpha: Opacidade
+  colorSaturationBrightness: Saturação e brilho
+  colorHex: Cor hexadecimal
+  colorEyeDropper: Capturar cor da tela
+  colorFormat: Formato de cor
+  colorCopy: Copiar cor
+  colorRed: Vermelho
+  colorGreen: Verde
+  colorBlue: Azul
+  colorHueDegrees: Graus de matiz
+  colorSaturationPercent: Porcentagem de saturação
+  colorBrightnessPercent: Porcentagem de brilho
+  colorLightnessPercent: Porcentagem de luminosidade
+  colorOpacityPercent: Porcentagem de opacidade
+  calendarPrevious: Mês anterior
+  calendarNext: Próximo mês
+  listClear: Limpar
+  listNothingFound: Nada encontrado
+  listSearch: Buscar
+  commandSearch: Buscar comandos
+  commandSearchPlaceholder: Buscar comandos…
+  commandNoMatches: Nenhum comando correspondente
+  commandLoading: Carregando…
+  commandList: Comandos
+  calendarMonth: "{d, date, ::yMMMM}"
+  calendarMonthName: "{d, date, ::MMM}"
+  calendarWeekday: "{d, date, ::EEEEE}"
+  breadcrumbsMore: Mais
+  flowLabel: "{nodes, plural, one {# nó} other {# nós}}, {edges, plural, one {# aresta} other {# arestas}}"
+
+github.com/nsgo-dev/nsgo/base/textview/locales:
+  alertNote: Nota
+  alertTip: Dica
+  alertImportant: Importante
+  alertWarning: Aviso
+  alertCaution: Cuidado

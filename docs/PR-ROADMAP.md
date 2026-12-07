@@ -1,5 +1,7 @@
 # GoVault Upstream PR Roadmap (`txchen/govault`)
 
+> **2026-12-07 Update (`v0.9.5` Re-anchor · GoVault Plus)**: This personal edition has been re-anchored onto upstream `txchen/govault` `v0.9.5` (NSGo `v0.5.0`, Go `1.27.4`) under independent identity `dev.perfhelf.govault` (`GoVault Plus`) with upstream auto-update completely removed. Features absorbed by upstream (`server-presets`, main-list `selection.go`, 10-language NSGo ICU YAML `locales/`, `listsort.go`, passkey row badge, appearance override) now use upstream native implementations; all 8 remaining personal exclusive capabilities (`apikey-login-gui`, `login-profile`, `health-plus`, `dedup`, `url-check`, `non-secret-search-guard`, `quick-filters`, `demo-launcher`) are preserved on top of `v0.9.5`. See `AGENTS.md` for the current authoritative architecture.
+
 This document inventories the 8 feature and localization branches prepared on top of `master` (`277686dc4ae62e571dd18359720670d9f1f76060`), their recommended upstream submission sequence, security and privacy invariants, architectural fit, and the unified `integration/all` branch that combines and cross-polishes all of them.
 
 ---

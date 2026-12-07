@@ -1,6 +1,6 @@
-name: GoVault
-id: dev.txchen.govault
-version: 0.3.1
+name: GoVault Plus
+id: dev.perfhelf.govault
+version: 0.9.5
 
 icon:
   png: assets/Icon.png
@@ -11,11 +11,28 @@ dev:
 build:
   output: ../../dist
   installers: false
-  targets: [macos_arm64, linux_x64, linux_arm64, windows_x64, windows_arm64]
+  targets: [macos_arm64, macos_x64, linux_x64, linux_arm64, windows_x64, windows_arm64]
 
-release:
-  github: txchen/govault
+linux:
+  # The desktop entry's menu category. Security alone is an additional
+  # category desktop-file-validate wants beside Settings or System, and a
+  # second main category lists the app twice, so the AppStream metadata
+  # (linux/share/metainfo) adds Security instead.
+  categories: [Utility]
+  # Installed at /usr/share by the .deb and pacman packages and at the
+  # AppImage's usr/share: the AppStream metadata, in place of NSGo's.
+  share: linux/share
 
-updates:
-  key: 6iugV37IcMOWY8WgrigDXu+OMdyasUYzUuTomJPWB2E=
-  automatic: true
+# gv, the command-line client, ships in every desktop package: signed in
+# GoVault Plus.app/Contents/MacOS, beside the executable on Windows and Linux,
+# linked into /usr/bin by the .deb and pacman packages.
+commands:
+  - name: gv
+    package: ../gv
+
+windows:
+  # Puts the installation directory, which holds gv.exe, on the user's Path.
+  path: true
+
+# Upstream auto-update and GitHub release feed intentionally removed
+# so this independent personal build is never overwritten by upstream releases.

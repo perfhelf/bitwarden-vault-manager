@@ -176,14 +176,26 @@ func uriChecksum(uri string, key *crypto.SymmetricKey) (*string, error) {
 	return &enc, nil
 }
 
-// boundRefreshToken is how a refresh token is stored: with the origin of
-// the server that issued it, so a token is only ever sent back there.
+// boundRefreshToken binds the token to the resolved identity service.
+// Older records stored the server base (v2) or just scheme://host (v0).
 type boundRefreshToken struct {
-	Origin string `json:"origin"`
-	Token  string `json:"token"`
+	Version int    `json:"v,omitempty"`
+	Origin  string `json:"origin"`
+	Token   string `json:"token"`
 }
 
-func serverOrigin(serverURL string) string {
+const refreshTokenBindingVersion = 3
+
+func identityOrigin(base string) string {
+	base = strings.TrimRight(strings.TrimSpace(base), "/")
+	e, err := api.ResolveEndpoints(base)
+	if err != nil || base == "" {
+		return ""
+	}
+	return serverOrigin(e.Identity)
+}
+
+func hostOrigin(serverURL string) string {
 	u, err := url.Parse(strings.TrimSpace(serverURL))
 	if err != nil || u.Host == "" {
 		return ""
@@ -201,11 +213,27 @@ func serverOrigin(serverURL string) string {
 	return scheme + "://" + host
 }
 
+func serverOrigin(serverURL string) string {
+	base := hostOrigin(serverURL)
+	if base == "" {
+		return ""
+	}
+	u, err := url.Parse(strings.TrimSpace(serverURL))
+	if err != nil {
+		return ""
+	}
+	if p := strings.TrimRight(u.EscapedPath(), "/"); p != "" {
+		base += p
+	}
+	return base
+}
+
 // loadRefreshToken returns the refresh token for accountID if it was issued
-// by serverURL's origin. A token from an older GoVault, stored without its
-// origin, is never trusted: nothing outside the editable snapshot says which
-// server it belongs to, so it takes one fresh sign-in (ErrSignInRequired).
-// No token gives api.ErrUnauthorized.
+// by serverURL's resolved identity service. A token from
+// GoVault 0.6.1 (stored without a version and without path) is accepted only
+// when the trusted keychain sign-in record establishes its exact server base;
+// otherwise it takes one fresh sign-in (ErrSignInRequired). No token gives
+// api.ErrUnauthorized.
 func (s *Service) loadRefreshToken(accountID, serverURL string) (string, error) {
 	s.mu.RLock()
 	unsaved := s.unsavedRefresh
@@ -227,14 +255,47 @@ func (s *Service) loadRefreshToken(accountID, serverURL string) (string, error) 
 	if json.Unmarshal([]byte(raw), &bound) != nil || bound.Token == "" {
 		return "", ErrSignInRequired
 	}
-	if bound.Origin == "" || bound.Origin != serverOrigin(serverURL) {
+	if bound.Origin == "" {
+		return "", ErrServerMismatch
+	}
+	want := identityOrigin(serverURL)
+	if want == "" {
+		return "", ErrServerMismatch
+	}
+	if bound.Version == refreshTokenBindingVersion {
+		if bound.Origin != want {
+			return "", ErrServerMismatch
+		}
+		return bound.Token, nil
+	}
+	// Resolve legacy bindings from the trusted sign-in record, not the snapshot:
+	// even bases differing only by an explicit :443 can select different services.
+	trusted := s.TrustedServerURL(accountID)
+	if trusted == "" {
+		return "", ErrSignInRequired
+	}
+	legacyOrigin := hostOrigin(trusted)
+	if bound.Version == 2 {
+		legacyOrigin = serverOrigin(trusted)
+	} else if bound.Version != 0 {
+		return "", ErrSignInRequired
+	}
+	if legacyOrigin != bound.Origin || identityOrigin(trusted) != want {
 		return "", ErrServerMismatch
 	}
 	return bound.Token, nil
 }
 
 func (s *Service) saveRefreshToken(accountID, serverURL, token string) error {
-	raw, err := json.Marshal(boundRefreshToken{Origin: serverOrigin(serverURL), Token: token})
+	origin := identityOrigin(serverURL)
+	if origin == "" {
+		return ErrServerMismatch
+	}
+	raw, err := json.Marshal(boundRefreshToken{
+		Version: refreshTokenBindingVersion,
+		Origin:  origin,
+		Token:   token,
+	})
 	if err != nil {
 		return err
 	}

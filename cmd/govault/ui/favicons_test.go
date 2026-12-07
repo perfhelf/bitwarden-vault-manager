@@ -2,6 +2,7 @@ package ui
 
 import (
 	"bytes"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -77,13 +78,20 @@ func waitLoaded(t *testing.T, ch <-chan string, want string) {
 	}
 }
 
-func waitHits(t *testing.T, srv *iconServer, want int32) {
+// waitHits waits until store has finished every fetch it accepted, so no
+// later fetch can still arrive, and checks the server's hit count.
+func waitHits(t *testing.T, store *FaviconStore, srv *iconServer, want int32) {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
-	for srv.hits.Load() < want && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
+	for time.Now().Before(deadline) {
+		store.mu.Lock()
+		idle := len(store.inflight) == 0
+		store.mu.Unlock()
+		if idle {
+			break
+		}
+		time.Sleep(time.Millisecond)
 	}
-	time.Sleep(20 * time.Millisecond)
 	if got := srv.hits.Load(); got != want {
 		t.Fatalf("server hits = %d, want %d", got, want)
 	}
@@ -118,10 +126,10 @@ func TestFaviconStoreCachesDedupsAndClears(t *testing.T) {
 		store.Lookup(srv.URL, "missing.example.com")
 		store.Lookup(srv.URL, "html.example.com")
 	}
-	waitHits(t, srv, 3)
+	waitHits(t, store, srv, 3)
 	store.Lookup(srv.URL, "missing.example.com")
 	store.Lookup(srv.URL, "html.example.com")
-	waitHits(t, srv, 3)
+	waitHits(t, store, srv, 3)
 
 	fresh := NewFaviconStore(FaviconStoreConfig{CacheDir: dir, HTTPClient: srv.Client()})
 	fresh.SetAccount("acct-1")
@@ -143,14 +151,14 @@ func TestFaviconStoreCachesDedupsAndClears(t *testing.T) {
 		t.Fatal("Clear kept the memory entry")
 	}
 	waitLoaded(t, loaded, "github.com")
-	waitHits(t, srv, 4)
+	waitHits(t, store, srv, 4)
 
 	store.SetEnabled(false)
 	store.ResetMemory()
 	if store.Lookup(srv.URL, "github.com") != nil {
 		t.Fatal("disabled store returned an icon")
 	}
-	waitHits(t, srv, 4)
+	waitHits(t, store, srv, 4)
 }
 
 func TestShowFaviconsToggleGatesFetches(t *testing.T) {
@@ -161,6 +169,7 @@ func TestShowFaviconsToggleGatesFetches(t *testing.T) {
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		model = NewAppModel(cx, svc, PlatformHooks{Favicons: favicons})
 		model.UpdatePrefs(func(p UserPrefs) UserPrefs {
+			p.AccountID = "acct-1"
 			p.ServerURL = srv.URL
 			return p
 		})
@@ -263,5 +272,95 @@ func TestOfflineIconsNeverFetch(t *testing.T) {
 	}
 	if srv.hits.Load() != 0 {
 		t.Fatalf("a local-only vault fetched %d icons", srv.hits.Load())
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestFaviconStoreResolvesCloudAndSelfHostedIconURLs(t *testing.T) {
+	cases := []struct {
+		server string
+		want   string
+	}{
+		{"https://vault.bitwarden.com", "https://icons.bitwarden.net/github.com/icon.png"},
+		{"https://bitwarden.com/", "https://icons.bitwarden.net/github.com/icon.png"},
+		{"https://vault.bitwarden.eu", "https://icons.bitwarden.eu/github.com/icon.png"},
+		{"https://bitwarden.eu/", "https://icons.bitwarden.eu/github.com/icon.png"},
+		{"https://vault.example.com", "https://vault.example.com/icons/github.com/icon.png"},
+		{"https://example.com/vaultwarden/", "https://example.com/vaultwarden/icons/github.com/icon.png"},
+	}
+	for _, tc := range cases {
+		var gotURL string
+		client := &http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				gotURL = r.URL.String()
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"image/png"}},
+					Body:       io.NopCloser(bytes.NewReader(testPNG)),
+				}, nil
+			}),
+		}
+		store := NewFaviconStore(FaviconStoreConfig{HTTPClient: client})
+		loaded := make(chan string, 1)
+		store.SetOnLoaded(func(d string) { loaded <- d })
+		store.Lookup(tc.server, "github.com")
+		waitLoaded(t, loaded, "github.com")
+		if gotURL != tc.want {
+			t.Errorf("server %q fetched %q, want %q", tc.server, gotURL, tc.want)
+		}
+	}
+}
+
+func TestSiteIconResolvesDefaultCloudOnlyWhenSignedIn(t *testing.T) {
+	requests := make(chan string, 2)
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		requests <- r.URL.String()
+		return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
+	})}
+	store := NewFaviconStore(FaviconStoreConfig{HTTPClient: client})
+	var m *AppModel
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		m = NewAppModel(cx, newMockVaultService(state.StatusUnlocked), PlatformHooks{Favicons: store})
+		return core.View{}
+	})
+	app.Post(func() {
+		m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.AccountID = ""; p.ServerURL = "https://old.example"; return p })
+		m.SiteIcon([]string{"https://logged-out.example"})
+		m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.AccountID = "acct-1"; p.ServerURL = ""; return p })
+		m.SiteIcon([]string{"https://github.com"})
+	})
+	app.WaitUntil(2*time.Second, func() bool {
+		store.mu.Lock()
+		defer store.mu.Unlock()
+		return len(store.inflight) == 0 && len(requests) > 0
+	})
+	if got := <-requests; got != "https://icons.bitwarden.net/github.com/icon.png" || len(requests) != 0 {
+		t.Fatalf("unexpected requests: first %q, %d more", got, len(requests))
+	}
+}
+
+func TestFaviconStoreEmptyServerNeverFetches(t *testing.T) {
+	var hits atomic.Int32
+	client := &http.Client{
+		Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			hits.Add(1)
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(bytes.NewReader(testPNG)),
+			}, nil
+		}),
+	}
+	store := NewFaviconStore(FaviconStoreConfig{HTTPClient: client})
+	if got := store.Lookup("", "github.com"); got != nil {
+		t.Fatalf("Lookup with empty server = %q, want nil", got)
+	}
+	if _, err := store.fetch("   ", "github.com"); err == nil {
+		t.Fatal("fetch with blank server succeeded, want error")
+	}
+	if hits.Load() != 0 {
+		t.Fatalf("empty server made %d HTTP requests, want 0", hits.Load())
 	}
 }

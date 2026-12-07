@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -67,14 +68,19 @@ func TestService_OrganizationCollectionsAndOrgCiphers(t *testing.T) {
 	orgID := "org-1"
 	rev := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
 	var mu sync.Mutex
+	viewable := true
 	orgCipher := api.EncryptedCipher{
 		ID: "c-org", Type: api.CipherTypeLogin, OrganizationID: &orgID, Key: &encCipherKeyStr,
 		Name: *mustEnc(t, "Shared AWS", cipherKey), RevisionDate: &rev,
 		CollectionIDs: []string{"col-eng"},
 		Login:         &api.EncryptedLogin{Username: mustEnc(t, "ops", cipherKey), Password: mustEnc(t, "s3cret", cipherKey)},
+		Fields:        []api.EncryptedField{{Name: mustEnc(t, "zone", cipherKey), Value: mustEnc(t, "hidden-zone-value", cipherKey), Type: 1}},
+		// The item allows viewing; its collection hides passwords.
+		ViewPassword: &viewable,
 	}
 	personal := api.EncryptedCipher{ID: "c-me", Type: api.CipherTypeLogin, Name: *mustEnc(t, "Personal Mail", userKey), RevisionDate: &rev}
 	var lastPayload api.CipherPayload
+	var lastBody []byte
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -107,10 +113,12 @@ func TestService_OrganizationCollectionsAndOrgCiphers(t *testing.T) {
 			mu.Unlock()
 			_ = json.NewEncoder(w).Encode(out)
 		case r.Method == http.MethodPut && r.URL.Path == "/api/ciphers/c-org":
+			body, _ := io.ReadAll(r.Body)
 			var p api.CipherPayload
-			_ = json.NewDecoder(r.Body).Decode(&p)
+			_ = json.Unmarshal(body, &p)
 			mu.Lock()
 			lastPayload = p
+			lastBody = body
 			orgCipher.Name = p.Name
 			orgCipher.Login = p.Login
 			orgCipher.Key = p.Key
@@ -144,6 +152,15 @@ func TestService_OrganizationCollectionsAndOrgCiphers(t *testing.T) {
 	if all := svc.Search("", SearchFilter{}); len(all) != 2 {
 		t.Fatalf("global search = %+v, want personal + org items", all)
 	}
+	// The item hides passwords through its collection: the value of its
+	// hidden field, which the user may not view, is not searched; its name
+	// is.
+	if got := svc.Search("hidden-zone-value", SearchFilter{}); len(got) != 0 {
+		t.Fatalf("search found a hidden field value of an item whose collection hides passwords: %+v", got)
+	}
+	if got := svc.Search("zone", SearchFilter{}); len(got) != 1 {
+		t.Fatalf("search for the hidden field's name = %+v", got)
+	}
 	inCol := svc.Search("", SearchFilter{CollectionID: "col-eng"})
 	if len(inCol) != 1 || inCol[0].Name != "Shared AWS" || inCol[0].OrganizationID == nil {
 		t.Fatalf("collection filter = %+v", inCol)
@@ -174,6 +191,12 @@ func TestService_OrganizationCollectionsAndOrgCiphers(t *testing.T) {
 	}
 	mu.Lock()
 	payload := lastPayload
+	// An organization item's update names the signed-in user as
+	// encryptedFor too, as Bitwarden's clients do.
+	orgBody := append([]byte(nil), lastBody...)
+	if d, err := decodeAsVaultwarden(orgBody); err != nil || d.EncryptedFor != "acct-1" || d.OrganizationID == nil || *d.OrganizationID != orgID {
+		t.Fatalf("Vaultwarden 1.37.5 would refuse the organization update: %v (encryptedFor %q)", err, d.EncryptedFor)
+	}
 	mu.Unlock()
 	if payload.OrganizationID == nil || *payload.OrganizationID != orgID || len(payload.CollectionIDs) != 1 {
 		t.Fatalf("payload org/collections = %v %v", payload.OrganizationID, payload.CollectionIDs)

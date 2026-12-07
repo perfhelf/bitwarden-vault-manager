@@ -6,25 +6,34 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/nsgo/updater"
+	"github.com/txchen/govault/cmd/govault/locales"
 )
+
+// addAccountRow offers Add Account, nil without an account switcher.
+func addAccountRow(cx *core.Scope, m *AppModel) core.Node {
+	if m.Hooks.SwitchAccount == nil {
+		return nil
+	}
+	return settingsRow(
+		locales.MultipleAccounts(cx),
+		locales.MultipleAccountsDetail(cx),
+		ui.Button{
+			TestID:  "settings-add-account",
+			Text:    locales.AddAccount(cx),
+			Icon:    lucide.UserPlus,
+			Variant: ui.ButtonSecondary,
+			OnPress: m.AddAccount,
+		},
+	)
+}
 
 func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 	m.RefreshBiometricAvailability()
 	m.RefreshBiometricProtection()
-	showBio := runtime.GOOS == "darwin" || m.CanUseBiometric()
+	showBio := runtime.GOOS == "windows" || runtime.GOOS == "darwin" || m.CanUseBiometric()
 	canBio := core.NewMemo(cx, m.CanUseBiometric)
 	bioOn := core.NewMemo(cx, func() bool { return m.Prefs.Get().BiometricEnabled })
 	showTray := core.NewMemo(cx, func() bool { return m.Prefs.Get().ShowTrayIcon })
-
-	trayTitleKey := "settings.tray.section_tray"
-	showTrayKey := "settings.tray.show_tray"
-	showTrayDescKey := "settings.tray.show_tray_desc"
-	if runtime.GOOS == "darwin" {
-		trayTitleKey = "settings.tray.section_menubar"
-		showTrayKey = "settings.tray.show_menubar"
-		showTrayDescKey = "settings.tray.show_menubar_desc"
-	}
 
 	return core.Scroll{
 		TestID: "settings-view",
@@ -33,7 +42,8 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 			core.View{
 				Class: "w-full max-w-[620px] self-center px-7 pt-6 pb-10 gap-6",
 				Children: []core.Node{
-					section(m.T("settings.account.section"), card(
+					section(locales.General(cx), card(languageRow(cx, m), appearanceRow(cx, m), shortcutSettings(cx, m))),
+					section(locales.Account(cx), card(
 						core.View{
 							Class: "flex-row items-center gap-3 px-4 py-3.5",
 							Children: []core.Node{
@@ -47,7 +57,7 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 								},
 								ui.Button{
 									TestID:  "settings-sync-now",
-									Text:    m.T("common.sync_now"),
+									Text:    locales.SyncNow(cx),
 									Icon:    lucide.RefreshCw,
 									Variant: ui.ButtonSecondary,
 									Busy:    func() bool { return m.SyncState.Get() == SyncInProgress },
@@ -55,72 +65,58 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 								},
 							},
 						},
-						settingsMetaRow(m.T("settings.account.kdf"), func() string {
-							if s := m.Prefs.Get().KDFSummary; s != "" {
-								return s
+						settingsMetaRow(locales.KeyDerivation(cx), func() string {
+							if kdf := m.Prefs.Get().KDF; kdf != nil {
+								return KDFSummary(cx, *kdf)
 							}
-							return "—"
+							return locales.NotAvailable(cx)
 						}),
-						settingsMetaRow(m.T("settings.account.last_sync"), func() string {
+						settingsMetaRow(locales.LastSync(cx), func() string {
 							ts := m.LastSync.Get()
 							if ts.IsZero() {
-								return m.T("settings.account.never_synced")
+								return locales.NotYetSynced(cx)
 							}
-							return m.formatDateTime(ts)
+							return locales.LastSyncAt(cx, ts.Local())
 						}),
-						settingsRow(
-							m.T("settings.account.login_profile"),
-							m.T("settings.account.login_profile_desc"),
-							ui.Button{
-								TestID:  "settings-export-login-profile",
-								Text:    m.T("settings.account.login_profile_btn"),
-								Icon:    lucide.FileKey,
-								Variant: ui.ButtonSecondary,
-								OnPress: m.StartExportLoginProfile,
-							},
-						),
+						addAccountRow(cx, m),
 						core.View{
-							Class: "flex-row items-center justify-between ps-4 pe-1.5 py-2",
+							Class: "flex-row items-center justify-between pl-4 pr-1.5 py-2",
 							Children: []core.Node{
-								core.Text{Class: "text-[12px] text-gv-fg3", Content: m.T("settings.account.logout_hint")},
+								core.Text{Class: "text-[12px] text-gv-fg3", Content: locales.LogOutHint(cx)},
 								core.View{
 									TestID:  "settings-logout",
 									Role:    core.RoleButton,
-									Label:   m.T("common.log_out"),
+									Label:   locales.LogOut(cx),
 									Class:   "flex-row items-center gap-1.5 h-[26px] px-2.5 rounded-[6px] active:bg-gv-danger/10",
 									OnPress: func(core.PressEvent) { m.Logout(cx) },
 									Children: []core.Node{
 										icon(lucide.LogOut(), 13, "text-gv-danger"),
-										core.Text{Class: "text-[12.5px] font-medium text-gv-danger", Content: m.T("common.log_out")},
+										core.Text{Class: "text-[12.5px] font-medium text-gv-danger", Content: locales.LogOut(cx)},
 									},
 								},
 							},
 						},
 					)),
-					section(m.T("settings.language.section"), card(
-						settingsRow(
-							m.T("settings.language.label"),
-							m.T("settings.language.desc"),
-							languageSelect(cx, m, "settings-language", 188),
-						),
-					)),
-					section(m.T("settings.security.section"), core.Dynamic(func(cx *core.Scope) core.Node {
+					section(locales.Security(cx), core.Dynamic(func(cx *core.Scope) core.Node {
 						var rows []core.Node
 						if showBio {
 							rows = append(rows, biometricRows(cx, m, canBio.Get(), bioOn.Get())...)
 						}
+						if m.localUnlock != nil {
+							rows = append(rows, localUnlockSettingsRow(cx, m))
+						}
 						rows = append(rows, settingsRow(
-							m.T("settings.autolock.label"),
-							m.T("settings.autolock.desc"),
+							locales.AutoLock(cx),
+							locales.AutoLockDetail(cx),
 							ui.Select[int]{
 								TestID: "settings-autolock",
-								Style:  core.Style{Width: core.Pt(188)},
+								Style:  core.Style{Width: core.Pt(172)},
 								Options: []ui.Option[int]{
-									{Value: 1, Label: m.T("settings.autolock.1m")},
-									{Value: 5, Label: m.T("settings.autolock.5m")},
-									{Value: 15, Label: m.T("settings.autolock.15m")},
-									{Value: 60, Label: m.T("settings.autolock.1h")},
-									{Value: 0, Label: m.T("common.never")},
+									{Value: 1, Label: locales.AfterMinutes(cx, 1)},
+									{Value: 5, Label: locales.AfterMinutes(cx, 5)},
+									{Value: 15, Label: locales.AfterMinutes(cx, 15)},
+									{Value: 60, Label: locales.AfterHours(cx, 1)},
+									{Value: 0, Label: locales.Never(cx)},
 								},
 								Value: func() int { return m.Prefs.Get().AutoLockMinutes },
 								OnChange: func(mins int) {
@@ -134,11 +130,11 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 						))
 						if m.Hooks.SleepLockSupported {
 							rows = append(rows, settingsRow(
-								m.T("settings.lock_on_sleep.label"),
-								m.T("settings.lock_on_sleep.desc"),
+								locales.LockOnSleep(cx),
+								locales.LockOnSleepDetail(cx),
 								ui.Switch{
 									TestID:  "settings-lock-on-sleep",
-									Label:   m.T("settings.lock_on_sleep.label"),
+									Label:   locales.LockOnSleep(cx),
 									Checked: func() bool { return m.Prefs.Get().LockOnSleep },
 									OnChange: func(on bool) {
 										m.UpdatePrefs(func(p UserPrefs) UserPrefs {
@@ -155,82 +151,80 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 						When: func() bool { return m.Hooks.SSHAgent != nil },
 						Then: func(cx *core.Scope) core.Node { return sshAgentSection(m) },
 					},
-					section(m.T("settings.backup.section"), card(
+					core.Show{
+						When: func() bool { return m.Hooks.CommandLineTool != nil },
+						Then: func(cx *core.Scope) core.Node { return commandLineSection(m) },
+					},
+					section(locales.Backup(cx), card(
 						settingsRow(
-							m.T("settings.backup.export"),
-							m.T("settings.backup.export_desc"),
+							locales.ExportBackup(cx),
+							locales.ExportBackupDetail(cx),
 							ui.Button{
 								TestID:  "settings-export",
-								Text:    m.T("settings.backup.export_btn"),
+								Text:    locales.ExportEllipsis(cx),
 								Icon:    lucide.FileOutput,
 								Variant: ui.ButtonSecondary,
 								OnPress: m.StartExport,
 							},
 						),
 						settingsRow(
-							m.T("settings.backup.import"),
-							m.T("settings.backup.import_desc"),
+							locales.ImportBackup(cx),
+							locales.ImportBackupDetail(cx),
 							ui.Button{
 								TestID:   "settings-import",
-								Text:     m.T("settings.backup.import_btn"),
+								Text:     locales.ImportEllipsis(cx),
 								Icon:     lucide.FileInput,
 								Variant:  ui.ButtonSecondary,
 								Disabled: func() bool { return m.SyncState.Get() == SyncOffline },
 								OnPress:  func() { m.StartImport(cx) },
 							},
 						),
-					)),
-					section(m.T("appearance.section"), card(
 						settingsRow(
-							m.T("appearance.theme"),
-							m.T("appearance.theme_desc"),
-							ui.Select[string]{
-								TestID: "settings-appearance",
-								Style:  core.Style{Width: core.Pt(172)},
-								Options: []ui.Option[string]{
-									{Value: "system", Label: m.T("appearance.system")},
-									{Value: "light", Label: m.T("appearance.light")},
-									{Value: "dark", Label: m.T("appearance.dark")},
-								},
-								Value:    func() string { return m.NormalizeAppearance(m.Prefs.Get().Appearance) },
-								OnChange: m.SetAppearance,
+							locales.ExportLoginProfile(cx),
+							locales.ExportLoginProfileDetail(cx),
+							ui.Button{
+								TestID:  "settings-export-profile",
+								Text:    locales.ExportEllipsis(cx),
+								Icon:    lucide.KeyRound,
+								Variant: ui.ButtonSecondary,
+								OnPress: m.StartExportLoginProfile,
 							},
 						),
 					)),
-					section(m.T("settings.privacy.section"), card(
+					section(locales.Privacy(cx), card(
 						settingsRow(
-							m.T("settings.privacy.show_favicons"),
-							m.T("settings.privacy.show_favicons_desc"),
+							locales.ShowWebsiteIcons(cx),
+							locales.ShowWebsiteIconsDetail(cx),
 							ui.Switch{
 								TestID:   "settings-show-favicons",
-								Label:    m.T("settings.privacy.show_favicons"),
+								Label:    locales.ShowWebsiteIcons(cx),
 								Checked:  func() bool { return m.Prefs.Get().FaviconsEnabled() },
 								OnChange: m.SetShowFavicons,
 							},
 						),
 						settingsRow(
-							m.T("settings.privacy.icon_cache"),
-							m.T("settings.privacy.icon_cache_desc"),
+							locales.IconCache(cx),
+							locales.IconCacheDetail(cx),
 							ui.Button{
 								TestID:  "settings-clear-icon-cache",
-								Text:    m.T("settings.privacy.clear_icon_cache"),
+								Text:    locales.ClearIconCache(cx),
 								Variant: ui.ButtonSecondary,
 								OnPress: m.ClearIconCache,
 							},
 						),
 					)),
-					section(m.T("settings.clipboard.section"), card(
+					section(locales.Clipboard(cx), card(
 						settingsRow(
-							m.T("settings.clipboard.clear"),
-							m.T("settings.clipboard.clear_desc"),
+							locales.ClearCopiedSecrets(cx),
+							locales.ClearCopiedSecretsDetail(cx),
 							ui.Select[int]{
 								TestID: "settings-clipboard-clear",
-								Style:  core.Style{Width: core.Pt(188)},
+								Style:  core.Style{Width: core.Pt(172)},
 								Options: []ui.Option[int]{
-									{Value: 15, Label: m.T("settings.clipboard.15s")},
-									{Value: 30, Label: m.T("settings.clipboard.30s")},
-									{Value: 60, Label: m.T("settings.clipboard.60s")},
-									{Value: 0, Label: m.T("common.never")},
+									{Value: 15, Label: locales.AfterSeconds(cx, 15)},
+									{Value: 30, Label: locales.AfterSeconds(cx, 30)},
+									{Value: 60, Label: locales.AfterSeconds(cx, 60)},
+									{Value: 0, Label: locales.Never(cx)},
 								},
 								Value: func() int { return m.Prefs.Get().ClipboardClearSeconds },
 								OnChange: func(secs int) {
@@ -242,42 +236,46 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 							},
 						),
 						settingsRow(
-							m.T("settings.clipboard.concealed"),
-							m.T("settings.clipboard.concealed_desc"),
+							locales.ConcealedClipboard(cx),
+							locales.ConcealedClipboardDetail(cx),
 							ui.Badge{
 								TextFunc: func() string {
 									if m.Hooks.IsClipboardConcealed != nil && m.Hooks.IsClipboardConcealed() {
-										return m.T("settings.clipboard.active")
+										return locales.ConcealedActive(cx)
 									}
-									return m.T("settings.clipboard.macos_only")
+									return locales.MacOSOnly(cx)
 								},
 								VariantFunc: func() ui.BadgeVariant {
 									if m.Hooks.IsClipboardConcealed != nil && m.Hooks.IsClipboardConcealed() {
-										return ui.BadgeUp
+										return ui.BadgeSuccess
 									}
 									return ui.BadgeNeutral
 								},
 							},
 						),
 					)),
-					section(m.T(trayTitleKey), core.Dynamic(func(cx *core.Scope) core.Node {
+					section(trayLabel(cx), core.Dynamic(func(cx *core.Scope) core.Node {
 						trayOn := showTray.Get()
+						showIcon, iconDetail := locales.ShowTrayIcon(cx), locales.TrayIconDetail(cx)
+						if runtime.GOOS == "darwin" {
+							showIcon, iconDetail = locales.ShowMenuBarIcon(cx), locales.MenuBarIconDetail(cx)
+						}
 						rows := []core.Node{settingsRow(
-							m.T(showTrayKey),
-							m.T(showTrayDescKey),
+							showIcon,
+							iconDetail,
 							ui.Switch{
 								TestID:   "settings-show-tray",
-								Label:    m.T(showTrayKey),
+								Label:    showIcon,
 								Checked:  func() bool { return m.Prefs.Get().ShowTrayIcon },
 								OnChange: m.SetShowTrayIcon,
 							},
 						)}
 						rows = append(rows, settingsRow(
-							m.T("settings.tray.launch_at_login"),
-							m.T("settings.tray.launch_at_login_desc"),
+							locales.LaunchAtLogin(cx),
+							locales.LaunchAtLoginDetail(cx),
 							ui.Switch{
 								TestID:  "settings-launch-at-login",
-								Label:   m.T("settings.tray.launch_at_login"),
+								Label:   locales.LaunchAtLogin(cx),
 								Checked: func() bool { return m.Prefs.Get().LaunchAtLogin },
 								OnChange: func(on bool) {
 									m.UpdatePrefs(func(p UserPrefs) UserPrefs {
@@ -291,16 +289,16 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 							},
 						))
 						if runtime.GOOS == "darwin" {
-							desc := m.T("settings.tray.hide_dock_desc")
+							desc := locales.HideDockIconDetail(cx)
 							if !trayOn {
-								desc = m.T("settings.tray.hide_dock_need_menubar")
+								desc = locales.HideDockIconNeedsMenuBar(cx)
 							}
 							rows = append(rows, settingsRow(
-								m.T("settings.tray.hide_dock"),
+								locales.HideDockIcon(cx),
 								desc,
 								ui.Switch{
 									TestID:   "settings-hide-dock",
-									Label:    m.T("settings.tray.hide_dock"),
+									Label:    locales.HideDockIcon(cx),
 									Disabled: func() bool { return !m.Prefs.Get().ShowTrayIcon },
 									Checked:  func() bool { return m.Prefs.Get().ShowTrayIcon && m.Prefs.Get().HideDockIcon },
 									OnChange: func(on bool) {
@@ -317,17 +315,11 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 						}
 						return card(rows...)
 					})),
-					section(m.T("settings.about.section"), card(
+					section(locales.About(cx), card(
 						settingsRow(
-							m.Tf("settings.about.version_title", appVersionLabel(m)),
-							m.T("settings.about.updates_desc"),
-							ui.Button{
-								TestID:  "settings-check-updates",
-								Text:    m.T("settings.about.check_updates"),
-								Icon:    lucide.RefreshCw,
-								Variant: ui.ButtonSecondary,
-								OnPress: func() { updater.Check(cx) },
-							},
+							locales.AppVersion(cx, appVersionLabel(cx)),
+							locales.PersonalEditionManagedLocally(cx),
+							nil,
 						),
 					)),
 				},
@@ -337,13 +329,13 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 }
 
 func sshAgentSection(m *AppModel) core.Node {
-	return section(m.T("settings.ssh.section"), core.Dynamic(func(cx *core.Scope) core.Node {
+	return section(locales.SshAgent(m.Scope), core.Dynamic(func(cx *core.Scope) core.Node {
 		rows := []core.Node{settingsRow(
-			m.T("settings.ssh.enable"),
-			m.T("settings.ssh.enable_desc"),
+			locales.EnableSSHAgent(cx),
+			locales.EnableSSHAgentDetail(cx),
 			ui.Switch{
 				TestID:   "settings-ssh-agent",
-				Label:    m.T("settings.ssh.enable"),
+				Label:    locales.EnableSSHAgent(cx),
 				Checked:  func() bool { return m.Prefs.Get().SSHAgentEnabled },
 				OnChange: m.SetSSHAgentEnabled,
 			},
@@ -351,13 +343,23 @@ func sshAgentSection(m *AppModel) core.Node {
 		if !m.Prefs.Get().SSHAgentEnabled {
 			return card(rows...)
 		}
+		rows = append(rows, settingsRow(
+			locales.SshFollowVault(cx),
+			locales.SshFollowVaultDetail(cx),
+			ui.Switch{
+				TestID:   "settings-ssh-follow-vault",
+				Label:    locales.SshFollowVault(cx),
+				Checked:  func() bool { return m.Prefs.Get().SSHAgentFollowVault },
+				OnChange: m.SetSSHAgentFollowVault,
+			},
+		))
 		rows = append(rows, core.View{
-			Class: "flex-row items-center gap-3 ps-4 pe-2.5 py-2.5",
+			Class: "flex-row items-center gap-3 pl-4 pr-2.5 py-2.5",
 			Children: []core.Node{
 				core.View{
 					Class: "flex-1 gap-[3px] overflow-hidden",
 					Children: []core.Node{
-						core.Text{Class: "text-[13px] text-gv-fg", Content: m.T("settings.ssh.socket")},
+						core.Text{Class: "text-[13px] text-gv-fg", Content: locales.Socket(cx)},
 						core.Text{
 							TestID:     "settings-ssh-agent-socket",
 							Class:      "text-[12px] font-mono text-gv-fg2",
@@ -368,7 +370,7 @@ func sshAgentSection(m *AppModel) core.Node {
 				},
 				ui.Button{
 					TestID:  "settings-ssh-agent-copy",
-					Text:    m.T("settings.ssh.copy_env"),
+					Text:    locales.CopySSHAuthSock(cx),
 					Icon:    lucide.Copy,
 					Variant: ui.ButtonSecondary,
 					OnPress: m.CopySSHAuthSock,
@@ -380,7 +382,7 @@ func sshAgentSection(m *AppModel) core.Node {
 				Class: "flex-row items-center gap-2 px-4 py-2.5",
 				Children: []core.Node{
 					icon(lucide.TriangleAlert(), 13, "text-gv-warn"),
-					core.Text{TestID: "settings-ssh-agent-error", Class: "flex-1 text-[12px] text-gv-fg2", Content: m.Tf("settings.ssh.unavailable", msg)},
+					core.Text{TestID: "settings-ssh-agent-error", Class: "flex-1 text-[12px] text-gv-fg2", Content: locales.SshAgentUnavailable(cx, msg)},
 				},
 			})
 		}
@@ -388,35 +390,99 @@ func sshAgentSection(m *AppModel) core.Node {
 	}))
 }
 
-func appVersionLabel(m *AppModel) string {
+func appVersionLabel(cx *core.Scope) string {
 	info := core.App()
 	if info.Version == "" {
-		return m.T("settings.about.dev")
+		return locales.Development(cx)
 	}
 	if info.Development {
-		return m.Tf("settings.about.version_dev", info.Version)
+		return locales.DevelopmentVersion(cx, info.Version)
 	}
 	return info.Version
 }
 
+func trayLabel(cx *core.Scope) string {
+	if runtime.GOOS == "darwin" {
+		return locales.MenuBar(cx)
+	}
+	return locales.Tray(cx)
+}
+
+// languageRow chooses the language GoVault shows: the system's, or one of
+// Languages, each named in itself.
+func languageRow(cx *core.Scope, m *AppModel) core.Node {
+	opts := []ui.Option[string]{{Value: "", Label: locales.SystemDefault(cx)}}
+	for _, lang := range Languages {
+		opts = append(opts, ui.Option[string]{Value: lang.Tag, Label: lang.Name})
+	}
+	return settingsRow(
+		locales.Language(cx),
+		locales.LanguageDetail(cx),
+		ui.Select[string]{
+			TestID:   "settings-language",
+			Label:    locales.Language(cx),
+			Style:    core.Style{Width: core.Pt(172)},
+			Options:  opts,
+			Value:    func() string { return m.Prefs.Get().Language },
+			OnChange: m.SetLanguage,
+		},
+	)
+}
+
+// appearanceRow shows GoVault light, dark, or as the system does.
+func appearanceRow(cx *core.Scope, m *AppModel) core.Node {
+	return settingsRow(
+		locales.Appearance(cx),
+		locales.AppearanceDetail(cx),
+		ui.Select[string]{
+			TestID: "settings-appearance",
+			Label:  locales.Appearance(cx),
+			Style:  core.Style{Width: core.Pt(172)},
+			Options: []ui.Option[string]{
+				{Value: "", Label: locales.AppearanceSystem(cx)},
+				{Value: "light", Label: locales.AppearanceLight(cx)},
+				{Value: "dark", Label: locales.AppearanceDark(cx)},
+			},
+			Value:    func() string { return m.Prefs.Get().Appearance },
+			OnChange: m.SetAppearance,
+		},
+	)
+}
+
 func biometricRows(cx *core.Scope, m *AppModel, available, enabled bool) []core.Node {
-	label := m.Tf("settings.biometric.unlock_with", m.BiometricLabel())
+	label := locales.UnlockWith(cx, m.BiometricLabel())
 	if !available {
-		label = m.T("settings.biometric.unlock_touch_id")
+		unavailable := locales.WindowsHelloUnavailable(cx)
+		if runtime.GOOS == "darwin" {
+			label = locales.UnlockWith(cx, "Touch ID")
+			unavailable = locales.BiometricUnavailable(cx)
+		}
 		return []core.Node{settingsRow(
 			label,
-			m.T("settings.biometric.unavailable_desc"),
+			unavailable,
 			ui.Switch{
 				TestID:   "settings-biometric-toggle",
 				Label:    label,
-				Disabled: func() bool { return true },
-				Checked:  func() bool { return false },
+				Disabled: func() bool { return runtime.GOOS != "windows" || !enabled },
+				Checked:  func() bool { return runtime.GOOS == "windows" && enabled },
+				OnChange: func(on bool) {
+					if !on {
+						m.ToggleBiometric(cx, false)
+					}
+				},
 			},
 		)}
 	}
+	detail := locales.BiometricDetail(cx)
+	if runtime.GOOS == "windows" {
+		detail = locales.WindowsHelloDetail(cx)
+		if enabled && m.Prefs.Get().PersistentHello {
+			detail = locales.WindowsHelloPersistent(cx)
+		}
+	}
 	rows := []core.Node{settingsRow(
 		label,
-		m.T("settings.biometric.enabled_desc"),
+		detail,
 		ui.Switch{
 			TestID:   "settings-biometric-toggle",
 			Label:    label,
@@ -439,9 +505,9 @@ func biometricRows(cx *core.Scope, m *AppModel, available, enabled bool) []core.
 					Class:  "flex-1 text-[12px] text-gv-fg2",
 					ContentFunc: func() string {
 						if m.BiometricHardware.Get() {
-							return m.T("settings.biometric.hardware_enforced")
+							return locales.BiometricHardware(cx)
 						}
-						return m.Tf("settings.biometric.app_gated", m.BiometricLabel())
+						return locales.BiometricAppGated(cx, m.BiometricLabel())
 					},
 				},
 			},
@@ -449,11 +515,11 @@ func biometricRows(cx *core.Scope, m *AppModel, available, enabled bool) []core.
 	}
 	if enabled {
 		rows = append(rows, settingsRow(
-			m.T("settings.biometric.auto_prompt"),
-			m.Tf("settings.biometric.auto_prompt_desc", m.BiometricLabel()),
+			locales.PromptAutomatically(cx),
+			locales.PromptAutomaticallyDetail(cx, m.BiometricLabel()),
 			ui.Switch{
 				TestID:  "settings-biometric-autoprompt",
-				Label:   m.T("settings.biometric.auto_prompt"),
+				Label:   locales.PromptAutomatically(cx),
 				Checked: func() bool { return m.Prefs.Get().AutoPromptBiometric },
 				OnChange: func(on bool) {
 					m.UpdatePrefs(func(p UserPrefs) UserPrefs {
@@ -476,7 +542,7 @@ func settingsMetaRow(label string, value func() string) core.Node {
 		Class: "flex-row items-center justify-between gap-4 px-4 py-2.5",
 		Children: []core.Node{
 			core.Text{Class: "text-[13px] text-gv-fg", Content: label},
-			core.Text{MaxLines: 1, Class: "shrink text-[12.5px] text-gv-fg2 text-end", ContentFunc: value},
+			core.Text{MaxLines: 1, Class: "shrink text-[12.5px] text-gv-fg2 text-right", ContentFunc: value},
 		},
 	}
 }

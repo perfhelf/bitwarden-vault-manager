@@ -14,8 +14,8 @@ import (
 const (
 	kCFStringEncodingUTF8                = 0x08000100
 	kSecAccessControlBiometryCurrentSet  = 1 << 3
-	biometricKeychainService             = "GoVault Biometric Unlock"
-	biometricKeychainDefaultPromptReason = "unlock GoVault"
+	biometricKeychainService             = "GoVault Plus Biometric Unlock"
+	biometricKeychainDefaultPromptReason = "unlock GoVault Plus"
 )
 
 type cfFuncs struct {

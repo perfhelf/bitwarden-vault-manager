@@ -80,8 +80,9 @@ func TestLockDoesNotAutoPromptTouchID(t *testing.T) {
 	var model *AppModel
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		model = NewAppModel(cx, svc, PlatformHooks{Secrets: noSecrets{}})
+		model.UpdatePrefs(func(p UserPrefs) UserPrefs { p.AccountID = "acct"; return p })
 		model.UpdatePrefs(func(p UserPrefs) UserPrefs {
-			p.AccountID, p.BiometricEnabled, p.AutoPromptBiometric = "acct", true, true
+			p.BiometricEnabled, p.AutoPromptBiometric = true, true
 			return p
 		})
 		model.SetMainWindowVisible(true)

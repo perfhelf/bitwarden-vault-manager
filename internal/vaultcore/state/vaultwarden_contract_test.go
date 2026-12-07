@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -115,5 +116,91 @@ func TestVaultwardenAcceptsACreate(t *testing.T) {
 	}
 	if d.EncryptedFor != env.profileID {
 		t.Fatalf("encryptedFor = %q, want %q", d.EncryptedFor, env.profileID)
+	}
+}
+
+func TestVaultwardenAcceptsEveryKindOfItemWrite(t *testing.T) {
+	env := newVaultTestEnv(t)
+	svc := loggedInTestService(t, env)
+	ctx := context.Background()
+	check := func(what string) {
+		t.Helper()
+		env.mu.Lock()
+		body := append([]byte(nil), env.lastBody...)
+		env.mu.Unlock()
+		d, err := decodeAsVaultwarden(body)
+		if err != nil || d.EncryptedFor != env.profileID {
+			t.Fatalf("%s: Vaultwarden 1.37.5 would answer 422: %v (encryptedFor %q)", what, err, d.EncryptedFor)
+		}
+	}
+	for what, change := range map[string]func(c *Cipher){
+		"favorite":    func(c *Cipher) { c.Favorite = !c.Favorite },
+		"folder move": func(c *Cipher) { c.FolderID = nil },
+		"rename":      func(c *Cipher) { c.Name = "Renamed" },
+	} {
+		c, _ := svc.GetCipher("c-1")
+		change(c)
+		if _, err := svc.SaveCipher(ctx, c); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		check(what)
+	}
+	// A clone or an import creates a new item from a copy of another.
+	c, _ := svc.GetCipher("c-1")
+	c.ID, c.Key, c.Name = "", nil, "GitHub (Copy)"
+	if _, err := svc.SaveCipher(ctx, c); err != nil {
+		t.Fatal(err)
+	}
+	check("clone")
+}
+
+func TestEncryptedForIsTheSessionUser(t *testing.T) {
+	env := newVaultTestEnv(t)
+	svc := loggedInTestService(t, env)
+	if _, err := svc.SaveCipher(context.Background(), &Cipher{Type: api.CipherTypeSecureNote, Name: "x", SecureNote: &SecureNote{}}); err != nil {
+		t.Fatal(err)
+	}
+	env.mu.Lock()
+	body := append([]byte(nil), env.lastBody...)
+	env.mu.Unlock()
+	if d, err := decodeAsVaultwarden(body); err != nil || d.EncryptedFor != env.profileID {
+		t.Fatalf("encryptedFor = %q, %v; want the profile ID %q", d.EncryptedFor, err, env.profileID)
+	}
+}
+
+func TestEmailKeyedSessionGetsItsUserIDFromSync(t *testing.T) {
+	env := newVaultTestEnv(t)
+	env.profileID = "" // the server sent no profile ID at sign-in
+	svc := loggedInTestService(t, env)
+	if svc.accountID == "" {
+		t.Fatal("no account")
+	}
+
+	// Without an ID from the server, nothing is written.
+	if _, err := svc.SaveCipher(context.Background(), &Cipher{Type: api.CipherTypeSecureNote, Name: "x", SecureNote: &SecureNote{}}); !errors.Is(err, ErrAccountIDUnknown) {
+		t.Fatalf("save without a server user ID = %v, want ErrAccountIDUnknown", err)
+	}
+	env.mu.Lock()
+	sent := env.lastBody
+	env.mu.Unlock()
+	if sent != nil {
+		t.Fatalf("a write was sent without encryptedFor: %s", sent)
+	}
+
+	// The server now sends it: the save syncs, learns it and sends it.
+	env.mu.Lock()
+	env.profileID = "uuid-of-alice"
+	env.mu.Unlock()
+	if _, err := svc.SaveCipher(context.Background(), &Cipher{Type: api.CipherTypeSecureNote, Name: "y", SecureNote: &SecureNote{}}); err != nil {
+		t.Fatal(err)
+	}
+	env.mu.Lock()
+	body := append([]byte(nil), env.lastBody...)
+	env.mu.Unlock()
+	if d, err := decodeAsVaultwarden(body); err != nil || d.EncryptedFor != "uuid-of-alice" {
+		t.Fatalf("encryptedFor = %q, %v; want the ID the sync gave", d.EncryptedFor, err)
+	}
+	if svc.accountID == "uuid-of-alice" {
+		t.Fatal("the local storage key changed; it must stay as the vault was saved")
 	}
 }

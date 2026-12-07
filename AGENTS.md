@@ -1,40 +1,47 @@
-# Bitwarden Vault Manager（GoVault 个人增强版）项目长期记忆
+# Bitwarden Vault Manager（GoVault Plus 个人增强版）项目长期记忆
 
 > **唯一真值文件**：本文件为 `/Users/User/Documents/tools/bitwarden` 的长期架构记忆与开发纪律真值；`CLAUDE.md` 与 `GEMINI.md` 均指向本文件。
 
 ---
 
-## 1. 项目定位与演进背景
+## 1. 项目定位、独立身份与演进背景
 
 - **本地路径**：`/Users/User/Documents/tools/bitwarden`
 - **GitHub 远端（`origin`）**：`https://github.com/perfhelf/bitwarden-vault-manager.git`（主分支：`main`）
+- **上游跟踪远端（`upstream`）**：`https://github.com/txchen/govault.git`（MIT License，完整保留原 `LICENSE` 与原作者版权归属）
 - **本地全量备份**：`/Volumes/大容量储存/github/bitwarden.git`（通过 `lgit push` 维护双端一致）
-- **上游项目**：[`txchen/govault`](https://github.com/txchen/govault)（MIT License，完整保留原 `LICENSE` 与原作者版权归属）
+- **独立应用身份与禁自动更新铁律**：
+  - **应用名称**：`GoVault Plus`（安装路径：`/Applications/GoVault Plus.app`）
+  - **Bundle ID**：`dev.perfhelf.govault`（完全独立于上游 `dev.txchen.govault`，数据/缓存目录隔离至 `~/Library/Application Support/dev.perfhelf.govault`）
+  - **Keychain 服务隔离**：`GoVault Plus Biometric Unlock`、`GoVault Plus Local Unlock`
+  - **macOS 固定签名**：`Apple Development: perfhelf@gmail.com (QTUGSL77JN)`（TeamIdentifier / `clitool.TeamID = "DX2P24R6XF"`，兼容 Apple Development / Developer ID）
+  - **彻底移除上游自动更新**：`cmd/govault/nsgo.yaml` 删除 `release:` 与 `updates:` 配置；`cmd/govault/` 与 `cmd/govault/ui/` 零 `github.com/nsgo-dev/nsgo/updater` 导入，彻底移除菜单栏、托盘与设置页的 `Check for Updates` 入口，杜绝任何上游自动更新覆盖个人增强版。
+  - **Go Module 路径**：保持 `module github.com/txchen/govault`，避免百处 import 改写，方便后续 `/bitwarden 合并更新` 增量吸收上游更新。
 - **演进记录**：
-  1. **旧版（Web 版，已退役）**：原为 Vite/JS 前端 + Cloudflare Pages Functions，曾托管于 `https://bitwarden.xuebz.com`。已于 `2026-11-22` 彻底下线并清空 Cloudflare Pages 项目 `bitwarden-vault-manager`、自定义域与 DNS CNAME；最后一版源码保留在只读标签 `archive/web-v1`（`bb8ffa2`）。
-  2. **现役版（原生 Go 桌面端，独立维护）**：`2026-11-22` 基于上游 `txchen/govault`（基线 `277686dc`）完整迁入 8 大增强模块与 6 语言/RTL 集成版（合入提交 `9096df9`）。
-  3. **上游沟通结论**：
-     - [`txchen/govault#1`](https://github.com/txchen/govault/issues/1)：上游作者认可代码规范与安全不变量，但出于密码管理器逐行代码审计成本，现阶段不接收外部功能 PR；作者表示 `API Key 登录` 与 `i18n` 已在其官方 Roadmap 中并将参考 `perfhelf/govault` 分支自行实现。
-     - [`txchen/govault#3`](https://github.com/txchen/govault/issues/3)：已提交统一 Feature Request Issue，完整陈述大密码库日常治理工作流需求并附本仓与参考 Fork 链接。
-     - 公开 Fork `https://github.com/perfhelf/govault` 保留不动，方便上游参考与后续比对。
-  4. **当前维护方针**：以**自用与独立维护个人增强版**为主；未来如需吸收上游 `txchen/govault` 的安全修复或底层改进，应按需 cherry-pick / 审慎合并，严禁粗暴覆盖本仓已有增强特性。
+  1. **旧版（Web 版，已退役）**：原为 Vite/JS 前端 + Cloudflare Pages Functions（`archive/web-v1` / `bb8ffa2`），已于 `2026-11-22` 下线。
+  2. **v0.3.1 个人增强版（归档标签 `archive/personal-v0.3-pre-merge`）**：`2026-11-22` 基于上游 `277686dc` 迁入 8 大增强模块与 6 语言/RTL。
+  3. **现役版（v0.9.5 个人增强版 · GoVault Plus）**：`2026-12-07` 完成自适应升级合并至上游 `txchen/govault` `v0.9.5`（NSGo `v0.5.0`、Go `1.27.4`），完整吸收上游多账号切换、设备本地 PIN/密码解锁、`gv` CLI、全局快捷键、用户名/密码生成弹窗、Argon2id Bitwarden Cloud prelogin 修复、Vaultwarden 422 `encryptedFor` 修复、新设备验证与 macOS Dock 隐藏修复，同时完整保留并移植全部个人独占增强能力，并修复上游 `v0.9.5` 搜索索引机密字段的安全回退。
+- **日常维护技能**：使用 `/bitwarden`（`/bitwarden status`、`/bitwarden 合并更新`、`/bitwarden snapshot`、`/bitwarden install`）按自适应退让/保留策略跟踪上游更新。
 
 ---
 
-## 2. 已集成的 8 大增强能力（详见 `docs/PR-ROADMAP.md`）
+## 2. 自适应功能矩阵（保留个人独占 vs 采纳上游原生）
 
-1. **Personal API Key 登录 + 官方服务器预设**：支持 `grant_type=client_credentials`（Master Password 仅本地派生验证），登录页提供 `bitwarden.com` / `bitwarden.eu` 快捷填充（遵循 `ReSignInServer` 锁定）。
-2. **加密便携 `.gvprofile` 登录配置**：AES-GCM + Argon2id/PBKDF2 容器，支持拖拽与文件选择器导入导出，严禁存放 Master Password，`DisallowUnknownFields`，导出权限 `0600`。
-3. **多选与批量操作**：覆盖主 Vault 列表、回收站、Dead URLs 与 Duplicates 视图，支持批量移入文件夹（共享 `batch-folder-dialog`）、批量移入回收站、恢复与确认后永久删除。
-4. **增强本地 Vault Health 与无法解密条目修复**：100% 本地加权 0–100 分、9 项检查、活跃登录 Passkey（`Fido2Credentials[i].Unreadable`）损坏检测、无法解密条目诊断弹窗（`health-unreadable-dialog`）、单条服务端 `RefetchCipher` 重拉恢复、个人无法解密条目直接移入回收站（自动忽略回收站中无法解密条目）。
-5. **智能登录去重与安全合并**：Exact / Same-Site 本地分析、Same-Site 按用户名子分组 + 条目级复选框（未勾选保留条目显示 `Untouched`）、页内搜索、反选、单组合并（`Merge Group`）、合并后自定义标题、可选基础域名 URI 简化，并与 Batch Ops 联动。
-6. **可选本地网站可达性扫描（`Website Check`）**：严格手动触发，仅探测 origin（`scheme://host[:port]/`），跳过主流域名与内网/环回地址，支持勾选后批量移动/移入回收站。
-7. **6 语言本地化与完整逻辑 RTL**：内置 `en`、`zh-CN`、`fr`、`de`、`es`、`ar`（`internal/vaultcore/i18n/locales/*.json`，当前共 **854** 键全对齐），运行时无重启切换，阿拉伯语完整 RTL 镜像。
-8. **列表排序、快捷筛选、非机密扩展搜索与外观/Demo**：
-   - 4 种排序（名称 A–Z / Z–A、最近/最早修改）；
-   - 7 项 AND 快捷筛选胶囊（`Has Passkey`、`Has TOTP`、`No URL`、`No Folder`、`HTTP`、`Weak PW`、`Empty PW`）；
-   - 非机密扩展搜索（非隐藏 Custom Fields、Card 品牌/持卡人/卡号后 4 位、排除 SSN/Passport/License 的 Identity 字段、SSH Fingerprint/PublicKey）；
-   - 列表行 Passkey 图标、Settings/登录页主题覆盖（`system` / `light` / `dark`）、独立 Demo 体验窗（`OpenDemoWindow()`）。
+### 保留并维护的 8 项个人独占优势
+1. **Personal API Key GUI 登录**：基于上游 `api.Client.LoginAPIKey` 补齐 `state.Service.LoginWithAPIKey` 与登录页 Password/API Key 双模式切换（Master Password 仅本地派生验证，绝不外发）。
+2. **加密便携 `.gvprofile` 登录配置**：`internal/vaultcore/loginprofile`（AES-GCM + Argon2id/PBKDF2 容器、禁止存 Master Password、`DisallowUnknownFields`、`0600` 原子写入），支持登录页拖拽/文件选择器导入与设置页加密导出。
+3. **增强本地 Vault Health（0–100 评分 + 10 项检查 + 无法解密修复）**：在保留上游 5 项检查（复用/弱密码/过期卡片/HTTP/重复分组）基础上，叠加 0–100 加权评分与高中低风险分布、空密码、超 1 年未换密码、缺 URL、缺标题、活跃登录 Passkey 损坏检测（`Fido2Credentials[i].Unreadable`）、诊断弹窗（`health-unreadable-dialog`）、单条 `RefetchCipher` 重拉恢复与个人无法解密条目软删入回收站，并在重复分组提供直达智能去重入口。
+4. **智能登录去重与安全合并（`RouteDedup`）**：`internal/vaultcore/dedup` + `cmd/govault/ui/dedup.go` — 100% 本地纯内存分析，Exact / Same-Site 分组、Same-Site 按用户名子分组与条目级勾选（未勾选标记 `Untouched`）、页内搜索、反选、自定义标题、URI 简化、Path A 纯删 / Path B 安全合并（保留 Passkey/TOTP/附件/备注），冗余条目一律软删至回收站，并联动批量移入文件夹与批量移入回收站。
+5. **可选本地网站可达性扫描（`RouteURLCheck`）**：`internal/vaultcore/urlcheck` + `cmd/govault/ui/urlcheck.go` — 严格手动触发，仅探测 origin（`scheme://host[:port]/`），跳过主流大站与内网/环回地址，支持单条/批量移入文件夹与移入回收站，锁屏/登出立即清空结果。
+6. **非机密扩展搜索安全加固**：修正上游 `v0.9.5` `internal/vaultcore/state/search.go` 的安全回退——严禁索引隐藏自定义字段、完整卡号、CVV、SSN/护照/驾照号或 SSH 私钥；仅索引非隐藏字段、卡品牌/持卡人/卡号后 4 位、非机密身份字段与 SSH 公钥/指纹。
+7. **7 项可折叠 AND 快捷筛选胶囊**：`Has Passkey`、`Has TOTP`、`No URL`、`No Folder`、`HTTP`、`Weak PW`、`Empty PW`（`weak-pw`/`empty-pw` 严格遵守 `effectiveHidePasswordLocked`）。
+8. **登录页独立 Demo 体验窗**：`DesktopShell.OpenDemoWindow()` + `PlatformHooks.OpenDemo` + 登录页 `Try Demo Vault` 入口。
+
+### 已由上游 v0.9.5 完整吸收并平滑退让采纳的原生能力
+- 官方服务器预设（US / EU / Self-hosted，`login.go`）
+- 主列表与回收站多选批量操作（`selection.go`，`dedup.go`/`urlcheck.go` 通过共享 `toolfolder.go` 复用 `MoveCiphers`/`SoftDeleteCipher`）
+- NSGo 原生 10 语言 ICU YAML 本地化（`cmd/govault/locales/{en,de,es,fr,ja,ko,pt-BR,ru,zh-Hans,zh-Hant}.yaml`）
+- 列表 4 种排序（`listsort.go`）、列表行 Passkey 徽标、外观主题覆盖（`system`/`light`/`dark`）
 
 ---
 
@@ -50,37 +57,44 @@
    - 扩展搜索**严禁**索引隐藏自定义字段、完整卡号、CVV、SSN/护照/驾照号或 SSH 私钥。
    - `weak-pw` / `empty-pw` 筛选**必须**尊重 `HidePassword`（`effectiveHidePasswordLocked`），杜绝组织隐藏密码的旁路探测。
    - 只读组织条目（`ReadOnly`）与 `HidePassword` 条目禁止批量修改或去重合并；去重冗余条目一律软删至回收站（`SoftDeleteCipher`），严禁硬删。
-   - 所有网络/后台异步任务必须受 `SessionContext`、`LockGeneration()`、`SyncOffline`、`LocalOnly` 守卫，锁屏/登出/切路由时清空临时状态与勾选集。
-4. **i18n 与 RTL 硬约束**：
-   - 任何新增用户可见文案必须使用 `m.T` / `m.Tf`，并同步补齐 `internal/vaultcore/i18n/locales/{en,zh-CN,fr,de,es,ar}.json` 全部 6 个文件，保持键名与 `fmt` 占位符完全一致。
-   - UI 布局**严禁**使用物理方向 Tailwind 类（`pl-`、`pr-`、`ml-`、`mr-`、`left-`、`right-`、`text-left`、`text-right`），统一使用逻辑类（`ps-`、`pe-`、`ms-`、`me-`、`start-`、`end-`、`text-start`、`text-end`）及 `rtlSVG` / `rtlIcon`。
+   - 所有网络/后台异步任务必须受 `SessionContext`、`LockGeneration()`、`SyncOffline`、`LocalOnly` 守卫，锁屏/登出/休眠时清空临时状态与勾选集。
+4. **身份与自动更新禁令**：
+   - 严禁重新引入 `github.com/nsgo-dev/nsgo/updater`、`dev.txchen.govault`、`release.github: txchen/govault` 或 `updates.automatic: true`。
+5. **10 语言 i18n 硬约束**：
+   - 任何新增用户可见文案必须写入 `cmd/govault/locales/en.yaml` 及全部 9 份翻译 YAML（`de`, `es`, `fr`, `ja`, `ko`, `pt-BR`, `ru`, `zh-Hans`, `zh-Hant`），运行 `CGO_ENABLED=0 go tool nsgo i18n ./cmd/govault` 重新生成 `catalog_gen.go`，并确保 `go test ./cmd/govault/locales/...`（含 `TestEveryMessageIsUsed`）100% 通过。
    - 禁止破坏既有 `TestID`，避免现有 UI 自动化测试失效。
 
 ---
 
-## 4. 常用开发、校验与自用打包注意事项
+## 4. 常用开发、校验与自用打包命令
 
 ```bash
 export PATH="/opt/homebrew/bin:$PATH"
 
-# 格式化检查
+# 1. 格式化检查
 test -z "$(gofmt -l .)"
 
-# 全量竞态测试（含 i18n 键/占位符一致性测试）
+# 2. 重新生成 10 语言 catalog（修改 locales/*.yaml 后运行）
+CGO_ENABLED=0 go tool nsgo i18n ./cmd/govault
+
+# 3. NSGo 配置与目录检查
+CGO_ENABLED=0 go tool nsgo check ./cmd/govault
+
+# 4. 全量竞态测试（含 i18n / 安全 / UI 自动化测试）
 CGO_ENABLED=0 go test -race -count=1 ./...
 
-# 三端静态检查
+# 5. 三端静态检查
 CGO_ENABLED=0 go vet ./...
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet ./...
 
-# 快速构建验证
-CGO_ENABLED=0 go build -o /tmp/govault ./cmd/govault && rm -f /tmp/govault
+# 6. 构建 macOS ARM64 应用包并固定签名安装到 /Applications/GoVault Plus.app
+./scripts/build-release.sh -target macos_arm64
+APP="dist/GoVault Plus-0.9.5-macos_arm64/GoVault Plus.app"
+codesign --force --options runtime --sign "465729F023567E4D0089477C3D5B9EF0F039EBE9" "$APP/Contents/MacOS/gv"
+codesign --force --deep --options runtime --sign "465729F023567E4D0089477C3D5B9EF0F039EBE9" "$APP"
+codesign --verify --deep --strict --verbose=2 "$APP"
 ```
-
-### ⚠️ 独立自用打包特别提醒（`cmd/govault/nsgo.yaml`）
-- 当前 `cmd/govault/nsgo.yaml` 仍沿用上游配置：`id: dev.txchen.govault`、`release.github: txchen/govault`、`updates.automatic: true`。
-- 在构建长期自用的 macOS / Windows 安装包前，**务必确认调整 `updates.automatic: false` 或更换独立应用标识与发布源**，防止内置自动更新机制用上游官方原版覆盖我们的个人增强版。
 
 ---
 
@@ -88,4 +102,4 @@ CGO_ENABLED=0 go build -o /tmp/govault ./cmd/govault && rm -f /tmp/govault
 
 - **双推要求**：推送前先核对 `git remote -v` 确认为 `perfhelf/bitwarden-vault-manager`，先云端保护性推送 `git push origin main`，再同步执行本地外置盘全量推送：
   `python3 ~/.claude/hooks/local_github_push.py push /Users/User/Documents/tools/bitwarden -m "<提交说明>"`
-- **提交安全红线**：严禁将 `.env*`、个人密钥、`.gvprofile` 实盘文件或 `.claude-guardian/` 提交至 Git。
+- **提交安全红线**：严禁将 `.env*`、个人密钥、`*.gvprofile` 实盘文件或 `.claude-guardian/` 提交至 Git（均已加入 `.gitignore`）。

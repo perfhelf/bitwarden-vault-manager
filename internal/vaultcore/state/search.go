@@ -6,13 +6,10 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/txchen/govault/internal/vaultcore/api"
 )
-
-const fieldTypeHidden = 1
 
 type scoredSummary struct {
 	summary CipherSummary
@@ -22,10 +19,13 @@ type scoredSummary struct {
 // SearchCiphers filters and ranks ciphers without network calls or external
 // package cycles. Used directly by offline/demo/test services as well as Service.
 func SearchCiphers(ciphers map[string]*Cipher, query string, filter SearchFilter) []CipherSummary {
-	return SearchCiphersWith(ciphers, query, filter, nil, nil)
+	return searchCiphers(ciphers, query, filter, func(c *Cipher) bool { return c.HidePassword })
 }
 
-func SearchCiphersWith(ciphers map[string]*Cipher, query string, filter SearchFilter, isHidden func(*Cipher) bool, isReadOnly func(*Cipher) bool) []CipherSummary {
+// searchCiphers lists the ciphers filter selects that match query. hidden
+// reports an item whose passwords the user may not see, which search and
+// password quick filters treat strictly so hidden passwords cannot be probed.
+func searchCiphers(ciphers map[string]*Cipher, query string, filter SearchFilter, hidden func(*Cipher) bool) []CipherSummary {
 	q := strings.ToLower(strings.TrimSpace(query))
 	var matches []scoredSummary
 
@@ -33,17 +33,14 @@ func SearchCiphersWith(ciphers map[string]*Cipher, query string, filter SearchFi
 		if c == nil {
 			continue
 		}
-		hidden := c.HidePassword
-		if isHidden != nil {
-			hidden = hidden || isHidden(c)
+		isHidden := c.HidePassword
+		if hidden != nil {
+			isHidden = isHidden || hidden(c)
 		}
-		if !matchesFilter(c, filter, hidden) {
+		if !matchesFilter(c, filter, isHidden) {
 			continue
 		}
 		summary := summarizeCipher(c)
-		if isReadOnly != nil {
-			summary.ReadOnly = isReadOnly(c)
-		}
 		if q == "" {
 			matches = append(matches, scoredSummary{summary: summary, score: 0})
 			continue
@@ -53,77 +50,18 @@ func SearchCiphersWith(ciphers map[string]*Cipher, query string, filter SearchFi
 		}
 	}
 
-	sortScoredSummaries(matches, q, filter.Sort)
+	slices.SortFunc(matches, func(a, b scoredSummary) int {
+		if a.score != b.score {
+			return b.score - a.score
+		}
+		return strings.Compare(strings.ToLower(a.summary.Name), strings.ToLower(b.summary.Name))
+	})
 
 	out := make([]CipherSummary, len(matches))
 	for i, m := range matches {
 		out[i] = m.summary
 	}
 	return out
-}
-
-func sortScoredSummaries(matches []scoredSummary, q string, sortMode SearchSort) {
-	slices.SortFunc(matches, func(a, b scoredSummary) int {
-		if q != "" && (sortMode == "" || sortMode == SortNameAsc) {
-			if a.score != b.score {
-				return b.score - a.score
-			}
-			return compareSummaryName(a.summary, b.summary)
-		}
-		switch sortMode {
-		case SortNameDesc:
-			if c := strings.Compare(strings.ToLower(b.summary.Name), strings.ToLower(a.summary.Name)); c != 0 {
-				return c
-			}
-			return strings.Compare(a.summary.ID, b.summary.ID)
-		case SortModifiedDesc:
-			if c := compareModified(a.summary.RevisionDate, b.summary.RevisionDate, true); c != 0 {
-				return c
-			}
-			return compareSummaryName(a.summary, b.summary)
-		case SortModifiedAsc:
-			if c := compareModified(a.summary.RevisionDate, b.summary.RevisionDate, false); c != 0 {
-				return c
-			}
-			return compareSummaryName(a.summary, b.summary)
-		default:
-			return compareSummaryName(a.summary, b.summary)
-		}
-	})
-}
-
-func compareSummaryName(a, b CipherSummary) int {
-	if c := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); c != 0 {
-		return c
-	}
-	return strings.Compare(a.ID, b.ID)
-}
-
-func compareModified(a, b *time.Time, desc bool) int {
-	aZero := a == nil || a.IsZero()
-	bZero := b == nil || b.IsZero()
-	if aZero != bZero {
-		if aZero {
-			return 1
-		}
-		return -1
-	}
-	if aZero {
-		return 0
-	}
-	if a.Equal(*b) {
-		return 0
-	}
-	if desc {
-		if a.After(*b) {
-			return -1
-		}
-		return 1
-	}
-	if a.Before(*b) {
-		return -1
-	}
-	return 1
 }
 
 func matchesFilter(c *Cipher, filter SearchFilter, hidden bool) bool {
@@ -333,6 +271,16 @@ func pwClassesAndEntropy(runes []rune) (int, float64) {
 	return classes, effective * math.Log2(float64(max(pool, 1)))
 }
 
+// fieldHidden is the custom field type whose value is sensitive and never searched.
+const fieldHidden = 1
+
+// scoreCipher matches q against non-secret fields only: item name, subtitle,
+// websites, notes, non-hidden custom fields, card brand/holder/last-4 digits,
+// non-secret identity fields, and SSH key fingerprint/public key.
+//
+// Security invariant: hidden custom field values, passwords, TOTP secrets,
+// full card numbers, CVV/security codes, SSN/passport/license numbers,
+// SSH private keys, and passkey key material are NEVER searched.
 func scoreCipher(c *Cipher, summary CipherSummary, q string) (int, bool) {
 	best := 0
 	matched := false
@@ -358,40 +306,34 @@ func scoreCipher(c *Cipher, summary CipherSummary, q string) (int, bool) {
 			check(u.URI, 5)
 		}
 	}
+	check(c.Notes, 2)
 	for _, f := range c.Fields {
-		check(f.Name, 4)
-		if f.Type != fieldTypeHidden {
+		check(f.Name, 3)
+		if f.Type != fieldHidden {
 			check(f.Value, 3)
 		}
 	}
-	if c.Card != nil {
-		check(c.Card.CardholderName, 4)
-		check(c.Card.Brand, 4)
-		if last4 := cardLastFour(c.Card.Number); last4 != "" {
+	if k := c.Card; k != nil {
+		check(k.Brand, 4)
+		check(k.CardholderName, 4)
+		if last4 := cardLastFour(k.Number); last4 != "" {
 			check(last4, 4)
 		}
 	}
-	if c.Identity != nil {
+	if k := c.SSHKey; k != nil {
+		check(k.KeyFingerprint, 4)
+		check(k.PublicKey, 2)
+	}
+	if i := c.Identity; i != nil {
+		check(strings.Join(strings.Fields(i.FirstName+" "+i.MiddleName+" "+i.LastName), " "), 5)
 		for _, v := range []string{
-			c.Identity.FirstName,
-			c.Identity.MiddleName,
-			c.Identity.LastName,
-			c.Identity.Username,
-			c.Identity.Company,
-			c.Identity.Email,
-			c.Identity.Phone,
-			c.Identity.City,
-			c.Identity.State,
-			c.Identity.Country,
+			i.Title, i.Address1, i.Address2, i.Address3,
+			i.City, i.State, i.PostalCode, i.Country,
+			i.Company, i.Email, i.Phone, i.Username,
 		} {
 			check(v, 4)
 		}
 	}
-	if c.SSHKey != nil {
-		check(c.SSHKey.KeyFingerprint, 4)
-		check(c.SSHKey.PublicKey, 2)
-	}
-	check(c.Notes, 2)
 
 	return best, matched
 }

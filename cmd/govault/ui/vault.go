@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
@@ -29,7 +30,7 @@ func UnlockedShellView(cx *core.Scope, m *AppModel) core.Node {
 		},
 		Children: []core.Node{
 			sidebarView(cx, m),
-			paneHandle(cx, m, "sidebar-resize", m.SidebarW, func(w float32) (float32, float32) {
+			paneHandle(cx, "sidebar-resize", m.SidebarW, func(w float32) (float32, float32) {
 				sw, _ := ClampPaneWidths(w, m.ListW.Get(), shellW.Get())
 				return sw, DefaultSidebarWidth
 			}, m.PersistPaneWidths),
@@ -50,16 +51,16 @@ func UnlockedShellView(cx *core.Scope, m *AppModel) core.Node {
 										ContentFunc: func() string {
 											switch {
 											case m.LocalOnly.Get():
-												return m.T("banner.local_only")
+												return locales.SignInAgainToSync(cx)
 											case m.SyncState.Get() == SyncAuthExpired:
-												return m.T("banner.session_expired")
+												return locales.SessionExpiredBanner(cx)
 											}
-											return m.T("banner.creds_unsaved")
+											return locales.SignInNotSaved(cx)
 										},
 									},
 									ui.Button{
 										TestID:  "signin-banner-action",
-										Text:    m.T("banner.sign_in_again"),
+										Text:    locales.SignInAgain(cx),
 										Variant: ui.ButtonSecondary,
 										Size:    ui.SizeSmall,
 										OnPress: m.SignInAgain,
@@ -73,15 +74,16 @@ func UnlockedShellView(cx *core.Scope, m *AppModel) core.Node {
 						case RouteGenerator:
 							return GeneratorView(cx, m)
 						case RouteSettings:
-							return SettingsView(cx, m)
+							// Keep mount-time preference reads out of the route selector.
+							return core.Func(func(cx *core.Scope) core.Node { return SettingsView(cx, m) })
 						case RouteHealth:
 							return HealthView(cx, m)
-						case RouteImport:
-							return ImportView(cx, m)
 						case RouteDedup:
 							return DedupView(cx, m)
 						case RouteURLCheck:
 							return URLCheckView(cx, m)
+						case RouteImport:
+							return ImportView(cx, m)
 						default:
 							return vaultSplitPanes(cx, m, shellW)
 						}
@@ -93,41 +95,49 @@ func UnlockedShellView(cx *core.Scope, m *AppModel) core.Node {
 }
 
 func (m *AppModel) filterTitle() string {
+	cx := m.Scope
 	switch m.Route.Get() {
 	case RouteGenerator:
-		return m.T("nav.generator")
+		return locales.Generator(cx)
 	case RouteSettings:
-		return m.T("nav.settings")
+		return locales.Settings(cx)
 	case RouteHealth:
-		return m.T("nav.health")
-	case RouteImport:
-		return m.T("nav.import")
+		return locales.VaultHealth(cx)
 	case RouteDedup:
-		return m.T("nav.dedup")
+		return locales.DedupTitle(cx)
 	case RouteURLCheck:
-		return m.T("nav.urlcheck")
+		return locales.UrlCheckTitle(cx)
+	case RouteImport:
+		return locales.ImportTitle(cx)
 	}
 	if m.SearchIsGlobal() {
-		return m.T("nav.all_items")
+		return locales.AllItems(cx)
 	}
 	return m.sectionTitle()
 }
 
+// typePluralLabel names the sidebar category of an item type.
+func typePluralLabel(cx *core.Scope, t api.CipherType) string {
+	switch t {
+	case api.CipherTypeLogin:
+		return locales.TypeLogins(cx)
+	case api.CipherTypeCard:
+		return locales.TypeCards(cx)
+	case api.CipherTypeIdentity:
+		return locales.TypeIdentities(cx)
+	case api.CipherTypeSecureNote:
+		return locales.TypeSecureNotes(cx)
+	case api.CipherTypeSSHKey:
+		return locales.TypeSSHKeys(cx)
+	}
+	return locales.AllItems(cx)
+}
+
 func (m *AppModel) sectionTitle() string {
+	cx := m.Scope
 	f := m.SidebarFilter.Get()
 	if f.Type != nil {
-		switch *f.Type {
-		case api.CipherTypeLogin:
-			return m.T("nav.logins")
-		case api.CipherTypeCard:
-			return m.T("nav.cards")
-		case api.CipherTypeIdentity:
-			return m.T("nav.identities")
-		case api.CipherTypeSecureNote:
-			return m.T("nav.secure_notes")
-		case api.CipherTypeSSHKey:
-			return m.T("nav.ssh_keys")
-		}
+		return typePluralLabel(cx, *f.Type)
 	}
 	if f.CollectionID != "" {
 		for _, col := range m.Collections.Get() {
@@ -135,7 +145,7 @@ func (m *AppModel) sectionTitle() string {
 				return col.Name
 			}
 		}
-		return m.T("nav.collection_fallback")
+		return locales.Collection(cx)
 	}
 	if f.FolderID != "" {
 		for _, folder := range m.Folders.Get() {
@@ -143,19 +153,19 @@ func (m *AppModel) sectionTitle() string {
 				return folder.Name
 			}
 		}
-		return m.T("nav.folder_fallback")
+		return locales.Folder(cx)
 	}
 	switch f.Category {
 	case state.FilterFavorites:
-		return m.T("nav.favorites")
+		return locales.Favorites(cx)
 	case state.FilterTrash:
-		return m.T("nav.trash")
+		return locales.Trash(cx)
 	case state.FilterArchive:
-		return m.T("nav.archive")
+		return locales.Archive(cx)
 	case state.FilterNoFolder:
-		return m.T("nav.no_folder")
+		return locales.NoFolder(cx)
 	}
-	return m.T("nav.all_items")
+	return locales.AllItems(cx)
 }
 
 func topToolbar(cx *core.Scope, m *AppModel) core.Node {
@@ -186,15 +196,15 @@ func topToolbar(cx *core.Scope, m *AppModel) core.Node {
 		}
 	}
 	return core.View{
-		Class:   "flex-row items-center gap-3 ps-3 pe-3 border-b border-gv-line bg-gv-list",
+		Class:   "flex-row items-center gap-3 pl-3 pr-3 border-b border-gv-line bg-gv-list",
 		Style:   core.Style{Height: core.Pt(titleBarHeight)},
 		Desktop: dragRegion(),
 		Children: []core.Node{
 			core.View{
 				Class: "flex-row items-center gap-0.5",
 				Children: []core.Node{
-					navButton("toolbar-back", m.T("toolbar.back"), rtlIcon(cx, lucide.ChevronLeft, lucide.ChevronRight), m.CanGoBack.Get, func() { m.GoBack(cx) }),
-					navButton("toolbar-forward", m.T("toolbar.forward"), rtlIcon(cx, lucide.ChevronRight, lucide.ChevronLeft), m.CanGoForward.Get, func() { m.GoForward(cx) }),
+					navButton("toolbar-back", locales.Back(cx), lucide.ChevronLeft, m.CanGoBack.Get, func() { m.GoBack(cx) }),
+					navButton("toolbar-forward", locales.Forward(cx), lucide.ChevronRight, m.CanGoForward.Get, func() { m.GoForward(cx) }),
 				},
 			},
 			core.View{
@@ -212,23 +222,19 @@ func topToolbar(cx *core.Scope, m *AppModel) core.Node {
 							if m.Route.Get() != RouteVault {
 								return ""
 							}
-							n := m.FilteredItems.Len()
-							if n == 1 {
-								return m.T("toolbar.item_count_one")
-							}
-							return m.Tf("toolbar.item_count_many", n)
+							return locales.ItemCount(cx, m.FilteredItems.Len())
 						},
 					},
 				},
 			},
 			core.View{Class: "flex-1"},
 			core.View{
-				Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(260), MaxWidth: core.Pt(400)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(260), MaxWidth: core.Pt(400)},
 				Children: []core.Node{
-					searchField(cx, m, base.Input{
+					searchField(cx, base.Input{
 						TestID:        "vault-search",
 						Ref:           &m.SearchRef,
-						Placeholder:   m.T("toolbar.search_placeholder"),
+						Placeholder:   locales.SearchVault(cx),
 						NoAutoCorrect: true,
 						Role:          core.RoleSearchField,
 						Value:         m.SearchQuery.Get,
@@ -243,22 +249,22 @@ func topToolbar(cx *core.Scope, m *AppModel) core.Node {
 						When: func() bool { return m.SyncState.Get() == SyncOffline },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
-								Class: "flex-row items-center gap-1.5 h-[22px] px-2 me-1 rounded-full bg-gv-warn-soft",
+								Class: "flex-row items-center gap-1.5 h-[22px] px-2 mr-1 rounded-full bg-gv-warn-soft",
 								Children: []core.Node{
 									icon(lucide.CloudOff(), 12, "text-gv-warn"),
-									core.Text{Class: "text-[11.5px] font-medium text-gv-warn", Content: m.T("common.offline")},
+									core.Text{Class: "text-[11.5px] font-medium text-gv-warn", Content: locales.Offline(cx)},
 								},
 							}
 						},
 					},
-					toolIcon("toolbar-sync", m.T("toolbar.sync_now"), lucide.RefreshCw,
+					toolIcon("toolbar-sync", locales.SyncNowLabel(cx), lucide.RefreshCw,
 						func() bool { return m.SyncState.Get() == SyncInProgress },
 						func() { m.SyncNow(false) }),
-					toolIcon("toolbar-lock", m.T("toolbar.lock_vault"), lucide.Lock, nil, m.Lock),
+					toolIcon("toolbar-lock", locales.LockVault(cx), lucide.Lock, nil, m.Lock),
 					core.View{Class: "w-px h-[18px] mx-1.5 bg-gv-line"},
 					ui.Button{
 						TestID:   "toolbar-new-item",
-						Text:     m.T("toolbar.new_item"),
+						Text:     locales.NewItem(cx),
 						Icon:     lucide.Plus,
 						Variant:  ui.ButtonPrimary,
 						Disabled: func() bool { return m.SyncState.Get() == SyncOffline },
@@ -307,7 +313,7 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 		TestID: "vault-sidebar",
 		Class:  "bg-gv-sidebar",
 		StyleFunc: func() core.Style {
-			return core.Style{Width: core.Pt(core.Points(m.SidebarW.Get())), FlexShrink: 0}
+			return core.Style{Width: core.Pt(core.Points(m.SidebarW.Get())), FlexShrink: core.NoShrink}
 		},
 		Children: []core.Node{
 			core.View{Style: core.Style{Height: core.Pt(titleBarHeight)}, Desktop: dragRegion()},
@@ -315,13 +321,13 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 				Class: "px-2.5 pb-1.5 gap-px",
 				Children: []core.Node{
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-all", label: m.T("nav.all_items"), glyph: lucide.LayoutGrid, tint: 0x2f6fe4,
+						testID: "sidebar-all", label: locales.AllItems(cx), glyph: lucide.LayoutGrid, tint: 0x2f6fe4,
 						count:  func() int { return m.AllCounts.Get().All },
 						active: vaultActive(IsAllItemsFilter),
 						press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterAll}) },
 					}),
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-favorites", label: m.T("nav.favorites"), glyph: lucide.Star, tint: 0xf0a20b,
+						testID: "sidebar-favorites", label: locales.Favorites(cx), glyph: lucide.Star, tint: 0xf0a20b,
 						count:  func() int { return m.AllCounts.Get().Favorites },
 						active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterFavorites }),
 						press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterFavorites}) },
@@ -331,16 +337,16 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 			core.Scroll{
 				Class: "flex-1 px-2.5 pb-3",
 				Children: []core.Node{
-					sidebarHeader(m.T("sidebar.categories"), nil),
-					sidebarRow(typeEntry("sidebar-type-login", m.T("nav.logins"), api.CipherTypeLogin, lucide.Globe, 0x0a84ff, func(c VaultCounts) int { return c.Login })),
-					sidebarRow(typeEntry("sidebar-type-card", m.T("nav.cards"), api.CipherTypeCard, lucide.CreditCard, 0x2fb35a, func(c VaultCounts) int { return c.Card })),
-					sidebarRow(typeEntry("sidebar-type-identity", m.T("nav.identities"), api.CipherTypeIdentity, lucide.IdCard, 0xa25ddc, func(c VaultCounts) int { return c.Identity })),
-					sidebarRow(typeEntry("sidebar-type-note", m.T("nav.secure_notes"), api.CipherTypeSecureNote, lucide.StickyNote, 0xf08a0a, func(c VaultCounts) int { return c.SecureNote })),
-					sidebarRow(typeEntry("sidebar-type-ssh", m.T("nav.ssh_keys"), api.CipherTypeSSHKey, lucide.KeyRound, 0x6b7a90, func(c VaultCounts) int { return c.SSHKey })),
-					foldersHeader(cx, m, ui.Button{
+					sidebarHeader(locales.Categories(cx), nil),
+					sidebarRow(typeEntry("sidebar-type-login", typePluralLabel(cx, api.CipherTypeLogin), api.CipherTypeLogin, lucide.Globe, 0x0a84ff, func(c VaultCounts) int { return c.Login })),
+					sidebarRow(typeEntry("sidebar-type-card", typePluralLabel(cx, api.CipherTypeCard), api.CipherTypeCard, lucide.CreditCard, 0x2fb35a, func(c VaultCounts) int { return c.Card })),
+					sidebarRow(typeEntry("sidebar-type-identity", typePluralLabel(cx, api.CipherTypeIdentity), api.CipherTypeIdentity, lucide.IdCard, 0xa25ddc, func(c VaultCounts) int { return c.Identity })),
+					sidebarRow(typeEntry("sidebar-type-note", typePluralLabel(cx, api.CipherTypeSecureNote), api.CipherTypeSecureNote, lucide.StickyNote, 0xf08a0a, func(c VaultCounts) int { return c.SecureNote })),
+					sidebarRow(typeEntry("sidebar-type-ssh", typePluralLabel(cx, api.CipherTypeSSHKey), api.CipherTypeSSHKey, lucide.KeyRound, 0x6b7a90, func(c VaultCounts) int { return c.SSHKey })),
+					foldersHeader(m, ui.Button{
 						TestID:   "sidebar-add-folder",
 						Icon:     lucide.Plus,
-						Label:    m.T("folder.new_title"),
+						Label:    locales.NewFolder(cx),
 						Variant:  ui.ButtonGhost,
 						Side:     20,
 						IconSize: 13,
@@ -358,7 +364,7 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 						When: func() bool { return len(m.Collections.Get()) > 0 },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{Children: []core.Node{
-								collapsibleHeader(cx, "sidebar-collections-toggle", m.T("sidebar.collections"),
+								collapsibleHeader("sidebar-collections-toggle", locales.Collections(cx),
 									func() bool { return m.Prefs.Get().CollectionsCollapsed },
 									func() {
 										m.UpdatePrefs(func(p UserPrefs) UserPrefs {
@@ -374,47 +380,47 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 							}}
 						},
 					},
-					sidebarHeader(m.T("sidebar.tools"), nil),
+					sidebarHeader(locales.Tools(cx), nil),
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-generator", label: m.T("nav.generator"), glyph: lucide.WandSparkles, tint: 0x14a3b8,
+						testID: "sidebar-generator", label: locales.Generator(cx), glyph: lucide.WandSparkles, tint: 0x14a3b8,
 						active: func() bool { return m.Route.Get() == RouteGenerator },
 						press:  route(RouteGenerator),
 					}),
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-health", label: m.T("nav.health"), glyph: lucide.HeartPulse, tint: 0xe5484d,
+						testID: "sidebar-health", label: locales.VaultHealth(cx), glyph: lucide.HeartPulse, tint: 0xe5484d,
 						count:  func() int { return m.Health.Get().TotalIssues() },
 						badge:  true,
 						active: func() bool { return m.Route.Get() == RouteHealth },
 						press:  route(RouteHealth),
 					}),
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-dedup", label: m.T("nav.dedup"), glyph: lucide.CopyCheck, tint: 0x5856d6,
-						count:  func() int { return m.DedupReport.Get().RedundantItems() },
+						testID: "sidebar-dedup", label: locales.DedupTitle(cx), glyph: lucide.CopyCheck, tint: 0x12a594,
+						count:  func() int { return len(m.DedupReport.Get().Groups) },
 						badge:  true,
 						active: func() bool { return m.Route.Get() == RouteDedup },
 						press:  route(RouteDedup),
 					}),
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-urlcheck", label: m.T("nav.urlcheck"), glyph: lucide.GlobeCheck, tint: 0x5856d6,
+						testID: "sidebar-urlcheck", label: locales.UrlCheckTitle(cx), glyph: lucide.Globe, tint: 0x0a84ff,
 						count:  func() int { return len(m.URLCheckReport.Get().Dead) },
 						badge:  true,
 						active: func() bool { return m.Route.Get() == RouteURLCheck },
 						press:  route(RouteURLCheck),
 					}),
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-archive", label: m.T("nav.archive"), glyph: lucide.Archive, tint: 0x8e8e93,
+						testID: "sidebar-archive", label: locales.Archive(cx), glyph: lucide.Archive, tint: 0x8e8e93,
 						count:  func() int { return m.AllCounts.Get().Archive },
 						active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterArchive }),
 						press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterArchive}) },
 					}),
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-trash", label: m.T("nav.trash"), glyph: lucide.Trash, tint: 0x8e8e93,
+						testID: "sidebar-trash", label: locales.Trash(cx), glyph: lucide.Trash, tint: 0x8e8e93,
 						count:  func() int { return m.AllCounts.Get().Trash },
 						active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterTrash }),
 						press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterTrash}) },
 					}),
 					sidebarRow(sidebarEntry{
-						testID: "sidebar-settings", label: m.T("nav.settings"), glyph: lucide.Settings, tint: 0x7c7c84,
+						testID: "sidebar-settings", label: locales.Settings(cx), glyph: lucide.Settings, tint: 0x7c7c84,
 						active: func() bool { return m.Route.Get() == RouteSettings },
 						press:  route(RouteSettings),
 					}),
@@ -433,7 +439,7 @@ func foldersList(cx *core.Scope, m *AppModel, vaultActive func(func(state.Search
 			rows = append(rows, folderRow(cx, m, f))
 		}
 		rows = append(rows, sidebarRow(sidebarEntry{
-			testID: "sidebar-no-folder", label: m.T("nav.no_folder"), glyph: lucide.Folder,
+			testID: "sidebar-no-folder", label: locales.NoFolder(cx), glyph: lucide.Folder,
 			count:  func() int { return m.AllCounts.Get().NoFolder },
 			active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterNoFolder }),
 			press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterNoFolder}) },
@@ -442,8 +448,8 @@ func foldersList(cx *core.Scope, m *AppModel, vaultActive func(func(state.Search
 	})
 }
 
-func foldersHeader(cx *core.Scope, m *AppModel, trailing core.Node) core.Node {
-	return collapsibleHeader(cx, "sidebar-folders-toggle", m.T("sidebar.folders"),
+func foldersHeader(m *AppModel, trailing core.Node) core.Node {
+	return collapsibleHeader("sidebar-folders-toggle", locales.Folders(m.Scope),
 		func() bool { return m.Prefs.Get().FoldersCollapsed },
 		func() {
 			m.UpdatePrefs(func(p UserPrefs) UserPrefs {
@@ -454,20 +460,20 @@ func foldersHeader(cx *core.Scope, m *AppModel, trailing core.Node) core.Node {
 		func() int { return len(m.Folders.Get()) }, trailing)
 }
 
-func collapsibleHeader(cx *core.Scope, testID, title string, collapsed func() bool, toggle func(), count func() int, trailing core.Node) core.Node {
+func collapsibleHeader(testID, title string, collapsed func() bool, toggle func(), count func() int, trailing core.Node) core.Node {
 	children := []core.Node{
 		core.View{
 			TestID:   testID,
 			Role:     core.RoleButton,
 			Label:    title,
 			Expanded: func() bool { return !collapsed() },
-			Class:    "flex-1 flex-row items-center gap-1 ps-2 h-full",
+			Class:    "flex-1 flex-row items-center gap-1 pl-2 h-full",
 			OnPress:  func(core.PressEvent) { toggle() },
 			Children: []core.Node{
 				core.Text{Class: "text-[11px] font-semibold text-gv-fg3", Content: title},
 				iconFunc(func() *core.SVG {
 					if collapsed() {
-						return rtlSVG(cx, lucide.ChevronRight(), lucide.ChevronLeft())
+						return lucide.ChevronRight()
 					}
 					return lucide.ChevronDown()
 				}, 11, func() string { return "text-gv-fg3" }),
@@ -487,7 +493,7 @@ func collapsibleHeader(cx *core.Scope, testID, title string, collapsed func() bo
 		children = append(children, trailing)
 	}
 	return core.View{
-		Class:    "flex-row items-center h-[22px] mt-3.5 mb-0.5 pe-1",
+		Class:    "flex-row items-center h-[22px] mt-3.5 mb-0.5 pr-1",
 		Children: children,
 	}
 }
@@ -515,7 +521,7 @@ func collectionsList(m *AppModel, vaultActive func(func(state.SearchFilter) bool
 			for _, org := range orgs {
 				rows = append(rows, core.Text{
 					MaxLines: 1,
-					Class:    "ps-2 pt-1.5 pb-0.5 text-[10.5px] font-medium text-gv-fg3",
+					Class:    "pl-2 pt-1.5 pb-0.5 text-[10.5px] font-medium text-gv-fg3",
 					Content:  org.Name,
 				})
 				appendCols(org.ID)
@@ -533,7 +539,7 @@ func sidebarHeader(title string, trailing core.Node) core.Node {
 		children = append(children, trailing)
 	}
 	return core.View{
-		Class:    "flex-row items-center h-[22px] mt-3.5 mb-0.5 ps-2 pe-1",
+		Class:    "flex-row items-center h-[22px] mt-3.5 mb-0.5 pl-2 pr-1",
 		Children: children,
 	}
 }
@@ -581,8 +587,16 @@ func sidebarRow(e sidebarEntry) core.Node {
 			ContentFunc: func() string { return fmt.Sprintf("%d", e.count()) },
 		})
 	}
-	return core.View{
-		TestID: e.testID,
+	return sidebarTooltip(e.label, core.View{
+		TestID:     e.testID,
+		Accessible: true,
+		Label:      e.label,
+		AccessibilityDescriptionFunc: func() string {
+			if e.count == nil || e.badge && e.count() == 0 {
+				return ""
+			}
+			return fmt.Sprintf("%d", e.count())
+		},
 		ClassFunc: func() string {
 			if e.active() {
 				return "flex-row items-center gap-2 h-[28px] px-2 rounded-[6px] bg-gv-sel"
@@ -591,15 +605,24 @@ func sidebarRow(e sidebarEntry) core.Node {
 		},
 		OnPress:  func(core.PressEvent) { e.press() },
 		Children: children,
-	}
+	})
+}
+
+// sidebarTooltip shows a sidebar row's whole label as the pointer rests on
+// it, so a label cut off in a narrow sidebar can still be read. The row
+// names itself with the label and describes itself with its count, so
+// screen readers, which NSGo gives a tooltip as a description where the
+// row's text differs from it, read the label once.
+func sidebarTooltip(label string, row core.Node) core.Node {
+	return ui.Tooltip{Text: label, Placement: core.PlaceRight, Trigger: row}
 }
 
 func folderMenu(cx *core.Scope, m *AppModel, folder state.Folder, at core.Point) {
 	offline := func() bool { return m.SyncState.Get() == SyncOffline }
 	desktop.PopupMenu(cx, []desktop.MenuItem{
-		{Label: m.T("folder.menu.rename"), Disabled: offline(), OnSelect: func() { m.OpenRenameFolderModal(folder) }},
+		{Label: locales.RenameFolderMenu(cx), Disabled: offline(), OnSelect: func() { m.OpenRenameFolderModal(folder) }},
 		{Separator: true},
-		{Label: m.T("folder.delete_action"), Disabled: offline(), OnSelect: func() { m.DeleteFolder(cx, folder) }},
+		{Label: locales.DeleteFolder(cx), Disabled: offline(), OnSelect: func() { m.DeleteFolder(cx, folder) }},
 	}, at, nil)
 }
 
@@ -607,13 +630,34 @@ func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
 	active := func() bool {
 		return m.Route.Get() == RouteVault && m.SidebarFilter.Get().FolderID == folder.ID
 	}
-	return core.View{
+	return sidebarTooltip(folder.Name, core.View{
 		TestID: "sidebar-folder",
+		// One element for screen readers, whose actions are the folder menu's.
+		Accessible: true,
+		Label:      folder.Name,
+		AccessibilityDescriptionFunc: func() string {
+			return fmt.Sprintf("%d", m.AllCounts.Get().ByFolder[folder.ID])
+		},
+		AccessibilityActions: []core.AccessibilityAction{
+			{Name: "rename", Label: locales.RenameFolderMenu(cx)},
+			{Name: "delete", Label: locales.DeleteFolder(cx)},
+		},
+		OnAccessibilityAction: func(name string) {
+			if m.SyncState.Get() == SyncOffline {
+				return
+			}
+			switch name {
+			case "rename":
+				m.OpenRenameFolderModal(folder)
+			case "delete":
+				m.DeleteFolder(cx, folder)
+			}
+		},
 		ClassFunc: func() string {
 			if active() {
-				return "flex-row items-center gap-2 h-[28px] ps-2 pe-1 rounded-[6px] bg-gv-sel"
+				return "flex-row items-center gap-2 h-[28px] pl-2 pr-1 rounded-[6px] bg-gv-sel"
 			}
-			return "flex-row items-center gap-2 h-[28px] ps-2 pe-1 rounded-[6px]"
+			return "flex-row items-center gap-2 h-[28px] pl-2 pr-1 rounded-[6px]"
 		},
 		OnPress: func(core.PressEvent) {
 			m.SetSidebarFilter(state.SearchFilter{Category: state.FilterAll, FolderID: folder.ID})
@@ -639,7 +683,7 @@ func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						TestID:  "sidebar-folder-menu",
-						Label:   m.T("folder.actions_label"),
+						Label:   locales.FolderActions(cx),
 						Class:   "w-[20px] h-[20px] items-center justify-center rounded-[5px] active:bg-gv-fill-strong",
 						OnPress: func(ev core.PressEvent) { folderMenu(cx, m, folder, ev.PagePosition) },
 						Children: []core.Node{
@@ -649,7 +693,7 @@ func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
 				},
 				Else: func(cx *core.Scope) core.Node {
 					return core.Text{
-						Class: "pe-1 text-[12px] text-gv-fg3 tabular-nums",
+						Class: "pr-1 text-[12px] text-gv-fg3 tabular-nums",
 						ContentFunc: func() string {
 							return fmt.Sprintf("%d", m.AllCounts.Get().ByFolder[folder.ID])
 						},
@@ -657,12 +701,14 @@ func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
 				},
 			},
 		},
-	}
+	})
 }
 
 func syncFooter(m *AppModel) core.Node {
-	return core.View{
-		Class: "flex-row items-center gap-2.5 px-3.5 py-3 border-t border-gv-line",
+	switcher := m.Hooks.ListAccounts != nil && m.Hooks.SwitchAccount != nil
+	view := core.View{
+		TestID: "account-switcher",
+		Class:  "flex-row items-center gap-2.5 px-3.5 py-3 border-t border-gv-line",
 		Children: []core.Node{
 			avatar(func() string { return m.Prefs.Get().Email }, 28),
 			core.View{
@@ -673,6 +719,9 @@ func syncFooter(m *AppModel) core.Node {
 						Class:       "text-[12px] font-medium text-gv-fg",
 						ContentFunc: func() string { return m.Prefs.Get().Email },
 					},
+					core.Show{When: func() bool { return len(m.Accounts()) > 1 }, Then: func(*core.Scope) core.Node {
+						return core.Text{Class: "text-[11px] text-gv-fg2", MaxLines: 1, ContentFunc: m.activeServerLabel}
+					}},
 					core.View{
 						Class: "flex-row items-center gap-1.5",
 						Children: []core.Node{
@@ -692,21 +741,22 @@ func syncFooter(m *AppModel) core.Node {
 								TestID: "sync-status",
 								Class:  "flex-1 text-[11px] text-gv-fg3",
 								ContentFunc: func() string {
+									cx := m.Scope
 									switch m.SyncState.Get() {
 									case SyncInProgress:
-										return m.T("sync.status.syncing")
+										return locales.Syncing(cx)
 									case SyncPending:
-										return m.T("sync.status.pending")
+										return locales.SyncPending(cx)
 									case SyncOffline:
-										return m.T("sync.status.offline")
+										return locales.SyncOfflineCached(cx)
 									case SyncAuthExpired:
-										return m.T("sync.toast.session_expired_title")
+										return locales.SessionExpired(cx)
 									default:
 										ts := m.LastSync.Get()
 										if ts.IsZero() {
-											return m.T("sync.status.synced")
+											return locales.Synced(cx)
 										}
-										return m.Tf("sync.status.synced_ago", m.formatRelativeTime(ts))
+										return locales.SyncedWhen(cx, formatRelativeTime(cx, ts))
 									}
 								},
 							},
@@ -716,20 +766,27 @@ func syncFooter(m *AppModel) core.Node {
 			},
 		},
 	}
+	if switcher {
+		view.Role = core.RoleButton
+		view.Label = locales.SwitchAccount(m.Scope)
+		view.Class += " active:bg-gv-fill"
+		view.OnPress = func(ev core.PressEvent) {
+			if items := m.AccountMenuItems(); items != nil {
+				desktop.PopupMenu(m.navScope(), items, ev.PagePosition, nil)
+			}
+		}
+	}
+	return view
 }
 
-func paneHandle(cx *core.Scope, m *AppModel, testID string, width *core.Signal[float32], clamp func(float32) (float32, float32), persist func()) core.Node {
+func paneHandle(cx *core.Scope, testID string, width *core.Signal[float32], clamp func(float32) (float32, float32), persist func()) core.Node {
 	var start float32
 	return ui.ResizeHandle{
 		TestID:      testID,
-		Label:       m.T("vault.resize_pane"),
+		Label:       locales.ResizePane(cx),
 		OnDragStart: func() { start = width.Get() },
 		OnDragMove: func(offset core.Points) {
-			delta := float32(offset)
-			if cx.Env().RTL() {
-				delta = -delta
-			}
-			w, _ := clamp(start + delta)
+			w, _ := clamp(start + float32(offset))
 			width.Set(w)
 		},
 		OnDragEnd: func(core.Points) { persist() },
@@ -747,7 +804,7 @@ func vaultSplitPanes(cx *core.Scope, m *AppModel, shellW *core.Signal[float32]) 
 		Class: "flex-1 flex-row overflow-hidden",
 		Children: []core.Node{
 			itemListPane(cx, m),
-			paneHandle(cx, m, "list-resize", m.ListW, func(w float32) (float32, float32) {
+			paneHandle(cx, "list-resize", m.ListW, func(w float32) (float32, float32) {
 				_, lw := ClampPaneWidths(m.SidebarW.Get(), w, shellW.Get())
 				return lw, DefaultListWidth
 			}, m.PersistPaneWidths),
@@ -765,7 +822,7 @@ func vaultSplitPanes(cx *core.Scope, m *AppModel, shellW *core.Signal[float32]) 
 	}
 }
 
-func searchField(cx *core.Scope, m *AppModel, input base.Input, hint string, onClear func()) core.Node {
+func searchField(cx *core.Scope, input base.Input, hint string, onClear func()) core.Node {
 	focused := core.NewSignal(cx, false)
 	input.Class = "flex-1 h-full text-[13px] text-gv-fg"
 	input.StyleFunc = func() core.Style {
@@ -791,7 +848,7 @@ func searchField(cx *core.Scope, m *AppModel, input base.Input, hint string, onC
 				return ui.Button{
 					TestID:   input.TestID + "-clear",
 					Icon:     lucide.CircleX,
-					Label:    m.T("vault.clear_search"),
+					Label:    locales.ClearSearch(cx),
 					Variant:  ui.ButtonGhost,
 					Side:     20,
 					IconSize: 13,
@@ -804,9 +861,9 @@ func searchField(cx *core.Scope, m *AppModel, input base.Input, hint string, onC
 	return core.View{
 		ClassFunc: func() string {
 			if focused.Get() {
-				return "flex-row items-center gap-1.5 h-[30px] ps-2.5 pe-1.5 rounded-[8px] bg-gv-card border border-gv-accent"
+				return "flex-row items-center gap-1.5 h-[30px] pl-2.5 pr-1.5 rounded-[8px] bg-gv-card border border-gv-accent"
 			}
-			return "flex-row items-center gap-1.5 h-[30px] ps-2.5 pe-1.5 rounded-[8px] bg-gv-fill border border-transparent"
+			return "flex-row items-center gap-1.5 h-[30px] pl-2.5 pr-1.5 rounded-[8px] bg-gv-fill border border-transparent"
 		},
 		StyleFunc: func() core.Style {
 			if focused.Get() {
@@ -828,16 +885,16 @@ func rowMenu(cx *core.Scope, m *AppModel, id string, at core.Point) {
 	var items []desktop.MenuItem
 	if c.Login != nil {
 		items = append(items,
-			desktop.MenuItem{Label: m.T("menu.item.copy_username"), Disabled: c.Login.Username == "", OnSelect: func() { m.CopyPlainValue(m.T("field.username"), c.Login.Username) }},
-			desktop.MenuItem{Label: m.T("menu.item.copy_password"), Disabled: c.Login.Password == "" || m.PasswordHidden(c), OnSelect: func() {
-				m.GateReprompt(cx, c, m.T("reprompt.action.copy_password"), func() { m.CopySecretValue(m.T("field.password"), c.Login.Password) })
+			desktop.MenuItem{Label: locales.CopyUsernameMenu(cx), Disabled: c.Login.Username == "", OnSelect: func() { m.CopyPlainValue(locales.UsernameCopied(cx), c.Login.Username) }},
+			desktop.MenuItem{Label: locales.CopyPasswordMenu(cx), Disabled: c.Login.Password == "" || m.PasswordHidden(c), OnSelect: func() {
+				m.GateReprompt(cx, c, RepromptCopyPassword, func() { m.CopySecretValue(locales.PasswordCopied(cx), c.Login.Password) })
 			}},
 		)
 		if strings.TrimSpace(c.Login.TOTP) != "" {
-			items = append(items, desktop.MenuItem{Label: m.T("menu.item.copy_totp"), OnSelect: func() {
-				m.GateReprompt(cx, c, m.T("reprompt.action.copy_totp"), func() {
+			items = append(items, desktop.MenuItem{Label: locales.CopyVerificationCodeMenu(cx), OnSelect: func() {
+				m.GateReprompt(cx, c, RepromptCopyTOTP, func() {
 					if code := m.TOTPCode.Get(); code != "" {
-						m.CopySecretValue(m.T("field.totp_code"), code)
+						m.CopySecretValue(locales.VerificationCodeCopied(cx), code)
 					}
 				})
 			}})
@@ -846,35 +903,57 @@ func rowMenu(cx *core.Scope, m *AppModel, id string, at core.Point) {
 	}
 	if c.SSHKey != nil {
 		items = append(items,
-			desktop.MenuItem{Label: m.T("menu.item.copy_public_key"), Disabled: c.SSHKey.PublicKey == "", OnSelect: func() { m.CopyPlainValue(m.T("field.public_key_toast"), c.SSHKey.PublicKey) }},
+			desktop.MenuItem{Label: locales.CopyPublicKeyMenu(cx), Disabled: c.SSHKey.PublicKey == "", OnSelect: func() { m.CopyPlainValue(locales.PublicKeyCopied(cx), c.SSHKey.PublicKey) }},
 			desktop.MenuItem{Separator: true},
 		)
 	}
 	if c.DeletedDate != nil {
 		items = append(items,
-			desktop.MenuItem{Label: m.T("common.restore"), Disabled: offline || m.CipherReadOnly(c), OnSelect: m.RestoreActive},
-			desktop.MenuItem{Label: m.T("menu.item.delete_permanently"), Disabled: offline || m.CipherReadOnly(c), OnSelect: func() { m.HardDeleteActive(cx) }},
+			desktop.MenuItem{Label: locales.Restore(cx), Disabled: offline || m.CipherReadOnly(c), OnSelect: m.RestoreActive},
+			desktop.MenuItem{Label: locales.DeletePermanentlyMenu(cx), Disabled: offline || m.CipherReadOnly(c), OnSelect: func() { m.HardDeleteActive(cx) }},
 		)
 	} else {
-		fav := m.T("menu.item.add_favorite")
+		fav := locales.AddToFavorites(cx)
 		if c.Favorite {
-			fav = m.T("menu.item.remove_favorite")
+			fav = locales.RemoveFromFavorites(cx)
 		}
 		readOnly := m.CipherReadOnly(c)
 		items = append(items,
-			desktop.MenuItem{Label: m.T("common.edit"), Disabled: offline || readOnly || m.PasswordHidden(c), OnSelect: func() { m.StartEditCipher(cx) }},
-			desktop.MenuItem{Label: m.T("common.clone"), Disabled: !m.CanClone(c), OnSelect: func() { m.CloneActive(cx) }},
+			desktop.MenuItem{Label: locales.Edit(cx), Disabled: offline || readOnly || m.PasswordHidden(c), OnSelect: func() { m.StartEditCipher(cx) }},
+			desktop.MenuItem{Label: locales.Clone(cx), Disabled: !m.CanClone(c), OnSelect: func() { m.CloneActive(cx) }},
 			desktop.MenuItem{Label: fav, Disabled: offline || readOnly || !m.CanFavorite(c), OnSelect: m.ToggleFavorite},
 			desktop.MenuItem{Separator: true},
 		)
 		if c.ArchivedDate != nil {
-			items = append(items, desktop.MenuItem{Label: m.T("common.unarchive"), Disabled: !m.CanUnarchiveItem(c), OnSelect: func() { m.ArchiveActive(cx, false) }})
+			items = append(items, desktop.MenuItem{Label: locales.UnarchiveAction(cx), Disabled: !m.CanUnarchiveItem(c), OnSelect: func() { m.ArchiveActive(cx, false) }})
 		} else {
-			items = append(items, desktop.MenuItem{Label: m.T("common.archive"), Disabled: !m.CanArchiveItem(c), OnSelect: func() { m.ArchiveActive(cx, true) }})
+			items = append(items, desktop.MenuItem{Label: locales.ArchiveAction(cx), Disabled: !m.CanArchiveItem(c), OnSelect: func() { m.ArchiveActive(cx, true) }})
 		}
-		items = append(items, desktop.MenuItem{Label: m.T("common.move_to_trash"), Disabled: offline || readOnly, OnSelect: m.SoftDeleteActive})
+		items = append(items, desktop.MenuItem{Label: locales.MoveToTrash(cx), Disabled: offline || readOnly, OnSelect: m.SoftDeleteActive})
 	}
 	desktop.PopupMenu(cx, items, at, nil)
+}
+
+// base.List owns selection and keyboard navigation but does not expose core.List.OnScroll.
+func trackListScroll(list base.List, m *AppModel) core.Node {
+	return core.Func(func(cx *core.Scope) core.Node {
+		m.itemListOffset = core.Point{}
+		outer := list.Render(cx).(core.View)
+		rows := outer.Children[0].(core.List)
+		rows.OnLayout = func(core.Bounds) {
+			if offset := m.pendingListOffset; offset != (core.Point{}) {
+				m.pendingListOffset = core.Point{}
+				m.itemListRef.ScrollTo(offset, false)
+			}
+		}
+		rows.OnScroll = func(e core.ScrollEvent) {
+			if !e.Stale {
+				m.itemListOffset = e.Offset
+			}
+		}
+		outer.Children[0] = rows
+		return outer
+	})
 }
 
 func itemListPane(cx *core.Scope, m *AppModel) core.Node {
@@ -882,39 +961,37 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 		TestID: "vault-list-pane",
 		Class:  "bg-gv-list",
 		StyleFunc: func() core.Style {
-			return core.Style{Width: core.Pt(core.Points(m.ListW.Get())), FlexShrink: 0}
+			return core.Style{Width: core.Pt(core.Points(m.ListW.Get())), FlexShrink: core.NoShrink}
 		},
 		Children: []core.Node{
-			listHeader(cx, m),
+			listSortBar(cx, m),
 			searchScope(cx, m),
 			trashBar(cx, m),
-			listControlsBar(cx, m),
-			quickFilterBar(cx, m),
-			core.List{
-				TestID:        "vault-item-list",
-				Class:         "flex-1 pt-2 pb-2",
-				EstimatedSize: 52,
-				Gap:           2,
-				Count:         m.FilteredItems.Len,
-				Key:           func(i int) any { return m.FilteredItems.KeyAt(i) },
-				Empty:         listEmptyState(m),
+			core.View{Ref: &m.listRef, Class: "flex-1", Children: []core.Node{trackListScroll(base.List{
+				TestID:            "vault-item-list",
+				Ref:               &m.itemListRef,
+				Label:             locales.VaultItems(cx),
+				Class:             "flex-1",
+				ListClass:         "pt-2 pb-2",
+				EstimatedSize:     52,
+				Gap:               2,
+				Count:             m.FilteredItems.Len,
+				Key:               func(i int) any { return m.FilteredItems.KeyAt(i) },
+				Selection:         m.ListSelection,
+				OnSelectionChange: func(s *base.Selection) { m.listSelectionChanged(cx, s) },
+				RowLabel: func(i int) string {
+					it, _ := m.FilteredItems.At(i)
+					return it.Name
+				},
+				ItemStyle: core.Style{FocusVisible: ui.FocusRing(cx, -2), CornerRadius: 8},
+				Empty:     listEmptyState(m),
 				Row: func(cx *core.Scope, row core.ListRow) core.Node {
 					itemAt := func() (state.CipherSummary, bool) {
 						return m.FilteredItems.At(row.Index())
 					}
 					selected := func() bool {
-						if m.BatchSelectMode.Get() {
-							return false
-						}
 						it, ok := itemAt()
-						return ok && m.IsSelected(it.ID)
-					}
-					batchChecked := func() bool {
-						if !m.BatchSelectMode.Get() {
-							return false
-						}
-						it, ok := itemAt()
-						return ok && m.IsBatchSelected(it.ID)
+						return ok && m.ListSelection.Has(it.ID)
 					}
 					flag := func(pick func(state.CipherSummary) bool) func() bool {
 						return func() bool {
@@ -935,6 +1012,22 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 							},
 						}
 					}
+					passkey := core.Show{
+						When: flag(func(s state.CipherSummary) bool { return s.HasPasskey }),
+						Then: func(cx *core.Scope) core.Node {
+							label := locales.HasPasskey(cx)
+							return core.Dynamic(func(cx *core.Scope) core.Node {
+								class := "text-gv-fg3"
+								if selected() {
+									class = "text-white/90"
+								}
+								return core.Icon{
+									TestID: "vault-row-passkey", SVG: lucide.KeyRound(), Label: label, Class: class,
+									Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)},
+								}
+							})
+						},
+					}
 					return core.View{
 						Class: "px-2",
 						Children: []core.Node{
@@ -944,59 +1037,19 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 									if selected() {
 										return "flex-row items-center gap-2.5 h-[52px] px-2.5 rounded-[8px] bg-gv-accent"
 									}
-									if batchChecked() {
-										return "flex-row items-center gap-2.5 h-[52px] px-2.5 rounded-[8px] bg-gv-accent-soft"
-									}
 									return "flex-row items-center gap-2.5 h-[52px] px-2.5 rounded-[8px]"
 								},
-								OnPress: func(core.PressEvent) {
-									it, ok := itemAt()
-									if !ok {
-										return
-									}
-									if m.BatchSelectMode.Get() {
-										if !m.SummaryReadOnly(it) {
-											m.ToggleBatchItem(it.ID)
-										}
-										return
-									}
-									m.SelectCipher(cx, it.ID)
-								},
 								OnContextMenu: func(ev core.ContextMenuEvent) {
-									if m.BatchSelectMode.Get() {
-										return
-									}
-									if it, ok := itemAt(); ok {
+									it, ok := itemAt()
+									switch {
+									case !ok:
+									case m.MultiSelected() && m.ListSelection.Has(it.ID):
+										selectionMenu(cx, m, ev.PagePosition)
+									default:
 										rowMenu(cx, m, it.ID, ev.PagePosition)
 									}
 								},
 								Children: []core.Node{
-									core.Show{
-										When: m.BatchSelectMode.Get,
-										Then: func(cx *core.Scope) core.Node {
-											return core.Dynamic(func(cx *core.Scope) core.Node {
-												it, ok := itemAt()
-												if !ok {
-													return core.View{}
-												}
-												return ui.Checkbox{
-													TestID:  "batch-checkbox-" + it.ID,
-													Label:   m.Tf("a11y.select_named", it.Name),
-													Style:   core.Style{FlexShrink: 0},
-													Checked: batchChecked,
-													Disabled: func() bool {
-														cur, ok := itemAt()
-														return !ok || m.BatchBusy.Get() || m.SummaryReadOnly(cur)
-													},
-													OnChange: func(checked bool) {
-														if cur, ok := itemAt(); ok {
-															m.SetBatchItemSelected(cur.ID, checked)
-														}
-													},
-												}
-											})
-										},
-									},
 									core.Dynamic(func(cx *core.Scope) core.Node {
 										it, ok := itemAt()
 										if !ok {
@@ -1036,7 +1089,7 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 													if it.Subtitle != "" {
 														return it.Subtitle
 													}
-													return m.CipherTypeLabel(it.Type)
+													return CipherTypeLabel(cx, it.Type)
 												},
 											},
 										},
@@ -1044,22 +1097,9 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 									core.View{
 										Class: "flex-row items-center gap-1.5",
 										Children: []core.Node{
-											core.Show{
-												When: func() bool {
-													it, ok := itemAt()
-													return ok && m.BatchSelectMode.Get() && m.SummaryReadOnly(it)
-												},
-												Then: func(cx *core.Scope) core.Node {
-													return core.Text{
-														TestID:  "batch-row-readonly",
-														Class:   "text-[10.5px] font-medium text-gv-fg3 px-1.5 py-0.5 rounded bg-gv-fill",
-														Content: m.T("pill.view_only"),
-													}
-												},
-											},
 											indicator(flag(func(s state.CipherSummary) bool { return s.Reprompt == 1 }), lucide.LockKeyhole, 12, "text-gv-fg3"),
-											indicator(flag(func(s state.CipherSummary) bool { return s.HasPasskey }), lucide.KeyRound, 12, "text-gv-fg3"),
 											indicator(flag(func(s state.CipherSummary) bool { return s.HasTOTP }), lucide.Timer, 12.5, "text-gv-fg3"),
+											passkey,
 											indicator(flag(func(s state.CipherSummary) bool { return s.Favorite }), FilledStar, 11.5, "text-gv-star"),
 										},
 									},
@@ -1068,302 +1108,120 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 						},
 					}
 				},
-			},
-			batchActionBar(cx, m),
+			}, m)}},
 		},
 	}
 }
 
-func listHeader(cx *core.Scope, m *AppModel) core.Node {
+// listSortBar chooses the order of the vault list, which every view and
+// search keeps.
+func listSortBar(cx *core.Scope, m *AppModel) core.Node {
 	return core.View{
-		TestID: "vault-list-header",
-		Class:  "flex-row items-center justify-between gap-2 h-[34px] px-3 border-b border-gv-line-soft",
+		Class: "px-3 pt-2 gap-1.5",
 		Children: []core.Node{
-			core.Show{
-				When: m.BatchSelectMode.Get,
-				Then: func(cx *core.Scope) core.Node {
-					return core.View{
-						Class: "flex-1 flex-row items-center justify-between gap-1",
-						Children: []core.Node{
-							core.View{
-								Class: "flex-row items-center gap-1",
-								Children: []core.Node{
-									ui.Button{
-										TestID:  "batch-select-all",
-										Text:    m.T("common.select_all"),
-										Variant: ui.ButtonGhost,
-										Size:    ui.SizeSmall,
-										Disabled: func() bool {
-											return m.BatchBusy.Get() || m.BatchSelectableCount() == 0 || m.AllEditableSelected()
-										},
-										OnPress: m.SelectAllBatch,
-									},
-									ui.Button{
-										TestID:  "batch-clear",
-										Text:    m.T("common.clear"),
-										Variant: ui.ButtonGhost,
-										Size:    ui.SizeSmall,
-										Disabled: func() bool {
-											return m.BatchBusy.Get() || m.BatchSelectedCount() == 0
-										},
-										OnPress: m.ClearBatchSelection,
-									},
-								},
-							},
-							ui.Button{
-								TestID:   "batch-select-toggle",
-								Text:     m.T("common.cancel"),
-								Variant:  ui.ButtonGhost,
-								Size:     ui.SizeSmall,
-								Disabled: m.BatchBusy.Get,
-								OnPress:  func() { m.ToggleBatchSelectMode(cx) },
-							},
-						},
-					}
-				},
-				Else: func(cx *core.Scope) core.Node {
-					return core.View{
-						Class: "flex-1 flex-row items-center justify-between gap-2",
-						Children: []core.Node{
-							core.Text{
-								TestID: "list-header-count",
-								Class:  "text-[11.5px] font-medium text-gv-fg3 tabular-nums",
-								ContentFunc: func() string {
-									n := m.FilteredItems.Len()
-									if n == 1 {
-										return m.T("batch.count_items_one")
-									}
-									return m.Tf("batch.count_items_many", n)
-								},
-							},
-							ui.Button{
-								TestID:  "batch-select-toggle",
-								Text:    m.T("common.select"),
-								Variant: ui.ButtonGhost,
-								Size:    ui.SizeSmall,
-								Disabled: func() bool {
-									return m.FilteredItems.Len() == 0
-								},
-								OnPress: func() { m.ToggleBatchSelectMode(cx) },
-							},
-						},
-					}
-				},
-			},
-		},
-	}
-}
-
-func batchActionBar(cx *core.Scope, m *AppModel) core.Node {
-	return core.Show{
-		When: m.BatchSelectMode.Get,
-		Then: func(cx *core.Scope) core.Node {
-			disabled := func() bool {
-				return m.BatchSelectedCount() == 0 || m.BatchBusy.Get() || m.BatchMutationsDisabled()
-			}
-			return core.View{
-				TestID: "batch-action-bar",
-				Class:  "px-3 py-2.5 gap-2 border-t border-gv-line bg-gv-panel",
+			core.View{
+				Class: "flex-row items-center justify-between gap-2",
 				Children: []core.Node{
-					core.View{
-						Class: "flex-row items-center justify-between gap-2",
-						Children: []core.Node{
-							core.Text{
-								TestID: "batch-selected-count",
-								Class:  "text-[12px] font-semibold text-gv-fg tabular-nums",
-								ContentFunc: func() string {
-									return m.Tf("batch.selected_count", m.BatchSelectedCount())
-								},
-							},
-							core.Show{
-								When: func() bool {
-									return m.BatchMutationsDisabled() || m.BatchHasReadOnlyInView()
-								},
-								Then: func(cx *core.Scope) core.Node {
-									return core.Text{
-										TestID: "batch-status-hint",
-										ClassFunc: func() string {
-											if m.BatchMutationsDisabled() {
-												return "text-[11px] text-gv-warn"
-											}
-											return "text-[11px] text-gv-fg3"
-										},
-										ContentFunc: func() string {
-											switch {
-											case m.LocalOnly.Get():
-												return m.T("batch.hint.local_only")
-											case m.SyncState.Get() == SyncOffline:
-												return m.T("batch.hint.offline")
-											case m.BatchHasReadOnlyInView():
-												return m.T("batch.hint.readonly_omitted")
-											default:
-												return ""
-											}
-										},
-									}
-								},
-							},
-						},
-					},
 					core.Dynamic(func(cx *core.Scope) core.Node {
-						if m.IsTrashView() {
-							return core.View{
-								Class: "flex-row flex-wrap items-center gap-2",
-								Children: []core.Node{
-									ui.Button{
-										TestID:   "batch-restore-btn",
-										Text:     m.T("batch.restore_btn"),
-										Variant:  ui.ButtonPrimary,
-										Size:     ui.SizeSmall,
-										Flex:     1,
-										Busy:     m.BatchBusy.Get,
-										Disabled: disabled,
-										OnPress:  m.OpenBatchRestoreDialog,
-									},
-									ui.Button{
-										TestID:   "batch-hard-delete-btn",
-										Text:     m.T("common.delete_permanently"),
-										Variant:  ui.ButtonSecondary,
-										Size:     ui.SizeSmall,
-										Color:    func() core.Color { return themeColor(cx, "gv-danger") },
-										Busy:     m.BatchBusy.Get,
-										Disabled: disabled,
-										OnPress:  func() { m.ConfirmBatchHardDelete(cx) },
-									},
-								},
-							}
+						active := len(m.QuickFilters.Get())
+						label := locales.QuickFiltersToggle(cx)
+						if active > 0 {
+							label = fmt.Sprintf("%s (%d)", label, active)
 						}
-						return core.View{
-							Class: "flex-row flex-wrap items-center gap-2",
-							Children: []core.Node{
-								ui.Button{
-									TestID:   "batch-move-folder-btn",
-									Text:     m.T("batch.move_folder_btn"),
-									Variant:  ui.ButtonSecondary,
-									Size:     ui.SizeSmall,
-									Flex:     1,
-									Busy:     m.BatchBusy.Get,
-									Disabled: disabled,
-									OnPress:  m.OpenBatchMoveDialog,
-								},
-								ui.Button{
-									TestID:   "batch-trash-btn",
-									Text:     m.T("common.move_to_trash"),
-									Variant:  ui.ButtonSecondary,
-									Size:     ui.SizeSmall,
-									Color:    func() core.Color { return themeColor(cx, "gv-danger") },
-									Busy:     m.BatchBusy.Get,
-									Disabled: disabled,
-									OnPress:  func() { m.ConfirmBatchSoftDelete(cx) },
-								},
+						variant := ui.ButtonGhost
+						if m.QuickFiltersExpanded.Get() || active > 0 {
+							variant = ui.ButtonSecondary
+						}
+						return ui.Button{
+							TestID:  "vault-quick-filters-toggle",
+							Text:    label,
+							Icon:    lucide.ListFilter,
+							Variant: variant,
+							Size:    ui.SizeSmall,
+							OnPress: func() {
+								m.ResetIdleTimer()
+								m.QuickFiltersExpanded.Set(!m.QuickFiltersExpanded.Get())
 							},
 						}
 					}),
-				},
-			}
-		},
-	}
-}
-
-func listControlsBar(cx *core.Scope, m *AppModel) core.Node {
-	return core.View{
-		TestID: "vault-list-controls",
-		Class:  "flex-row items-center gap-1.5 px-3 pt-2 pb-1 border-b border-gv-line-soft",
-		Children: []core.Node{
-			core.Dynamic(func(cx *core.Scope) core.Node {
-				return ui.Select[state.SearchSort]{
-					TestID: "vault-sort-select",
-					Style:  core.Style{FlexGrow: 1, FlexShrink: 1},
-					Options: []ui.Option[state.SearchSort]{
-						{Value: state.SortNameAsc, Label: m.T("vault.sort.name_asc")},
-						{Value: state.SortNameDesc, Label: m.T("vault.sort.name_desc")},
-						{Value: state.SortModifiedDesc, Label: m.T("vault.sort.modified_desc")},
-						{Value: state.SortModifiedAsc, Label: m.T("vault.sort.modified_asc")},
+					ui.Select[ListSort]{
+						TestID: "vault-sort",
+						Label:  locales.SortItems(cx),
+						Style:  core.Style{Width: core.Pt(168), Height: core.Pt(24), FontSize: 12},
+						Options: []ui.Option[ListSort]{
+							{Value: SortDefault, Label: locales.SortNameAscending(cx)},
+							{Value: SortNameDesc, Label: locales.SortNameDescending(cx)},
+							{Value: SortModifiedNewest, Label: locales.SortModifiedNewest(cx)},
+							{Value: SortModifiedOldest, Label: locales.SortModifiedOldest(cx)},
+						},
+						Value:    func() ListSort { return m.Prefs.Get().ListSort },
+						OnChange: m.SetListSort,
 					},
-					Value:    m.ListSort.Get,
-					OnChange: m.SetListSort,
-				}
-			}),
-			core.Dynamic(func(cx *core.Scope) core.Node {
-				activeCount := len(m.QuickFilters.Get())
-				open := m.QuickFilterOpen.Get()
-				label := m.T("vault.filters.btn")
-				if activeCount > 0 {
-					label = m.Tf("vault.filters.btn_count", activeCount)
-				}
-				variant := ui.ButtonSecondary
-				if open || activeCount > 0 {
-					variant = ui.ButtonPrimary
-				}
-				return ui.Button{
-					TestID:  "vault-filter-toggle",
-					Text:    label,
-					Icon:    lucide.SlidersHorizontal,
-					Variant: variant,
-					Size:    ui.SizeSmall,
-					OnPress: func() { m.QuickFilterOpen.Set(!m.QuickFilterOpen.Get()) },
-				}
-			}),
+				},
+			},
+			core.Show{
+				When: m.QuickFiltersExpanded.Get,
+				Then: func(cx *core.Scope) core.Node {
+					return quickFiltersBar(cx, m)
+				},
+			},
 		},
 	}
 }
 
-func quickFilterBar(cx *core.Scope, m *AppModel) core.Node {
-	pills := []struct {
-		qf  state.QuickFilter
-		key string
-	}{
-		{state.QuickHasPasskey, "vault.qf.has_passkey"},
-		{state.QuickHasTOTP, "vault.qf.has_totp"},
-		{state.QuickNoURL, "vault.qf.no_url"},
-		{state.QuickNoFolder, "vault.qf.no_folder"},
-		{state.QuickHTTP, "vault.qf.http"},
-		{state.QuickWeakPW, "vault.qf.weak_pw"},
-		{state.QuickEmptyPW, "vault.qf.empty_pw"},
+func quickFiltersBar(cx *core.Scope, m *AppModel) core.Node {
+	type pillDef struct {
+		qf    state.QuickFilter
+		label string
 	}
-	return core.Show{
-		When: m.QuickFilterOpen.Get,
-		Then: func(cx *core.Scope) core.Node {
-			return core.Dynamic(func(cx *core.Scope) core.Node {
-				nodes := make([]core.Node, 0, len(pills)+1)
-				for _, p := range pills {
-					item := p
-					label := m.T(item.key)
-					active := m.HasQuickFilter(item.qf)
-					cls := "px-2 py-0.5 rounded-full bg-gv-fill border border-gv-line"
-					txtCls := "text-[11px] font-medium text-gv-fg2"
-					if active {
-						cls = "px-2 py-0.5 rounded-full bg-gv-accent border border-gv-accent"
-						txtCls = "text-[11px] font-medium text-white"
-					}
-					nodes = append(nodes, core.View{
-						TestID:   "vault-qf-" + string(item.qf),
-						Role:     core.RoleButton,
-						Label:    label,
-						Selected: func() bool { return active },
-						Class:    cls,
-						OnPress:  func(core.PressEvent) { m.ToggleQuickFilter(item.qf) },
-						Children: []core.Node{core.Text{Class: txtCls, Content: label}},
-					})
-				}
-				if len(m.QuickFilters.Get()) > 0 {
-					nodes = append(nodes, core.View{
-						TestID:   "vault-qf-clear",
-						Role:     core.RoleButton,
-						Label:    m.T("vault.filters.clear_a11y"),
-						Class:    "px-2 py-0.5 rounded-full bg-gv-danger/10 border border-gv-danger/30",
-						OnPress:  func(core.PressEvent) { m.ClearQuickFilters() },
-						Children: []core.Node{core.Text{Class: "text-[11px] font-medium text-gv-danger", Content: m.T("common.clear")}},
-					})
-				}
-				return core.View{
-					TestID:   "vault-quick-filters",
-					Class:    "flex-row flex-wrap items-center gap-1.5 px-3 py-2 border-b border-gv-line-soft bg-gv-panel",
-					Children: nodes,
-				}
+	pills := []pillDef{
+		{state.QuickHasPasskey, locales.QuickFilterHasPasskey(cx)},
+		{state.QuickHasTOTP, locales.QuickFilterHasTotp(cx)},
+		{state.QuickNoURL, locales.QuickFilterNoUrl(cx)},
+		{state.QuickNoFolder, locales.QuickFilterNoFolder(cx)},
+		{state.QuickHTTP, locales.QuickFilterHttp(cx)},
+		{state.QuickWeakPW, locales.QuickFilterWeakPw(cx)},
+		{state.QuickEmptyPW, locales.QuickFilterEmptyPw(cx)},
+	}
+	return core.Dynamic(func(cx *core.Scope) core.Node {
+		nodes := make([]core.Node, 0, len(pills)+1)
+		for _, p := range pills {
+			def := p
+			on := m.HasQuickFilter(def.qf)
+			cls := "px-2 py-0.5 rounded-full border text-[11px]"
+			txtCls := "text-[11px] font-medium text-gv-fg2"
+			if on {
+				cls = "px-2 py-0.5 rounded-full border border-gv-accent bg-gv-accent-soft"
+				txtCls = "text-[11px] font-semibold text-gv-accent"
+			} else {
+				cls = "px-2 py-0.5 rounded-full border border-gv-line bg-gv-card"
+			}
+			nodes = append(nodes, core.View{
+				TestID:   "quick-filter-" + string(def.qf),
+				Role:     core.RoleButton,
+				Label:    def.label,
+				Selected: func() bool { return on },
+				Class:    cls,
+				OnPress:  func(core.PressEvent) { m.ToggleQuickFilter(def.qf) },
+				Children: []core.Node{core.Text{Class: txtCls, Content: def.label}},
 			})
-		},
-	}
+		}
+		if len(m.QuickFilters.Get()) > 0 {
+			nodes = append(nodes, core.View{
+				TestID:   "quick-filter-clear",
+				Role:     core.RoleButton,
+				Label:    locales.QuickFiltersClear(cx),
+				Class:    "px-2 py-0.5 rounded-full bg-gv-fill",
+				OnPress:  func(core.PressEvent) { m.ClearQuickFilters() },
+				Children: []core.Node{core.Text{Class: "text-[11px] font-medium text-gv-fg3", Content: locales.QuickFiltersClear(cx)}},
+			})
+		}
+		return core.View{
+			TestID:   "vault-quick-filters-bar",
+			Class:    "flex-row flex-wrap items-center gap-1.5 pt-0.5 pb-1",
+			Children: nodes,
+		}
+	})
 }
 
 // trashBar offers Empty Trash while Trash holds items the user may delete.
@@ -1375,12 +1233,12 @@ func trashBar(cx *core.Scope, m *AppModel) core.Node {
 		},
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
-				Class: "flex-row items-center gap-2 mx-3 mt-2.5 ps-2.5 pe-1 h-[30px] rounded-[8px] bg-gv-fill",
+				Class: "flex-row items-center gap-2 mx-3 mt-2.5 pl-2.5 pr-1 py-1 min-h-[30px] rounded-[8px] bg-gv-fill",
 				Children: []core.Node{
-					core.Text{Class: "flex-1 text-[12px] text-gv-fg2", Content: m.T("trash.bar_hint")},
+					core.Text{Class: "flex-1 text-[12px] text-gv-fg2", Content: locales.TrashCanRestore(cx)},
 					ui.Button{
 						TestID:   "trash-empty",
-						Text:     m.T("trash.empty_action"),
+						Text:     locales.EmptyTrash(cx),
 						Variant:  ui.ButtonGhost,
 						Size:     ui.SizeSmall,
 						Busy:     m.TrashBusy.Get,
@@ -1401,7 +1259,7 @@ func searchScope(cx *core.Scope, m *AppModel) core.Node {
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
 				TestID: "search-scope",
-				Class:  "flex-row items-center gap-2 mx-3 mt-2.5 ps-2.5 pe-1 h-[30px] rounded-[8px] bg-gv-fill",
+				Class:  "flex-row items-center gap-2 mx-3 mt-2.5 pl-2.5 pr-1 py-1 min-h-[30px] rounded-[8px] bg-gv-fill",
 				Children: []core.Node{
 					icon(lucide.Search(), 12, "text-gv-fg3"),
 					core.Text{
@@ -1409,16 +1267,16 @@ func searchScope(cx *core.Scope, m *AppModel) core.Node {
 						Class:    "flex-1 text-[12px] text-gv-fg2",
 						ContentFunc: func() string {
 							if m.SearchIsGlobal() {
-								return m.T("search.scope.in_all")
+								return locales.SearchInAllItems(cx)
 							}
-							return m.Tf("search.scope.in_section", m.sectionTitle())
+							return locales.SearchIn(cx, m.sectionTitle())
 						},
 					},
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						if m.SearchIsGlobal() {
 							return ui.Button{
 								TestID:  "search-scope-section",
-								Text:    m.Tf("search.scope.only_section", m.sectionTitle()),
+								Text:    locales.SearchOnlyIn(cx, m.sectionTitle()),
 								Variant: ui.ButtonGhost,
 								Size:    ui.SizeSmall,
 								OnPress: func() { m.SetSearchAll(false) },
@@ -1430,7 +1288,7 @@ func searchScope(cx *core.Scope, m *AppModel) core.Node {
 						}
 						return ui.Button{
 							TestID:  "search-scope-all",
-							Text:    m.T("search.scope.search_all"),
+							Text:    locales.SearchAllItems(cx),
 							Variant: variant,
 							Size:    ui.SizeSmall,
 							OnPress: func() { m.SetSearchAll(true) },
@@ -1443,6 +1301,7 @@ func searchScope(cx *core.Scope, m *AppModel) core.Node {
 }
 
 func listEmptyState(m *AppModel) core.Node {
+	cx := m.Scope
 	return core.View{
 		Class: "flex-1 items-center justify-center px-8 py-16 gap-2",
 		Children: []core.Node{
@@ -1464,27 +1323,27 @@ func listEmptyState(m *AppModel) core.Node {
 				Class: "text-[13px] font-semibold text-gv-fg",
 				ContentFunc: func() string {
 					if m.SearchQuery.Get() != "" {
-						return m.T("empty.no_results")
+						return locales.NoResults(cx)
 					}
 					if m.SidebarFilter.Get().Category == state.FilterTrash {
-						return m.T("empty.trash_empty")
+						return locales.TrashIsEmpty(cx)
 					}
-					return m.T("empty.no_items")
+					return locales.NoItems(cx)
 				},
 			},
 			core.Text{
 				Class: "text-[12px] text-gv-fg2 text-center",
 				ContentFunc: func() string {
 					if q := m.SearchQuery.Get(); q != "" && m.SearchScoped() && !m.SearchIsGlobal() {
-						return m.Tf("empty.no_results_in_section", m.sectionTitle(), q)
+						return locales.NothingInSectionMatches(cx, m.sectionTitle(), q)
 					}
 					if q := m.SearchQuery.Get(); q != "" {
-						return m.Tf("empty.no_results_query", q)
+						return locales.NothingMatches(cx, q)
 					}
 					if m.SidebarFilter.Get().Category == state.FilterTrash {
-						return m.T("empty.trash_hint")
+						return locales.TrashEmptyHint(cx)
 					}
-					return m.T("empty.vault_hint")
+					return locales.NoItemsHint(cx)
 				},
 			},
 			core.Show{
@@ -1494,7 +1353,7 @@ func listEmptyState(m *AppModel) core.Node {
 						Class: "pt-2",
 						Children: []core.Node{ui.Button{
 							TestID:  "search-empty-all",
-							Text:    m.T("search.scope.search_all"),
+							Text:    locales.SearchAllItems(cx),
 							Icon:    lucide.Search,
 							Variant: ui.ButtonPrimary,
 							OnPress: func() { m.SetSearchAll(true) },
@@ -1506,7 +1365,7 @@ func listEmptyState(m *AppModel) core.Node {
 	}
 }
 
-func detailEmptyState(cx *core.Scope, m *AppModel) core.Node {
+func detailEmptyState(cx *core.Scope) core.Node {
 	return core.View{
 		TestID: "detail-empty",
 		Class:  "flex-1 items-center justify-center p-8 gap-3",
@@ -1515,14 +1374,14 @@ func detailEmptyState(cx *core.Scope, m *AppModel) core.Node {
 				Class:    "opacity-90 mb-1",
 				Children: []core.Node{brandEmblem(56)},
 			},
-			core.Text{Class: "text-[15px] font-semibold text-gv-fg", Content: m.T("detail.empty.title")},
-			core.Text{Class: "text-[12.5px] text-gv-fg2", Content: m.T("detail.empty.subtitle")},
+			core.Text{Class: "text-[15px] font-semibold text-gv-fg", Content: locales.NoItemSelected(cx)},
+			core.Text{Class: "text-[12.5px] text-gv-fg2", Content: locales.NoItemSelectedHint(cx)},
 			core.View{
 				Class: "flex-row items-center gap-4 mt-2",
 				Children: []core.Node{
-					shortcutHint(cx, "mod+f", m.T("shortcut.search")),
-					shortcutHint(cx, "mod+n", m.T("toolbar.new_item")),
-					shortcutHint(cx, "mod+l", m.T("shortcut.lock")),
+					shortcutHint(cx, "mod+f", locales.ShortcutSearch(cx)),
+					shortcutHint(cx, "mod+n", locales.ShortcutNewItem(cx)),
+					shortcutHint(cx, "mod+l", locales.ShortcutLock(cx)),
 				},
 			},
 		},
@@ -1577,7 +1436,7 @@ func fieldRow(label string, o fieldOpts) core.Node {
 		SpansFunc:   o.spans,
 	}
 	return core.View{
-		Class: "flex-row items-center gap-3 ps-4 pe-2.5 py-2.5 min-h-[52px]",
+		Class: "flex-row items-center gap-3 pl-4 pr-2.5 py-2.5 min-h-[52px]",
 		Children: []core.Node{
 			core.View{
 				Class: "flex-1 gap-[3px] overflow-hidden",
@@ -1593,11 +1452,13 @@ func fieldRow(label string, o fieldOpts) core.Node {
 
 func staticValue(v string) func() string { return func() string { return v } }
 
-func secretRow(cx *core.Scope, m *AppModel, c *state.Cipher, label, value, testID, action string, mono bool, reveal *core.Signal[bool], copySecret func()) core.Node {
-	return namedSecretRow(cx, m, c, label, action, value, testID, action, mono, reveal, copySecret)
+func secretRow(cx *core.Scope, m *AppModel, c *state.Cipher, label, value, testID string, revealAction RepromptAction, mono bool, reveal *core.Signal[bool], copySecret func()) core.Node {
+	return namedSecretRow(cx, m, c, label, label, value, testID, revealAction, mono, reveal, copySecret)
 }
 
-func namedSecretRow(cx *core.Scope, m *AppModel, c *state.Cipher, label, name, value, testID, action string, mono bool, reveal *core.Signal[bool], copySecret func()) core.Node {
+// namedSecretRow is a masked value under label; name is what its reveal
+// and copy buttons say they reveal and copy.
+func namedSecretRow(cx *core.Scope, m *AppModel, c *state.Cipher, label, name, value, testID string, revealAction RepromptAction, mono bool, reveal *core.Signal[bool], copySecret func()) core.Node {
 	if reveal == nil {
 		reveal = core.NewSignal(cx, false)
 	}
@@ -1617,7 +1478,7 @@ func namedSecretRow(cx *core.Scope, m *AppModel, c *state.Cipher, label, name, v
 			ui.Button{
 				TestID:   testID + "-reveal",
 				Icon:     func() *core.SVG { return eyeIcon(reveal.Get()) },
-				Label:    m.Tf("a11y.reveal_named", name),
+				Label:    locales.RevealField(cx, name),
 				Variant:  ui.ButtonGhost,
 				Side:     28,
 				IconSize: 14,
@@ -1627,19 +1488,22 @@ func namedSecretRow(cx *core.Scope, m *AppModel, c *state.Cipher, label, name, v
 						reveal.Set(false)
 						return
 					}
-					m.GateReprompt(cx, c, m.Tf("reprompt.action.reveal_named", action), func() { reveal.Set(true) })
+					m.GateReprompt(cx, c, revealAction, func() { reveal.Set(true) })
 				},
 			},
-			actionIcon(cx, testID+"-copy", m.Tf("a11y.copy_named", name), lucide.Copy, copySecret),
+			actionIcon(cx, testID+"-copy", locales.CopyField(cx, name), lucide.Copy, copySecret),
 		},
 	})
 }
 
 func DetailPaneView(cx *core.Scope, m *AppModel) core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
+		if m.MultiSelected() {
+			return SelectionPaneView(cx, m)
+		}
 		c := m.ActiveCipher.Get()
 		if c == nil {
-			return detailEmptyState(cx, m)
+			return detailEmptyState(cx)
 		}
 		return detailContent(cx, m, c)
 	})
@@ -1648,7 +1512,7 @@ func DetailPaneView(cx *core.Scope, m *AppModel) core.Node {
 func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 	isTrash := c.DeletedDate != nil
 	offline := func() bool { return m.SyncState.Get() == SyncOffline }
-	copyPlain := func(label, v string) func() { return func() { m.CopyPlainValue(label, v) } }
+	copyPlain := func(copiedTitle, v string) func() { return func() { m.CopyPlainValue(copiedTitle, v) } }
 
 	var blocks []core.Node
 
@@ -1659,18 +1523,18 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 	if c.Login != nil {
 		var rows []core.Node
 		if c.Login.Username != "" {
-			rows = append(rows, fieldRow(m.T("field.username"), fieldOpts{
+			rows = append(rows, fieldRow(locales.Username(cx), fieldOpts{
 				value:   staticValue(c.Login.Username),
-				actions: []core.Node{actionIcon(cx, "detail-copy-user", m.T("a11y.copy_username"), lucide.Copy, copyPlain(m.T("field.username"), c.Login.Username))},
+				actions: []core.Node{actionIcon(cx, "detail-copy-user", locales.CopyUsername(cx), lucide.Copy, copyPlain(locales.UsernameCopied(cx), c.Login.Username))},
 			}))
 		}
 		if c.Login.Password != "" && m.PasswordHidden(c) {
-			rows = append(rows, fieldRow(m.T("field.password"), fieldOpts{
+			rows = append(rows, fieldRow(locales.Password(cx), fieldOpts{
 				testID: "detail-password-value",
-				value:  staticValue(m.T("detail.hidden_by_org")),
+				value:  staticValue(locales.HiddenByOrganization(cx)),
 			}))
 		} else if c.Login.Password != "" {
-			rows = append(rows, fieldRow(m.T("field.password"), fieldOpts{
+			rows = append(rows, fieldRow(locales.Password(cx), fieldOpts{
 				testID: "detail-password-value",
 				mono:   true,
 				spans: func() []core.Span {
@@ -1683,7 +1547,7 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 					ui.Button{
 						TestID:   "detail-reveal-pw",
 						Icon:     func() *core.SVG { return eyeIcon(m.RevealPW.Get()) },
-						Label:    m.T("a11y.reveal_password"),
+						Label:    locales.RevealPassword(cx),
 						Variant:  ui.ButtonGhost,
 						Side:     28,
 						IconSize: 14,
@@ -1693,11 +1557,11 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 								m.RevealPW.Set(false)
 								return
 							}
-							m.GateReprompt(cx, c, m.T("reprompt.action.reveal_password"), func() { m.RevealPW.Set(true) })
+							m.GateReprompt(cx, c, RepromptRevealPassword, func() { m.RevealPW.Set(true) })
 						},
 					},
-					actionIcon(cx, "detail-copy-pw", m.T("a11y.copy_password"), lucide.Copy, func() {
-						m.GateReprompt(cx, c, m.T("reprompt.action.copy_password"), func() { m.CopySecretValue(m.T("field.password"), c.Login.Password) })
+					actionIcon(cx, "detail-copy-pw", locales.CopyPassword(cx), lucide.Copy, func() {
+						m.GateReprompt(cx, c, RepromptCopyPassword, func() { m.CopySecretValue(locales.PasswordCopied(cx), c.Login.Password) })
 					}),
 				},
 			}))
@@ -1705,29 +1569,29 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 		if strings.TrimSpace(c.Login.TOTP) != "" {
 			rows = append(rows, totpRow(cx, m, c))
 		}
-		rows = append(rows, detailPasskeyRows(m, c)...)
+		rows = append(rows, detailPasskeyRows(cx, c)...)
 		if len(rows) > 0 {
-			blocks = append(blocks, section(m.T("section.credentials"), card(rows...)))
+			blocks = append(blocks, section(locales.Credentials(cx), card(rows...)))
 		}
 
 		if len(c.Login.URIs) > 0 {
 			var uriRows []core.Node
 			for i, u := range c.Login.URIs {
 				uri := u.URI
-				label := m.T("field.website")
+				label := locales.Website(cx)
 				if len(c.Login.URIs) > 1 {
-					label = m.Tf("field.website_n", i+1)
+					label = locales.WebsiteNumbered(cx, i+1)
 				}
 				uriRows = append(uriRows, fieldRow(label, fieldOpts{
 					accent: true,
 					value:  staticValue(uri),
 					actions: []core.Node{
-						actionIcon(cx, "", m.T("a11y.open_website"), lucide.ExternalLink, func() { cx.OpenURL(uri, nil) }),
-						actionIcon(cx, "", m.T("a11y.copy_website"), lucide.Copy, copyPlain(m.T("field.url"), uri)),
+						actionIcon(cx, "", locales.OpenWebsite(cx), lucide.ExternalLink, func() { cx.OpenURL(uri, nil) }),
+						actionIcon(cx, "", locales.CopyWebsite(cx), lucide.Copy, copyPlain(locales.WebsiteCopied(cx), uri)),
 					},
 				}))
 			}
-			blocks = append(blocks, section(m.T("section.websites"), card(uriRows...)))
+			blocks = append(blocks, section(locales.Websites(cx), card(uriRows...)))
 		}
 	}
 
@@ -1738,13 +1602,13 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 	if c.Card != nil {
 		var rows []core.Node
 		if c.Card.CardholderName != "" {
-			rows = append(rows, fieldRow(m.T("field.cardholder_name"), fieldOpts{
+			rows = append(rows, fieldRow(locales.CardholderName(cx), fieldOpts{
 				value:   staticValue(c.Card.CardholderName),
-				actions: []core.Node{actionIcon(cx, "", m.T("a11y.copy_cardholder"), lucide.Copy, copyPlain(m.T("field.cardholder"), c.Card.CardholderName))},
+				actions: []core.Node{actionIcon(cx, "", locales.CopyCardholder(cx), lucide.Copy, copyPlain(locales.CardholderNameCopied(cx), c.Card.CardholderName))},
 			}))
 		}
 		if c.Card.Number != "" {
-			rows = append(rows, fieldRow(m.T("field.card_number"), fieldOpts{
+			rows = append(rows, fieldRow(locales.CardNumber(cx), fieldOpts{
 				testID: "detail-card-number",
 				mono:   true,
 				value: func() string {
@@ -1756,7 +1620,7 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 				actions: []core.Node{
 					ui.Button{
 						Icon:     func() *core.SVG { return eyeIcon(m.RevealCard.Get()) },
-						Label:    m.T("a11y.reveal_card_number"),
+						Label:    locales.RevealCardNumber(cx),
 						Variant:  ui.ButtonGhost,
 						Side:     28,
 						IconSize: 14,
@@ -1766,89 +1630,89 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 								m.RevealCard.Set(false)
 								return
 							}
-							m.GateReprompt(cx, c, m.T("reprompt.action.reveal_card"), func() { m.RevealCard.Set(true) })
+							m.GateReprompt(cx, c, RepromptRevealCardNumber, func() { m.RevealCard.Set(true) })
 						},
 					},
-					actionIcon(cx, "", m.T("a11y.copy_card_number"), lucide.Copy, func() {
-						m.GateReprompt(cx, c, m.T("reprompt.action.copy_card_number"), func() { m.CopySecretValue(m.T("field.card_number_toast"), c.Card.Number) })
+					actionIcon(cx, "", locales.CopyCardNumber(cx), lucide.Copy, func() {
+						m.GateReprompt(cx, c, RepromptCopyCardNumber, func() { m.CopySecretValue(locales.CardNumberCopied(cx), c.Card.Number) })
 					}),
 				},
 			}))
 		}
 		if c.Card.ExpMonth != "" || c.Card.ExpYear != "" {
 			exp := strings.Trim(c.Card.ExpMonth+" / "+c.Card.ExpYear, " /")
-			rows = append(rows, fieldRow(m.T("field.expiration"), fieldOpts{
+			rows = append(rows, fieldRow(locales.Expiration(cx), fieldOpts{
 				mono:    true,
 				value:   staticValue(exp),
-				actions: []core.Node{actionIcon(cx, "", m.T("a11y.copy_expiration"), lucide.Copy, copyPlain(m.T("field.expiration"), exp))},
+				actions: []core.Node{actionIcon(cx, "", locales.CopyExpiration(cx), lucide.Copy, copyPlain(locales.ExpirationCopied(cx), exp))},
 			}))
 		}
 		if c.Card.Code != "" {
-			rows = append(rows, secretRow(cx, m, c, m.T("field.security_code"), c.Card.Code, "detail-card-code", m.T("reprompt.action.security_code"), true, nil, func() {
-				m.GateReprompt(cx, c, m.T("reprompt.action.copy_security_code"), func() { m.CopySecretValue(m.T("field.security_code_toast"), c.Card.Code) })
+			rows = append(rows, secretRow(cx, m, c, locales.SecurityCode(cx), c.Card.Code, "detail-card-code", RepromptRevealSecurityCode, true, nil, func() {
+				m.GateReprompt(cx, c, RepromptCopySecurityCode, func() { m.CopySecretValue(locales.SecurityCodeCopied(cx), c.Card.Code) })
 			}))
 		}
 		if c.Card.Brand != "" {
-			rows = append(rows, fieldRow(m.T("field.brand"), fieldOpts{value: staticValue(c.Card.Brand)}))
+			rows = append(rows, fieldRow(locales.Brand(cx), fieldOpts{value: staticValue(c.Card.Brand)}))
 		}
 		if len(rows) > 0 {
-			blocks = append(blocks, section(m.T("section.card_details"), card(rows...)))
+			blocks = append(blocks, section(locales.CardDetails(cx), card(rows...)))
 		}
 	}
 
 	if id := c.Identity; id != nil {
-		plainRow := func(label, v string) core.Node {
+		plainRow := func(label, copiedTitle, v string) core.Node {
 			if strings.TrimSpace(v) == "" {
 				return nil
 			}
 			return fieldRow(label, fieldOpts{
 				value:   staticValue(v),
-				actions: []core.Node{actionIcon(cx, "", m.Tf("a11y.copy_named", label), lucide.Copy, copyPlain(label, v))},
+				actions: []core.Node{actionIcon(cx, "", locales.CopyField(cx, label), lucide.Copy, copyPlain(copiedTitle, v))},
 			})
 		}
 		fullName := strings.Join(strings.Fields(strings.Join([]string{id.Title, id.FirstName, id.MiddleName, id.LastName}, " ")), " ")
 		personal := nonNil(
-			plainRow(m.T("field.full_name"), fullName),
-			plainRow(m.T("field.company"), id.Company),
-			plainRow(m.T("field.email"), id.Email),
-			plainRow(m.T("field.phone"), id.Phone),
-			plainRow(m.T("field.username"), id.Username),
+			plainRow(locales.FullName(cx), locales.FullNameCopied(cx), fullName),
+			plainRow(locales.Company(cx), locales.CompanyCopied(cx), id.Company),
+			plainRow(locales.Email(cx), locales.EmailCopied(cx), id.Email),
+			plainRow(locales.Phone(cx), locales.PhoneCopied(cx), id.Phone),
+			plainRow(locales.Username(cx), locales.UsernameCopied(cx), id.Username),
 		)
 		if len(personal) > 0 {
-			blocks = append(blocks, section(m.T("section.personal"), card(personal...)))
+			blocks = append(blocks, section(locales.Personal(cx), card(personal...)))
 		}
 		street := strings.TrimSpace(id.Address1)
 		cityLine := strings.TrimSpace(strings.Join(strings.Fields(strings.Join([]string{id.City + ",", id.State, id.PostalCode}, " ")), " "))
 		cityLine = strings.Trim(cityLine, ", ")
 		addr := strings.Trim(strings.Join(nonEmpty(street, cityLine, id.Country), "\n"), "\n")
 		if addr != "" {
-			blocks = append(blocks, section(m.T("section.address"), card(fieldRow(m.T("section.address"), fieldOpts{
+			blocks = append(blocks, section(locales.Address(cx), card(fieldRow(locales.Address(cx), fieldOpts{
 				value:   staticValue(addr),
-				actions: []core.Node{actionIcon(cx, "", m.T("a11y.copy_address"), lucide.Copy, copyPlain(m.T("section.address"), strings.ReplaceAll(addr, "\n", ", ")))},
+				actions: []core.Node{actionIcon(cx, "", locales.CopyAddress(cx), lucide.Copy, copyPlain(locales.AddressCopied(cx), strings.ReplaceAll(addr, "\n", ", ")))},
 			}))))
 		}
 		var docs []core.Node
 		if id.SSN != "" {
-			docs = append(docs, secretRow(cx, m, c, m.T("field.ssn"), id.SSN, "detail-ssn", m.T("reprompt.action.ssn"), false, nil, func() {
-				m.GateReprompt(cx, c, m.T("reprompt.action.copy_ssn"), func() { m.CopySecretValue(m.T("field.ssn_short"), id.SSN) })
+			docs = append(docs, secretRow(cx, m, c, locales.SocialSecurityNumber(cx), id.SSN, "detail-ssn", RepromptRevealSSN, false, nil, func() {
+				m.GateReprompt(cx, c, RepromptCopySSN, func() { m.CopySecretValue(locales.SsnCopied(cx), id.SSN) })
 			}))
 		}
 		if id.PassportNumber != "" {
-			docs = append(docs, fieldRow(m.T("field.passport_number"), fieldOpts{
+			docs = append(docs, fieldRow(locales.PassportNumber(cx), fieldOpts{
 				mono:    true,
 				value:   staticValue(id.PassportNumber),
-				actions: []core.Node{actionIcon(cx, "", m.T("a11y.copy_passport_number"), lucide.Copy, func() { m.CopySecretValue(m.T("field.passport"), id.PassportNumber) })},
+				actions: []core.Node{actionIcon(cx, "", locales.CopyPassportNumber(cx), lucide.Copy, func() { m.CopySecretValue(locales.PassportNumberCopied(cx), id.PassportNumber) })},
 			}))
 		}
 		if id.LicenseNumber != "" {
-			docs = append(docs, fieldRow(m.T("field.license_number"), fieldOpts{
+			docs = append(docs, fieldRow(locales.LicenseNumber(cx), fieldOpts{
 				mono:    true,
 				value:   staticValue(id.LicenseNumber),
-				actions: []core.Node{actionIcon(cx, "", m.T("a11y.copy_license_number"), lucide.Copy, func() { m.CopySecretValue(m.T("field.license"), id.LicenseNumber) })},
+				actions: []core.Node{actionIcon(cx, "", locales.CopyLicenseNumber(cx), lucide.Copy, func() { m.CopySecretValue(locales.LicenseNumberCopied(cx), id.LicenseNumber) })},
 			}))
 		}
 		if len(docs) > 0 {
-			blocks = append(blocks, section(m.T("section.documents"), card(docs...)))
+			blocks = append(blocks, section(locales.Documents(cx), card(docs...)))
 		}
 	}
 
@@ -1858,21 +1722,21 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 			field := f
 			testID := fmt.Sprintf("detail-field-%d", i)
 			if field.Type == 1 && m.PasswordHidden(c) {
-				rows = append(rows, fieldRow(field.Name, fieldOpts{testID: testID, value: staticValue(m.T("detail.hidden_by_org"))}))
+				rows = append(rows, fieldRow(field.Name, fieldOpts{testID: testID, value: staticValue(locales.HiddenByOrganization(cx))}))
 				continue
 			}
 			if field.Type == 1 {
-				rows = append(rows, namedSecretRow(cx, m, c, field.Name, field.Name, field.Value, testID, m.T("reprompt.action.custom_field"), true, nil, func() {
-					m.GateReprompt(cx, c, m.T("reprompt.action.copy_custom_field"), func() { m.CopySecretValue(field.Name, field.Value) })
+				rows = append(rows, secretRow(cx, m, c, field.Name, field.Value, testID, RepromptRevealField, true, nil, func() {
+					m.GateReprompt(cx, c, RepromptCopyField, func() { m.CopySecretValue(locales.Copied(cx, field.Name), field.Value) })
 				}))
 				continue
 			}
 			rows = append(rows, fieldRow(field.Name, fieldOpts{
 				value:   staticValue(field.Value),
-				actions: []core.Node{actionIcon(cx, "", m.Tf("a11y.copy_named", field.Name), lucide.Copy, copyPlain(field.Name, field.Value))},
+				actions: []core.Node{actionIcon(cx, "", locales.CopyField(cx, field.Name), lucide.Copy, copyPlain(locales.Copied(cx, field.Name), field.Value))},
 			}))
 		}
-		blocks = append(blocks, section(m.T("section.custom_fields"), card(rows...)))
+		blocks = append(blocks, section(locales.CustomFields(cx), card(rows...)))
 	}
 
 	if c.Login != nil && len(c.PasswordHistory) > 0 && !m.PasswordHidden(c) {
@@ -1880,7 +1744,7 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 	}
 
 	if strings.TrimSpace(c.Notes) != "" {
-		blocks = append(blocks, section(m.T("section.notes"), card(core.View{
+		blocks = append(blocks, section(locales.Notes(cx), card(core.View{
 			Class: "px-4 py-3",
 			Children: []core.Node{
 				core.Text{
@@ -1920,38 +1784,38 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 func sshKeySection(cx *core.Scope, m *AppModel, c *state.Cipher, k *state.SSHKey) core.Node {
 	var rows []core.Node
 	if k.KeyFingerprint != "" {
-		rows = append(rows, fieldRow(m.T("field.fingerprint"), fieldOpts{
+		rows = append(rows, fieldRow(locales.Fingerprint(cx), fieldOpts{
 			testID:  "detail-ssh-fingerprint",
 			mono:    true,
 			value:   staticValue(k.KeyFingerprint),
-			actions: []core.Node{actionIcon(cx, "detail-ssh-fingerprint-copy", m.T("a11y.copy_fingerprint"), lucide.Copy, func() { m.CopyPlainValue(m.T("field.fingerprint"), k.KeyFingerprint) })},
+			actions: []core.Node{actionIcon(cx, "detail-ssh-fingerprint-copy", locales.CopyFingerprint(cx), lucide.Copy, func() { m.CopyPlainValue(locales.FingerprintCopied(cx), k.KeyFingerprint) })},
 		}))
 	}
 	if k.PublicKey != "" {
-		rows = append(rows, fieldRow(m.T("field.public_key"), fieldOpts{
+		rows = append(rows, fieldRow(locales.PublicKey(cx), fieldOpts{
 			testID:  "detail-ssh-public",
 			mono:    true,
 			value:   staticValue(k.PublicKey),
-			actions: []core.Node{actionIcon(cx, "detail-ssh-public-copy", m.T("a11y.copy_public_key"), lucide.Copy, func() { m.CopyPlainValue(m.T("field.public_key_toast"), k.PublicKey) })},
+			actions: []core.Node{actionIcon(cx, "detail-ssh-public-copy", locales.CopyPublicKey(cx), lucide.Copy, func() { m.CopyPlainValue(locales.PublicKeyCopied(cx), k.PublicKey) })},
 		}))
 	}
 	if k.PrivateKey != "" && m.PasswordHidden(c) {
-		rows = append(rows, fieldRow(m.T("field.private_key"), fieldOpts{
+		rows = append(rows, fieldRow(locales.PrivateKey(cx), fieldOpts{
 			testID: "detail-ssh-private",
-			value:  staticValue(m.T("detail.hidden_by_org")),
+			value:  staticValue(locales.HiddenByOrganization(cx)),
 		}))
 	} else if k.PrivateKey != "" {
 		priv := strings.TrimSpace(k.PrivateKey)
-		rows = append(rows, secretRow(cx, m, c, m.T("field.private_key"), priv, "detail-ssh-private", m.T("reprompt.action.private_key"), false, nil, func() {
-			m.GateReprompt(cx, c, m.T("reprompt.action.copy_private_key"), func() { m.CopySecretValue(m.T("field.private_key_toast"), k.PrivateKey) })
+		rows = append(rows, secretRow(cx, m, c, locales.PrivateKey(cx), priv, "detail-ssh-private", RepromptRevealPrivateKey, false, nil, func() {
+			m.GateReprompt(cx, c, RepromptCopyPrivateKey, func() { m.CopySecretValue(locales.PrivateKeyCopied(cx), k.PrivateKey) })
 		}))
 	}
-	return section(m.T("section.ssh_key"), card(rows...))
+	return section(locales.TypeSSHKey(cx), card(rows...))
 }
 
 func passwordHistorySection(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 	open := core.NewSignal(cx, false)
-	title := m.Tf("detail.password_history", len(c.PasswordHistory))
+	title := locales.PasswordHistory(cx, len(c.PasswordHistory))
 	return core.View{
 		Class: "gap-1.5",
 		Children: []core.Node{
@@ -1968,7 +1832,7 @@ func passwordHistorySection(cx *core.Scope, m *AppModel, c *state.Cipher) core.N
 						if open.Get() {
 							return lucide.ChevronDown()
 						}
-						return rtlSVG(cx, lucide.ChevronRight(), lucide.ChevronLeft())
+						return lucide.ChevronRight()
 					}, 11, func() string { return "text-gv-fg2" }),
 				},
 			},
@@ -1978,9 +1842,9 @@ func passwordHistorySection(cx *core.Scope, m *AppModel, c *state.Cipher) core.N
 					rows := make([]core.Node, 0, len(c.PasswordHistory))
 					for i, h := range c.PasswordHistory {
 						pw := h.Password
-						label := m.Tf("detail.used_until", m.formatDateTime(h.LastUsedDate))
-						rows = append(rows, namedSecretRow(cx, m, c, label, m.T("reprompt.action.old_password"), pw, fmt.Sprintf("detail-history-%d", i), m.T("reprompt.action.old_password"), true, nil, func() {
-							m.GateReprompt(cx, c, m.T("reprompt.action.copy_old_password"), func() { m.CopySecretValue(m.T("field.old_password"), pw) })
+						label := locales.UsedUntil(cx, h.LastUsedDate.Local())
+						rows = append(rows, namedSecretRow(cx, m, c, label, locales.OldPassword(cx), pw, fmt.Sprintf("detail-history-%d", i), RepromptRevealOldPassword, true, nil, func() {
+							m.GateReprompt(cx, c, RepromptCopyOldPassword, func() { m.CopySecretValue(locales.OldPasswordCopied(cx), pw) })
 						}))
 					}
 					return card(rows...)
@@ -2018,7 +1882,7 @@ func cipherBrand(c *state.Cipher) string {
 }
 
 func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, offline func() bool) core.Node {
-	pills := []core.Node{pill(typeGlyphOrGlobe(c.Type), m.CipherTypeLabel(c.Type))}
+	pills := []core.Node{pill(typeGlyphOrGlobe(c.Type), CipherTypeLabel(cx, c.Type))}
 	if c.FolderID != nil && *c.FolderID != "" {
 		for _, f := range m.Folders.Get() {
 			if f.ID == *c.FolderID {
@@ -2035,17 +1899,17 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 	}
 	readOnly := m.CipherReadOnly(c)
 	if readOnly {
-		pills = append(pills, pill(lucide.Eye, m.T("pill.view_only")))
+		pills = append(pills, pill(lucide.Eye, locales.ViewOnly(cx)))
 	}
 	if c.Reprompt == 1 {
-		pills = append(pills, pill(lucide.ShieldCheck, m.T("pill.password_reprompt")))
+		pills = append(pills, pill(lucide.ShieldCheck, locales.PasswordReprompt(cx)))
 	}
 	editLocked := func() bool { return offline() || readOnly || m.PasswordHidden(c) }
 	if isTrash {
-		pills = append(pills, pill(lucide.Trash, m.T("pill.in_trash")))
+		pills = append(pills, pill(lucide.Trash, locales.InTrash(cx)))
 	}
 	if c.ArchivedDate != nil {
-		pills = append(pills, pill(lucide.Archive, m.T("pill.archived")))
+		pills = append(pills, pill(lucide.Archive, locales.Archived(cx)))
 	}
 
 	var actions []core.Node
@@ -2055,14 +1919,14 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 		actions = []core.Node{
 			ui.Button{
 				TestID:   "detail-hard-delete",
-				Text:     m.T("common.delete_permanently"),
+				Text:     locales.DeletePermanently(cx),
 				Variant:  ui.ButtonSecondary,
 				Disabled: offline,
 				OnPress:  func() { m.HardDeleteActive(cx) },
 			},
 			ui.Button{
 				TestID:   "detail-restore",
-				Text:     m.T("common.restore"),
+				Text:     locales.Restore(cx),
 				Icon:     lucide.RotateCcw,
 				Variant:  ui.ButtonPrimary,
 				Disabled: offline,
@@ -2079,7 +1943,7 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 					}
 					return lucide.Star()
 				},
-				Label:    m.T("a11y.toggle_favorite"),
+				Label:    locales.ToggleFavorite(cx),
 				Variant:  ui.ButtonGhost,
 				Side:     28,
 				IconSize: 16,
@@ -2096,7 +1960,7 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 			ui.Button{
 				TestID:   "detail-clone",
 				Icon:     lucide.CopyPlus,
-				Label:    m.T("a11y.clone_item"),
+				Label:    locales.CloneItem(cx),
 				Variant:  ui.ButtonGhost,
 				Side:     28,
 				IconSize: 15,
@@ -2106,7 +1970,7 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 			},
 			ui.Button{
 				TestID:   "detail-edit",
-				Text:     m.T("common.edit"),
+				Text:     locales.Edit(cx),
 				Icon:     lucide.Pencil,
 				Variant:  ui.ButtonSecondary,
 				Disabled: editLocked,
@@ -2145,7 +2009,7 @@ func archiveButton(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 		return ui.Button{
 			TestID:   "detail-unarchive",
 			Icon:     lucide.ArchiveRestore,
-			Label:    m.T("common.unarchive"),
+			Label:    locales.UnarchiveAction(cx),
 			Variant:  ui.ButtonGhost,
 			Side:     28,
 			IconSize: 15,
@@ -2157,7 +2021,7 @@ func archiveButton(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 	return ui.Button{
 		TestID:   "detail-archive",
 		Icon:     lucide.Archive,
-		Label:    m.T("common.archive"),
+		Label:    locales.ArchiveAction(cx),
 		Variant:  ui.ButtonGhost,
 		Side:     28,
 		IconSize: 15,
@@ -2181,12 +2045,12 @@ func totpRow(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 	}
 	return core.View{
 		TestID: "detail-totp-section",
-		Class:  "flex-row items-center gap-3 ps-4 pe-2.5 py-2.5 min-h-[60px]",
+		Class:  "flex-row items-center gap-3 pl-4 pr-2.5 py-2.5 min-h-[60px]",
 		Children: []core.Node{
 			core.View{
 				Class: "flex-1 gap-[3px]",
 				Children: []core.Node{
-					core.Text{Class: "text-[11.5px] font-medium text-gv-fg2", Content: m.T("common.verification_code")},
+					core.Text{Class: "text-[11.5px] font-medium text-gv-fg2", Content: locales.VerificationCode(cx)},
 					core.View{
 						Class: "flex-row items-center gap-3",
 						Children: []core.Node{
@@ -2214,7 +2078,7 @@ func totpRow(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 								Children: []core.Node{
 									ui.ProgressRing{
 										Size:  16,
-										Label: m.T("totp.time_remaining"),
+										Label: locales.TimeRemaining(cx),
 										Value: func() float32 {
 											period := m.TOTPPeriod.Get()
 											if period <= 0 {
@@ -2236,7 +2100,7 @@ func totpRow(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 											if rem <= 0 {
 												return ""
 											}
-											return fmt.Sprintf("%ds", rem)
+											return locales.SecondsLeft(cx, rem)
 										},
 									},
 								},
@@ -2251,7 +2115,7 @@ func totpRow(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 					return ui.Button{
 						TestID:   "detail-reveal-totp",
 						Icon:     func() *core.SVG { return eyeIcon(m.TOTPRevealedID.Get() == c.ID) },
-						Label:    m.T("a11y.reveal_totp"),
+						Label:    locales.RevealVerificationCode(cx),
 						Variant:  ui.ButtonGhost,
 						Side:     28,
 						IconSize: 14,
@@ -2262,7 +2126,7 @@ func totpRow(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 								return
 							}
 							id := c.ID
-							m.GateReprompt(cx, c, m.T("reprompt.action.reveal_totp"), func() {
+							m.GateReprompt(cx, c, RepromptRevealTOTP, func() {
 								if cur := m.ActiveCipher.Get(); cur != nil && cur.ID == id {
 									m.TOTPRevealedID.Set(id)
 								}
@@ -2271,10 +2135,10 @@ func totpRow(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 					}
 				},
 			},
-			actionIcon(cx, "detail-copy-totp", m.T("menu.item.copy_totp"), lucide.Copy, func() {
-				m.GateReprompt(cx, c, m.T("reprompt.action.copy_totp"), func() {
+			actionIcon(cx, "detail-copy-totp", locales.CopyVerificationCode(cx), lucide.Copy, func() {
+				m.GateReprompt(cx, c, RepromptCopyTOTP, func() {
 					if code := m.TOTPCode.Get(); code != "" {
-						m.CopySecretValue(m.T("field.totp_code"), code)
+						m.CopySecretValue(locales.VerificationCodeCopied(cx), code)
 					}
 				})
 			}),
@@ -2286,7 +2150,7 @@ func cardVisual(m *AppModel, c *state.Cipher) core.Node {
 	p := paletteFor(c.Name, c.Type, c.Card.Brand)
 	brand := strings.ToUpper(c.Card.Brand)
 	if brand == "" {
-		brand = m.T("card.visual_fallback_brand")
+		brand = locales.CardPictureBrand(m.Scope)
 	}
 	exp := ""
 	if c.Card.ExpMonth != "" || c.Card.ExpYear != "" {
@@ -2345,11 +2209,11 @@ func cardVisual(m *AppModel, c *state.Cipher) core.Node {
 						Class: "flex-row items-end justify-between",
 						Children: []core.Node{
 							core.View{Class: "gap-0.5", Children: []core.Node{
-								label(m.T("card.visual_cardholder")),
+								label(locales.CardPictureCardholder(m.Scope)),
 								core.Text{Content: strings.ToUpper(c.Card.CardholderName), Style: core.Style{FontSize: 12.5, FontWeight: core.FontWeightMedium, Color: core.RGB(0xffffff), LetterSpacing: 0.6}},
 							}},
 							core.View{Class: "gap-0.5 items-end", Children: []core.Node{
-								label(m.T("card.visual_expires")),
+								label(locales.CardPictureExpires(m.Scope)),
 								core.Text{Class: "font-mono", Content: exp, Style: core.Style{FontSize: 12.5, Color: core.RGB(0xffffff)}},
 							}},
 						},
@@ -2363,19 +2227,19 @@ func cardVisual(m *AppModel, c *state.Cipher) core.Node {
 func metadataFooter(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, offline func() bool) core.Node {
 	var lines []core.Node
 	if c.RevisionDate != nil {
-		lines = append(lines, core.Text{Class: "text-[11.5px] text-gv-fg3", Content: m.Tf("metadata.updated", m.formatDateTime(*c.RevisionDate))})
+		lines = append(lines, core.Text{Class: "text-[11.5px] text-gv-fg3", Content: locales.UpdatedOn(cx, c.RevisionDate.Local())})
 	}
 	if c.CreationDate != nil {
-		lines = append(lines, core.Text{Class: "text-[11.5px] text-gv-fg3", Content: m.Tf("metadata.created", m.formatDate(*c.CreationDate))})
+		lines = append(lines, core.Text{Class: "text-[11.5px] text-gv-fg3", Content: locales.CreatedOn(cx, c.CreationDate.Local())})
 	}
 	if isTrash && c.DeletedDate != nil {
-		lines = append(lines, core.Text{Class: "text-[11.5px] text-gv-fg3", Content: m.Tf("metadata.deleted", m.formatRelativeTime(*c.DeletedDate))})
+		lines = append(lines, core.Text{Class: "text-[11.5px] text-gv-fg3", Content: locales.DeletedWhen(cx, formatRelativeTime(cx, *c.DeletedDate))})
 	}
 	children := []core.Node{core.View{Class: "flex-1 gap-0.5", Children: lines}}
 	if !isTrash && !m.CipherReadOnly(c) {
 		children = append(children, core.View{
 			TestID:   "detail-trash",
-			Label:    m.T("common.move_to_trash"),
+			Label:    locales.MoveToTrash(cx),
 			Role:     core.RoleButton,
 			Disabled: offline,
 			Class:    "flex-row items-center gap-1.5 h-[26px] px-2.5 rounded-[6px] active:bg-gv-danger/10 disabled:opacity-40",
@@ -2386,7 +2250,7 @@ func metadataFooter(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, 
 			},
 			Children: []core.Node{
 				icon(lucide.Trash(), 13, "text-gv-danger"),
-				core.Text{Class: "text-[12px] font-medium text-gv-danger", Content: m.T("common.move_to_trash")},
+				core.Text{Class: "text-[12px] font-medium text-gv-danger", Content: locales.MoveToTrash(cx)},
 			},
 		})
 	}

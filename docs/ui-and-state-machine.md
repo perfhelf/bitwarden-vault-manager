@@ -56,6 +56,7 @@ GoVault runs as a desktop app with an optional menu bar icon (`desktop.SetShutdo
   +-----+------+                           +---+--------+---+   |
         ^                                      |        |       |
         | Logout()                     Success |        +-> 2FA challenge -> TwoFactor step
+        |                                      |        +-> device_error -> NewDevice step
         | or WS LogOut(11)                     v        +---> Auth Error (inline, back to LoggedOut)
         |                               +------+-----+
         +-------------------------------|  Unlocked  |<-------------------------+
@@ -116,8 +117,10 @@ Centered card (`420px` wide) inside Main Window:
 |                                                                  |
 +------------------------------------------------------------------+
 ```
+- **Server**: a full-width popup above the fields chooses bitwarden.com (US), bitwarden.eu (EU) or Self-hosted. The cloud choices sign in to `https://vault.bitwarden.com` or `https://vault.bitwarden.eu`, whose API and identity services resolve to Bitwarden's region hosts as gv's do; Self-hosted shows the Server URL field. Signing in again to the account this device's vault belongs to keeps its server and disables the choice.
 - Pressing `Enter` in Master Password submits; button shows spinner + disabled state during KDF + login (`Argon2id` may take 200–600 ms).
-- **Two-step verification step**: if the server answers with a 2FA challenge, the same card switches to a verification step: an Authenticator App / Email selector (when both are enabled), Send/Resend Code for email, a monospace code field (`Enter` verifies), a "Remember this device" checkbox, Verify, and Back to Sign In. A wrong code shows an inline error; unsupported-only providers show a message naming them.
+- **Two-step verification step**: if the server answers with a 2FA challenge, the same card switches to a verification step: a method selector when the account offers more than one of Authenticator App, Email and YubiKey (segmented buttons while they fit the card in the current language, measured with `MeasureText`, otherwise a full-width popup), Send/Resend Code for email, a monospace code field (`Enter` verifies; for YubiKey a masked field the key types its OTP and `Enter` into), a "Remember this device" checkbox, Verify, and Back to Sign In. A wrong code shows an inline error; unsupported-only providers show a message naming them.
+- **New device verification step**: if Bitwarden answers a password login with `device_error` / "new device verification required" (an account without two-step login, on a device the server does not know), the card shows "Verify your identity" with "Enter the code sent to <email>", a monospace code field (`Enter` verifies), Resend Code (`POST /api/accounts/resend-new-device-otp` with this device's `Device-Identifier`), Verify, and Back to Sign In. Verify repeats the password login with `newDeviceOtp`; a wrong or expired code clears the field and shows an inline error. The server emails the first code with its refusal, so there is no Send Code.
 
 #### Screen B: Lock Screen (`StatusLocked`)
 
@@ -186,7 +189,10 @@ Default window size `980 x 640`, minimum `780 x 500`.
 
 - **Panes**: the sidebar and list widths are draggable and persist. Rows and the detail header show the site icon from the Vaultwarden icon service when "Show website icons" is on, falling back to the monogram badge.
 - **Collections**: shown only when the vault has collections; selecting one filters the list. Shared items show organization and collection pills; read-only items cannot be edited or trashed, and hidden passwords cannot be revealed or copied. Search stays global across personal and organization items.
-- **Middle list (`core.List`)** is backed by `core.NewCollection` + `core.NewSelector`: selecting another item updates only the two affected rows.
+- **Search** matches names, subtitles, websites, notes, custom field names and values, card fields, identity fields and SSH key fingerprints. It never matches passwords, TOTP secrets, SSH private keys or passkeys, and an organization item whose passwords the user may not view (itself or through its collections) does not match the values of its hidden fields.
+- **Sort**: a control above the list orders every view and search by name (A–Z, the default, which keeps the best search matches first; or Z–A) or by modification date (newest or oldest first), remembered in settings.
+- **Multi-select** (design: [multi-select.md](design/multi-select.md)): the list is a `base.List` with one `base.Selection`. Cmd/Ctrl-click toggles, Shift-click and Shift-arrows take a range, Cmd/Ctrl-A selects every row of the view, Esc clears a selection of several, and Delete or Backspace with the list focused asks to move the selection to Trash (nothing in Trash). Two or more selected items show "N items selected" in the detail pane with Move to Folder…, Archive/Unarchive N items and Move to Trash…, or in Trash Restore N items and Delete Permanently…; the context menu of a selected row offers the same. Read-only items are skipped where an action needs edit rights, and the confirmation says how many. Move to Folder is one `PUT /api/ciphers/move` and a sync; the other actions run the per-item calls (Delete Permanently through Empty Trash's checks). Afterwards the selection clears and one message says what was done and what could not be. Offline the selection can be inspected, not changed.
+- **Middle list (`base.List`)** is backed by `core.NewCollection` and the list selection: selecting another item updates only the two affected rows.
 - **Trash view**: replaces `[ Edit ]` / `[ Move to Trash ]` with `[ Restore ]` and `[ Delete Permanently ]` (latter gated by `cx.ShowAlert` with `core.AlertDestructive`).
 - **TOTP row**: only appears if `cipher.Login.TOTP != ""`; mounts a visibility-aware 1-second ticker that stops immediately when switching to an item without TOTP, hiding the window, or locking the vault.
 
@@ -219,17 +225,19 @@ Default window size `980 x 640`, minimum `780 x 500`.
 |  [ multiline textarea                ] |
 +----------------------------------------+
 ```
-- `[Gen ↻]` fills a newly generated password using persisted generator preferences.
+- `[Gen ↻]` opens a password generator dialog with the Generator's output, Password / Passphrase tabs and options (length, character classes, passphrase settings), which share the persisted generator preferences. `Use password` fills the field.
 - Saving encrypts fields in `vaultcore` (preserving `cipher.key` if present, sending `lastKnownRevisionDate`), calls `POST /api/ciphers` or `PUT /api/ciphers/{id}`, updates the encrypted snapshot, and refreshes the in-memory index.
+- The username field's wand opens a username generator: a random word, a plus-addressed email (`name+tag@domain`, from the account's email by default) or a catch-all address at the user's domain. `Use username` fills the field.
 
 #### Screen E: Settings View (`RouteSettings`)
 Single scrollable column inside the main content area:
-1. **Account**: server, email, KDF summary, last sync, `[ Sync Now ]`, `[ Log Out ]`.
-2. **Security**: Touch ID unlock and auto-prompt (macOS), auto-lock timeout (`1 min`, `5 min`, `15 min` default, `1 hour`, `Never`), `Lock on sleep or screen lock` (macOS, on by default).
-3. **Privacy**: `Show website icons` (on by default) and `[ Clear Icon Cache ]`.
-4. **Clipboard**: clear-after timeout (`15s`, `30s` default, `60s`, `Never`) and concealed clipboard status.
-5. **Menu Bar & Startup**: show menu bar icon, launch at login, hide Dock icon (macOS).
-6. **About**: version and `[ Check for Updates… ]`.
+1. **General**: `Language`: `System default` or one of the languages GoVault offers, each named in itself. The choice applies at once, menus and tray included, and is kept for later launches.
+2. **Account**: server, email, KDF summary, last sync, `[ Sync Now ]`, `[ Log Out ]`.
+3. **Security**: Touch ID unlock and auto-prompt (macOS), auto-lock timeout (`1 min`, `5 min`, `15 min` default, `1 hour`, `Never`), `Lock on sleep or screen lock` (macOS, on by default).
+4. **Privacy**: `Show website icons` (on by default) and `[ Clear Icon Cache ]`.
+5. **Clipboard**: clear-after timeout (`15s`, `30s` default, `60s`, `Never`) and concealed clipboard status.
+6. **Menu Bar & Startup**: show menu bar icon, launch at login, hide Dock icon (macOS).
+7. **About**: version and `[ Check for Updates… ]`.
 
 #### Menu Bar Menu (`desktop.NewTray`)
 - `Open GoVault`

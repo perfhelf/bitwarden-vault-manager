@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"runtime"
 	"slices"
@@ -15,14 +16,17 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/clitool"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
 	"github.com/txchen/govault/internal/vaultcore/dedup"
 	"github.com/txchen/govault/internal/vaultcore/gen"
 	"github.com/txchen/govault/internal/vaultcore/health"
-	"github.com/txchen/govault/internal/vaultcore/i18n"
 	"github.com/txchen/govault/internal/vaultcore/sshagent"
 	"github.com/txchen/govault/internal/vaultcore/state"
 	"github.com/txchen/govault/internal/vaultcore/store"
@@ -64,22 +68,55 @@ const (
 	AuthModeAPIKey   LoginAuthMode = "apikey"
 )
 
+type DedupFilterTab string
+
+const (
+	DedupAll      DedupFilterTab = "all"
+	DedupExact    DedupFilterTab = "exact"
+	DedupSameSite DedupFilterTab = "same-site"
+)
+
+type DedupResultSummary struct {
+	Merged    int
+	Trashed   int
+	Failed    int
+	Cancelled bool
+	FirstErr  string
+}
+
+type ToolFolderMode int
+
+const (
+	ToolFolderNone ToolFolderMode = iota
+	ToolFolderDedupMove
+	ToolFolderURLCheckMove
+)
+
+type ToolFolderModal struct {
+	Open  bool
+	Mode  ToolFolderMode
+	Count int
+}
+
 type UserPrefs struct {
-	DeviceID              string                `json:"deviceId"`
-	AccountID             string                `json:"accountId"`
-	ServerURL             string                `json:"serverUrl"`
-	Email                 string                `json:"email"`
-	KDFSummary            string                `json:"kdfSummary"`
-	Language              string                `json:"language,omitempty"`
-	BiometricEnabled      bool                  `json:"biometricEnabled"`
-	AutoPromptBiometric   bool                  `json:"autoPromptBiometric"`
-	AutoLockMinutes       int                   `json:"autoLockMinutes"`
+	DeviceID  string            `json:"deviceId"`
+	AccountID string            `json:"accountId"`
+	ServerURL string            `json:"serverUrl"`
+	Email     string            `json:"email"`
+	KDF       *crypto.KDFConfig `json:"kdf,omitempty"`
+	// Language is the language chosen in Settings, "" the system's.
+	Language string `json:"language,omitempty"`
+	// Appearance is "light" or "dark" as chosen in Settings, "" the
+	// system's.
+	Appearance string `json:"appearance,omitempty"`
+	AccountPrefs
 	LockOnSleep           bool                  `json:"lockOnSleep"`
-	SSHAgentEnabled       bool                  `json:"sshAgentEnabled"`
 	ShowFavicons          *bool                 `json:"showFavicons,omitempty"`
 	ClipboardClearSeconds int                   `json:"clipboardClearSeconds"`
 	LaunchAtLogin         bool                  `json:"launchAtLogin"`
 	HideDockIcon          bool                  `json:"hideDockIcon"`
+	GlobalHotkeyEnabled   bool                  `json:"globalHotkeyEnabled"`
+	GlobalShortcut        string                `json:"globalShortcut"`
 	ShowTrayIcon          bool                  `json:"showTrayIcon"`
 	SidebarWidth          float32               `json:"sidebarWidth"`
 	ListWidth             float32               `json:"listWidth"`
@@ -88,14 +125,25 @@ type UserPrefs struct {
 	GeneratorMode         string                `json:"generatorMode"`
 	PasswordOpts          gen.PasswordOptions   `json:"passwordOpts"`
 	PassphraseOpts        gen.PassphraseOptions `json:"passphraseOpts"`
-	Appearance            string                `json:"appearance,omitempty"`
+	UsernameGen           UsernameGenPrefs      `json:"usernameGen"`
 	MainWindow            *WindowState          `json:"mainWindow,omitempty"`
+	// ListSort orders the vault list; "" keeps the default order.
+	ListSort      ListSort                `json:"listSort,omitempty"`
+	OtherAccounts map[string]AccountPrefs `json:"otherAccounts,omitempty"`
+}
+
+type AccountPrefs struct {
+	BiometricEnabled    bool `json:"biometricEnabled"`
+	PersistentHello     bool `json:"persistentHello,omitempty"`
+	AutoPromptBiometric bool `json:"autoPromptBiometric"`
+	AutoLockMinutes     int  `json:"autoLockMinutes"`
+	SSHAgentEnabled     bool `json:"sshAgentEnabled"`
+	SSHAgentFollowVault bool `json:"sshAgentFollowVault,omitempty"`
 }
 
 func DefaultUserPrefs() UserPrefs {
 	return UserPrefs{
-		AutoPromptBiometric:   false,
-		AutoLockMinutes:       15,
+		AccountPrefs:          AccountPrefs{AutoLockMinutes: 15},
 		LockOnSleep:           true,
 		ClipboardClearSeconds: 30,
 		ShowTrayIcon:          true,
@@ -118,6 +166,7 @@ func DefaultUserPrefs() UserPrefs {
 			Capitalize: true,
 			IncludeNum: true,
 		},
+		UsernameGen: UsernameGenPrefs{Type: gen.UsernameWord, IncludeNumber: true},
 	}
 }
 
@@ -143,16 +192,11 @@ const (
 	MinDetailWidth      float32 = 380
 )
 
-type AccountSnapshotMeta struct {
-	AccountID  string
-	ServerURL  string
-	Email      string
-	KDFSummary string
-	LastSyncAt time.Time
-}
+type AccountSnapshotMeta = state.SnapshotMeta
 
 type PlatformHooks struct {
 	Secrets              store.SecretStore
+	LocalUnlock          state.LocalUnlockService
 	CopySecret           func(secret string, clearAfter time.Duration) (concealed bool, err error)
 	CopyPlain            func(text string)
 	IsClipboardConcealed func() bool
@@ -163,32 +207,53 @@ type PlatformHooks struct {
 	SleepLockSupported   bool
 	Favicons             *FaviconStore
 	DiscoverSnapshot     func(preferredAccountID string) *AccountSnapshotMeta
+	// ListAccounts and SwitchAccount offer the accounts with a vault on
+	// this device; nil hides the account switcher.
+	ListAccounts           func() []AccountSnapshotMeta
+	SwitchAccount          func(accountID string) (*AccountSnapshotMeta, error)
+	ClearSessionEnrollment func()
+	SetAccountBiometric    func(string, uint64, bool) error
 	// VerifyMasterPassword checks password against accountID's vault. It
 	// runs on a worker, so it takes the account as an argument rather than
 	// reading app state.
 	VerifyMasterPassword func(accountID string, password []byte) error
 	PrefsKey             string
 	SSHAgent             SSHAgentHost
+	ShowSSHApproval      func()
 	// BiometricHardwareBound reports whether the biometric key of an account is
 	// in a keychain that macOS releases only after its own Touch ID check.
 	BiometricHardwareBound func(accountID string) bool
+	EnrollHello            func(string, uint64, string) error
+	UnlockHello            func(string, string) ([]byte, error)
+	HasPersistentHello     func(accountID string) bool
+	SessionKeyAvailable    func(string) bool
+	ClearSessionKey        func()
 	// ChooseSavePath asks where to save a file without creating or changing
 	// it. done may run on any goroutine.
 	ChooseSavePath func(name string, done func(path string, ok bool, err error))
-	// DetectSystemLocale resolves the OS display language when Env().Locale()
-	// is empty and UserPrefs.Language is "" (Auto).
-	DetectSystemLocale func() string
-	OpenDemo           func()
+	// CommandLineTool installs the bundled gv command; nil where the app
+	// does not manage it (only macOS does).
+	CommandLineTool CommandLineTool
+	// OpenURL opens a URL in the system browser; when nil, views use
+	// cx.OpenURL. Tests set it to intercept browser flows such as SSO.
+	OpenURL func(url string)
+	// SSOCallbackPorts overrides the localhost callback port range for SSO
+	// tests; zero uses api.SSOCallbackPortMin..api.SSOCallbackPortMax.
+	SSOCallbackPorts [2]int
+	// OpenDemo opens an isolated Demo Vault window; nil hides the launcher.
+	OpenDemo func()
 }
 
+var ErrHelloUnsupported = errors.New("persistent Windows Hello unsupported")
 var ErrBiometricCancelled = errors.New("biometric authentication cancelled")
 
 // SSHAgentHost runs the local ssh-agent socket that serves vault SSH keys.
 type SSHAgentHost interface {
 	SocketPath() string
-	Start() error
+	Start(confirm sshagent.ConfirmSign) error
 	Stop()
-	SetKeys(keys []sshagent.Key)
+	SetKeys(keys []sshagent.Key, followVault bool)
+	Lock()
 	Clear()
 }
 
@@ -273,8 +338,7 @@ func (d *EditDraft) PasskeyRemoved(i int) bool {
 
 type RepromptModal struct {
 	Open    bool
-	Title   string
-	Action  string
+	Action  RepromptAction
 	OnAllow func()
 }
 
@@ -391,8 +455,10 @@ type AppModel struct {
 	Hooks PlatformHooks
 	Prefs *core.Persisted[UserPrefs]
 
-	LockState *core.Signal[state.LockStatus]
-	SyncState *core.Signal[SyncStatus]
+	RecordingShortcut *core.Signal[bool]
+	shortcutHandle    *core.Signal[*desktop.HotKey]
+	LockState         *core.Signal[state.LockStatus]
+	SyncState         *core.Signal[SyncStatus]
 	// LocalOnly: the vault is open but its saved sign-in could not be
 	// validated, so it does not sync until the user signs in again.
 	LocalOnly *core.Signal[bool]
@@ -400,6 +466,11 @@ type AppModel struct {
 	CredentialsNotSaved *core.Signal[bool]
 	// ReSignIn shows the sign-in form over a locked vault.
 	ReSignIn *core.Signal[bool]
+	// AddingAccount makes that form sign in to any account, not only the
+	// locked one.
+	AddingAccount    *core.Signal[bool]
+	addFromAccountID string
+	savedAccounts    *core.Signal[[]AccountSnapshotMeta]
 	// ReSignInServer is the trusted server Sign In Again signs in to, or ""
 	// when the user must enter it.
 	ReSignInServer *core.Signal[string]
@@ -409,26 +480,29 @@ type AppModel struct {
 	BiometricKind     *core.Signal[core.BiometricKind]
 	BiometricHardware *core.Signal[bool]
 
-	LoginAuthMode         *core.Signal[LoginAuthMode]
+	CommandLineTool     *core.Signal[clitool.Report]
+	CommandLineToolBusy *core.Signal[bool]
+
 	LoginServer           *core.Signal[string]
 	LoginEmail            *core.Signal[string]
 	LoginPassword         *core.Signal[string]
+	LoginPasswordRef      core.Ref
+	LoginAuthMode         *core.Signal[LoginAuthMode]
 	LoginClientID         *core.Signal[string]
 	LoginClientSecret     *core.Signal[string]
+	LoginShowClientSecret *core.Signal[bool]
 	LoginBusy             *core.Signal[bool]
 	LoginError            *core.Signal[string]
 	LoginShowPW           *core.Signal[bool]
-	LoginShowClientSecret *core.Signal[bool]
-	LoginPasswordRef      core.Ref
 
-	ProfileImportOpen    *core.Signal[bool]
-	ProfileImportName    *core.Signal[string]
-	ProfileImportPW      *core.Signal[string]
-	ProfileImportError   *core.Signal[string]
-	ProfileImportBusy    *core.Signal[bool]
-	profileImportPending []byte
-	profileImportOp      uint64
-
+	// Encrypted .gvprofile login profile import/export state
+	ProfileImportOpen         *core.Signal[bool]
+	ProfileImportName         *core.Signal[string]
+	ProfileImportPW           *core.Signal[string]
+	ProfileImportError        *core.Signal[string]
+	ProfileImportBusy         *core.Signal[bool]
+	profileImportPending      []byte
+	profileImportOp           uint64
 	ProfileExportOpen         *core.Signal[bool]
 	ProfileExportServer       *core.Signal[string]
 	ProfileExportEmail        *core.Signal[string]
@@ -440,6 +514,13 @@ type AppModel struct {
 	ProfileExportError        *core.Signal[string]
 	ProfileExportBusy         *core.Signal[bool]
 	profileExportOp           uint64
+	SSOWaiting                *core.Signal[bool]
+	ssoMu                     sync.Mutex
+	ssoAttemptID              uint64
+	signInViewGen             uint64 // advances when the user opens Sign In Again
+	ssoCancel                 context.CancelFunc
+	ssoURL                    string
+	pendingSSO                *pendingSSOLogin
 
 	TwoFactor         *core.Signal[*TwoFactorPrompt]
 	TwoFactorProvider *core.Signal[api.TwoFactorProvider]
@@ -448,21 +529,79 @@ type AppModel struct {
 	TwoFactorSending  *core.Signal[bool]
 	TwoFactorNotice   *core.Signal[string]
 
-	LockPassword    *core.Signal[string]
-	LockBusy        *core.Signal[bool]
-	LockError       *core.Signal[string]
-	LockShowPW      *core.Signal[bool]
-	LockAutoFired   bool
-	LockPasswordRef core.Ref
+	// NewDevice is the new device verification step, while it shows. It
+	// shares the code, sending and notice signals with two-step login;
+	// only one of the two shows at a time.
+	NewDevice *core.Signal[*NewDevicePrompt]
 
-	SidebarFilter     *core.Signal[state.SearchFilter]
-	SearchQuery       *core.Signal[string]
-	SearchRef         core.Ref
-	Folders           *core.Signal[[]state.Folder]
-	Organizations     *core.Signal[[]state.Organization]
-	Collections       *core.Signal[[]state.Collection]
-	AllCounts         *core.Signal[VaultCounts]
-	Health            *core.Signal[health.Report]
+	LockPassword     *core.Signal[string]
+	LockBusy         *core.Signal[bool]
+	LockError        *core.Signal[string]
+	LockShowPW       *core.Signal[bool]
+	LockAutoFired    bool
+	enrollingHello   bool
+	helloChange      uint64
+	pendingBiometric *biometricPrompt
+	LockPasswordRef  core.Ref
+	localUnlock      *localUnlockUI
+
+	SidebarFilter *core.Signal[state.SearchFilter]
+	SearchQuery   *core.Signal[string]
+	SearchRef     core.Ref
+	Folders       *core.Signal[[]state.Folder]
+	Organizations *core.Signal[[]state.Organization]
+	Collections   *core.Signal[[]state.Collection]
+	AllCounts     *core.Signal[VaultCounts]
+	Health        *core.Signal[health.Report]
+	FilteredItems *core.Collection[string, state.CipherSummary]
+	SelectedID    *core.Signal[string]
+	// ListSelection is the items chosen in the list (selection.go).
+	// LoginPreset is the server choice on the sign-in screen (login.go).
+	LoginPreset   *core.Signal[ServerPreset]
+	ListSelection *base.Selection
+	// listRef is the list pane, whose keyboard focus Delete needs.
+	listRef                         core.Ref
+	itemListRef                     core.Ref
+	itemListOffset, preSearchOffset core.Point
+	pendingListOffset               core.Point
+	shownIDs                        []string
+	BulkBusy                        *core.Signal[bool]
+	BulkDialog                      *core.Signal[*BulkDialog]
+	BulkFolder                      *core.Signal[string]
+	ActiveCipher                    *core.Signal[*state.Cipher]
+	RevealPW                        *core.Signal[bool]
+	RevealCard                      *core.Signal[bool]
+	// TOTPRevealedID is the item whose protected TOTP code was revealed.
+	TOTPRevealedID *core.Signal[string]
+
+	EditMode  *core.Signal[bool]
+	EditDraft *core.Signal[*EditDraft]
+	EditDirty *core.Signal[bool]
+	EditBusy  *core.Signal[bool]
+	EditError *core.Signal[string]
+	// UsernameGen is the editor's username generator dialog; its email is
+	// the address a plus-addressed username tags, the account's on open.
+	UsernameGenOpen   *core.Signal[bool]
+	UsernameGenResult *core.Signal[string]
+	UsernameGenEmail  *core.Signal[string]
+
+	TOTPCode      *core.Signal[string]
+	TOTPRemaining *core.Signal[int]
+	TOTPPeriod    *core.Signal[int]
+
+	MainWinVisible *core.Signal[bool]
+	// SearchAll widens a search typed in a section to the whole vault.
+	SearchAll *core.Signal[bool]
+
+	HealthFilter     *core.Signal[HealthCategory]
+	UnreadableDetail *core.Signal[*health.Issue]
+	UnreadableBusyID *core.Signal[string]
+
+	// Quick filter pills (AND-combined in vault list)
+	QuickFilters         *core.Signal[[]state.QuickFilter]
+	QuickFiltersExpanded *core.Signal[bool]
+
+	// Smart Dedup & Safe Merge
 	DedupReport       *core.Signal[dedup.Report]
 	DedupFilter       *core.Signal[DedupFilterTab]
 	DedupSearchQuery  *core.Signal[string]
@@ -474,45 +613,36 @@ type AppModel struct {
 	DedupBusy         *core.Signal[bool]
 	DedupBatchBusy    *core.Signal[bool]
 	DedupProgress     *core.Signal[dedup.Progress]
-	DedupResult       *core.Signal[*dedup.ExecuteReport]
+	DedupResult       *core.Signal[*DedupResultSummary]
 	dedupMu           sync.Mutex
 	dedupCancel       context.CancelFunc
-	FilteredItems     *core.Collection[string, state.CipherSummary]
-	SelectedID        *core.Signal[string]
-	IsSelected        func(id string) bool
-	ActiveCipher      *core.Signal[*state.Cipher]
-	RevealPW          *core.Signal[bool]
-	RevealCard        *core.Signal[bool]
-	// TOTPRevealedID is the item whose protected TOTP code was revealed.
-	TOTPRevealedID *core.Signal[string]
 
-	EditMode  *core.Signal[bool]
-	EditDraft *core.Signal[*EditDraft]
-	EditDirty *core.Signal[bool]
-	EditBusy  *core.Signal[bool]
-	EditError *core.Signal[string]
+	// Opt-in local Website Check / Dead URLs scanner
+	URLCheckPhase       *core.Signal[URLCheckPhase]
+	URLCheckProgress    *core.Signal[urlcheck.Progress]
+	URLCheckReport      *core.Signal[urlcheck.Report]
+	URLCheckBusyID      *core.Signal[string]
+	URLCheckBatchBusy   *core.Signal[bool]
+	URLCheckSelectedIDs *core.Signal[map[string]bool]
+	urlCheckMu          sync.Mutex
+	urlCheckOp          uint64
+	urlCheckCancel      context.CancelFunc
+	urlCheckOpts        func() urlcheck.Options
 
-	TOTPCode      *core.Signal[string]
-	TOTPRemaining *core.Signal[int]
-	TOTPPeriod    *core.Signal[int]
+	// Shared folder picker dialog for Dedup & URLCheck bulk moves
+	ToolFolderDialog *core.Signal[ToolFolderModal]
+	ToolFolderTarget *core.Signal[string]
 
-	MainWinVisible *core.Signal[bool]
-	// SearchAll widens a search typed in a section to the whole vault.
-	SearchAll       *core.Signal[bool]
-	ListSort        *core.Signal[state.SearchSort]
-	QuickFilters    *core.Signal[[]state.QuickFilter]
-	QuickFilterOpen *core.Signal[bool]
-
-	HealthFilter      *core.Signal[HealthCategory]
-	UnreadableInspect *core.Signal[*health.Issue]
-	UnreadableBusyID  *core.Signal[string]
-	CanGoBack         *core.Signal[bool]
-	CanGoForward      *core.Signal[bool]
+	CanGoBack    *core.Signal[bool]
+	CanGoForward *core.Signal[bool]
 
 	SidebarW *core.Signal[float32]
 	ListW    *core.Signal[float32]
 
 	GenResult *core.Signal[string]
+	// PasswordGenOpen shows the editor's password generator, which shares
+	// the Generator's choices and GenResult.
+	PasswordGenOpen *core.Signal[bool]
 
 	Reprompt      *core.Signal[RepromptModal]
 	RepromptPW    *core.Signal[string]
@@ -525,11 +655,6 @@ type AppModel struct {
 
 	AttachmentBusy *core.Signal[string]
 	TrashBusy      *core.Signal[bool]
-
-	BatchSelectMode   *core.Signal[bool]
-	BatchSelectedIDs  *core.Signal[map[string]bool]
-	BatchBusy         *core.Signal[bool]
-	BatchFolderDialog *core.Signal[BatchFolderModal]
 
 	BackupDialog        *core.Signal[BackupMode]
 	BackupPW            *core.Signal[string]
@@ -547,18 +672,8 @@ type AppModel struct {
 	draftSeq uint64
 
 	SSHAgentError *core.Signal[string]
+	sshApproval   *core.Signal[*sshApproval]
 	vaultRev      *core.Signal[int]
-
-	URLCheckPhase       *core.Signal[URLCheckPhase]
-	URLCheckProgress    *core.Signal[urlcheck.Progress]
-	URLCheckReport      *core.Signal[urlcheck.Report]
-	URLCheckBusyID      *core.Signal[string]
-	URLCheckSelectedIDs *core.Signal[map[string]bool]
-	URLCheckBatchBusy   *core.Signal[bool]
-	urlCheckMu          sync.Mutex
-	urlCheckCancel      context.CancelFunc
-	urlCheckOp          uint64
-	urlCheckOpts        func() urlcheck.Options
 
 	Toaster *ui.Toaster
 
@@ -577,11 +692,8 @@ type AppModel struct {
 	lockGen   atomic.Uint64
 	publishMu sync.Mutex
 
-	nav          navHistory
-	windowScope  *core.Scope
-	Locale       *core.Signal[string]
-	catalog      *core.Memo[*i18n.Catalog]
-	forcedLocale string
+	nav         navHistory
+	windowScope *core.Scope
 }
 
 func (m *AppModel) LockGeneration() uint64 { return m.lockGen.Load() }
@@ -598,6 +710,7 @@ func (m *AppModel) RevokePending() {
 	m.publishMu.Lock()
 	m.lockGen.Add(1)
 	m.publishMu.Unlock()
+	m.cancelSSOContext()
 }
 
 // publishIfUnlocked runs publish only while gen is still current, holding
@@ -642,43 +755,44 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 	}
 	prefs := core.NewPersisted(app, prefsKey, DefaultUserPrefs(), core.PersistOptions{Version: 1})
 	p := EnsureDeviceID(prefs)
-
-	initialLocale := i18n.DefaultLocale
-	switch {
-	case p.Language != "":
-		initialLocale = i18n.NormalizeLocale(p.Language)
-	case app.Env().Locale() != "":
-		initialLocale = i18n.NormalizeLocale(app.Env().Locale())
-	case hooks.DetectSystemLocale != nil:
-		initialLocale = i18n.NormalizeLocale(hooks.DetectSystemLocale())
+	if p.Language != "" {
+		app.SetLocale(p.Language)
+	}
+	if p.Appearance != "" {
+		app.SetAppearance(appearanceOf(p.Appearance))
 	}
 
 	m := &AppModel{
 		Scope:                     app,
 		Core:                      coreSvc,
+		savedAccounts:             core.NewSignalFunc(app, []AccountSnapshotMeta(nil), nil),
 		Hooks:                     hooks,
 		Prefs:                     prefs,
-		Locale:                    core.NewSignal(app, initialLocale),
+		RecordingShortcut:         core.NewSignal(app, false),
+		shortcutHandle:            core.NewSignal[*desktop.HotKey](app, nil),
 		LockState:                 core.NewSignal(app, coreSvc.Status()),
 		SyncState:                 core.NewSignal(app, SyncIdle),
 		LocalOnly:                 core.NewSignal(app, false),
 		CredentialsNotSaved:       core.NewSignal(app, false),
 		ReSignIn:                  core.NewSignal(app, false),
+		AddingAccount:             core.NewSignal(app, false),
 		ReSignInServer:            core.NewSignal(app, ""),
 		LastSync:                  core.NewSignal(app, time.Time{}),
 		Route:                     core.NewSignal(app, RouteVault),
 		BiometricKind:             core.NewSignal(app, core.BiometricNone),
 		BiometricHardware:         core.NewSignal(app, false),
-		LoginAuthMode:             core.NewSignal(app, AuthModePassword),
+		CommandLineTool:           core.NewSignal(app, clitool.Report{}),
+		CommandLineToolBusy:       core.NewSignal(app, false),
 		LoginServer:               core.NewSignal(app, p.ServerURL),
 		LoginEmail:                core.NewSignal(app, p.Email),
 		LoginPassword:             core.NewSignal(app, ""),
+		LoginAuthMode:             core.NewSignal(app, AuthModePassword),
 		LoginClientID:             core.NewSignal(app, ""),
 		LoginClientSecret:         core.NewSignal(app, ""),
+		LoginShowClientSecret:     core.NewSignal(app, false),
 		LoginBusy:                 core.NewSignal(app, false),
 		LoginError:                core.NewSignal(app, ""),
 		LoginShowPW:               core.NewSignal(app, false),
-		LoginShowClientSecret:     core.NewSignal(app, false),
 		ProfileImportOpen:         core.NewSignal(app, false),
 		ProfileImportName:         core.NewSignal(app, ""),
 		ProfileImportPW:           core.NewSignal(app, ""),
@@ -694,12 +808,14 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		ProfileExportPW2:          core.NewSignal(app, ""),
 		ProfileExportError:        core.NewSignal(app, ""),
 		ProfileExportBusy:         core.NewSignal(app, false),
+		SSOWaiting:                core.NewSignal(app, false),
 		TwoFactor:                 core.NewSignal[*TwoFactorPrompt](app, nil),
 		TwoFactorProvider:         core.NewSignal(app, api.TwoFactorAuthenticator),
 		TwoFactorCode:             core.NewSignal(app, ""),
 		TwoFactorRemember:         core.NewSignal(app, false),
 		TwoFactorSending:          core.NewSignal(app, false),
 		TwoFactorNotice:           core.NewSignal(app, ""),
+		NewDevice:                 core.NewSignal[*NewDevicePrompt](app, nil),
 		LockPassword:              core.NewSignal(app, ""),
 		LockBusy:                  core.NewSignal(app, false),
 		LockError:                 core.NewSignal(app, ""),
@@ -711,18 +827,6 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		Collections:               core.NewSignalFunc(app, []state.Collection(nil), nil),
 		AllCounts:                 core.NewSignalFunc(app, VaultCounts{ByFolder: map[string]int{}}, nil),
 		Health:                    core.NewSignalFunc(app, health.Report{}, nil),
-		DedupReport:               core.NewSignalFunc(app, dedup.Report{}, nil),
-		DedupFilter:               core.NewSignal(app, DedupAll),
-		DedupSearchQuery:          core.NewSignal(app, ""),
-		DedupSelected:             core.NewSignalFunc(app, map[string]bool(nil), nil),
-		DedupItemSelected:         core.NewSignalFunc(app, map[string]map[string]bool(nil), nil),
-		DedupKeepIDs:              core.NewSignalFunc(app, map[string]string(nil), nil),
-		DedupTitles:               core.NewSignalFunc(app, map[string]string(nil), nil),
-		DedupSimplifyURLs:         core.NewSignal(app, false),
-		DedupBusy:                 core.NewSignal(app, false),
-		DedupBatchBusy:            core.NewSignal(app, false),
-		DedupProgress:             core.NewSignal(app, dedup.Progress{}),
-		DedupResult:               core.NewSignalFunc[*dedup.ExecuteReport](app, nil, nil),
 		FilteredItems:             core.NewCollectionFunc(app, func(c state.CipherSummary) string { return c.ID }, cipherSummaryEqual, nil),
 		SelectedID:                core.NewSignal(app, ""),
 		ActiveCipher:              core.NewSignal[*state.Cipher](app, nil),
@@ -734,22 +838,45 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		EditDirty:                 core.NewSignal(app, false),
 		EditBusy:                  core.NewSignal(app, false),
 		EditError:                 core.NewSignal(app, ""),
+		UsernameGenOpen:           core.NewSignal(app, false),
+		UsernameGenResult:         core.NewSignal(app, ""),
+		UsernameGenEmail:          core.NewSignal(app, ""),
 		TOTPCode:                  core.NewSignal(app, ""),
 		TOTPRemaining:             core.NewSignal(app, 0),
 		TOTPPeriod:                core.NewSignal(app, 30),
 		MainWinVisible:            core.NewSignal(app, false),
 		SearchAll:                 core.NewSignal(app, false),
-		ListSort:                  core.NewSignal(app, state.SortNameAsc),
-		QuickFilters:              core.NewSignalFunc(app, []state.QuickFilter(nil), slices.Equal),
-		QuickFilterOpen:           core.NewSignal(app, false),
 		HealthFilter:              core.NewSignal(app, HealthAll),
-		UnreadableInspect:         core.NewSignal[*health.Issue](app, nil),
+		UnreadableDetail:          core.NewSignal[*health.Issue](app, nil),
 		UnreadableBusyID:          core.NewSignal(app, ""),
+		QuickFilters:              core.NewSignalFunc(app, []state.QuickFilter(nil), nil),
+		QuickFiltersExpanded:      core.NewSignal(app, false),
+		DedupReport:               core.NewSignalFunc(app, dedup.Report{}, nil),
+		DedupFilter:               core.NewSignal(app, DedupAll),
+		DedupSearchQuery:          core.NewSignal(app, ""),
+		DedupSelected:             core.NewSignalFunc(app, map[string]bool(nil), nil),
+		DedupItemSelected:         core.NewSignalFunc(app, map[string]map[string]bool(nil), nil),
+		DedupKeepIDs:              core.NewSignalFunc(app, map[string]string(nil), nil),
+		DedupTitles:               core.NewSignalFunc(app, map[string]string(nil), nil),
+		DedupSimplifyURLs:         core.NewSignal(app, false),
+		DedupBusy:                 core.NewSignal(app, false),
+		DedupBatchBusy:            core.NewSignal(app, false),
+		DedupProgress:             core.NewSignal(app, dedup.Progress{}),
+		DedupResult:               core.NewSignal[*DedupResultSummary](app, nil),
+		URLCheckPhase:             core.NewSignal(app, URLCheckIdle),
+		URLCheckProgress:          core.NewSignal(app, urlcheck.Progress{}),
+		URLCheckReport:            core.NewSignalFunc(app, urlcheck.Report{}, nil),
+		URLCheckBusyID:            core.NewSignal(app, ""),
+		URLCheckBatchBusy:         core.NewSignal(app, false),
+		URLCheckSelectedIDs:       core.NewSignalFunc(app, map[string]bool(nil), nil),
+		ToolFolderDialog:          core.NewSignal(app, ToolFolderModal{}),
+		ToolFolderTarget:          core.NewSignal(app, ""),
 		CanGoBack:                 core.NewSignal(app, false),
 		CanGoForward:              core.NewSignal(app, false),
 		SidebarW:                  core.NewSignal(app, clampWidth(p.SidebarWidth, MinSidebarWidth, MaxSidebarWidth, DefaultSidebarWidth)),
 		ListW:                     core.NewSignal(app, clampWidth(p.ListWidth, MinListWidth, MaxListWidth, DefaultListWidth)),
 		GenResult:                 core.NewSignal(app, ""),
+		PasswordGenOpen:           core.NewSignal(app, false),
 		Reprompt:                  core.NewSignalFunc(app, RepromptModal{}, nil),
 		RepromptPW:                core.NewSignal(app, ""),
 		RepromptError:             core.NewSignal(app, ""),
@@ -759,10 +886,6 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		FolderBusy:                core.NewSignal(app, false),
 		AttachmentBusy:            core.NewSignal(app, ""),
 		TrashBusy:                 core.NewSignal(app, false),
-		BatchSelectMode:           core.NewSignal(app, false),
-		BatchSelectedIDs:          core.NewSignalFunc[map[string]bool](app, nil, nil),
-		BatchBusy:                 core.NewSignal(app, false),
-		BatchFolderDialog:         core.NewSignal(app, BatchFolderModal{}),
 		BackupDialog:              core.NewSignal(app, BackupNone),
 		BackupPW:                  core.NewSignal(app, ""),
 		BackupPW2:                 core.NewSignal(app, ""),
@@ -773,75 +896,40 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		ImportShowIdentical:       core.NewSignal(app, false),
 		ImportBusy:                core.NewSignal(app, false),
 		SSHAgentError:             core.NewSignal(app, ""),
+		sshApproval:               core.NewSignal[*sshApproval](app, nil),
 		vaultRev:                  core.NewSignal(app, 0),
-		URLCheckPhase:             core.NewSignal(app, URLCheckIdle),
-		URLCheckProgress:          core.NewSignal(app, urlcheck.Progress{}),
-		URLCheckReport:            core.NewSignalFunc(app, urlcheck.Report{}, nil),
-		URLCheckBusyID:            core.NewSignal(app, ""),
-		URLCheckSelectedIDs:       core.NewSignalFunc[map[string]bool](app, nil, nil),
-		URLCheckBatchBusy:         core.NewSignal(app, false),
 		Toaster:                   ui.NewToaster(app),
 	}
-	m.IsSelected = core.NewSelector(app, m.SelectedID.Get)
-	m.catalog = core.NewMemoFunc(app, func() *i18n.Catalog {
-		return i18n.NewCatalog(m.Locale.Get())
-	}, func(a, b *i18n.Catalog) bool {
-		return a != nil && b != nil && a.Code() == b.Code()
-	})
-	autoForced := ""
+	m.LoginPreset = core.NewSignal(app, PresetSelfHosted)
+	m.ListSelection = base.NewSelection(app, true)
+	m.BulkBusy = core.NewSignal(app, false)
+	m.BulkDialog = core.NewSignal[*BulkDialog](app, nil)
+	m.BulkFolder = core.NewSignal(app, "")
+	// The list shows the item SelectedID opens, however it was opened; a
+	// selection of several leaves SelectedID empty and stays.
 	app.Effect(func() {
-		pref := m.Prefs.Get().Language
-		if pref != "" {
-			autoForced = ""
-			resolved := i18n.NormalizeLocale(pref)
-			m.Locale.Set(resolved)
-			if m.forcedLocale != resolved || core.Untracked(app, app.Env().Locale) != resolved {
-				m.applyScopeLocale(resolved)
+		id := m.SelectedID.Get()
+		app.Untrack(func() {
+			switch {
+			case id != "" && !(m.ListSelection.Len() == 1 && m.ListSelection.Has(id)):
+				m.shownIDs = []string{id}
+				m.ListSelection.Set(id)
+			case id == "" && m.ListSelection.Len() == 1:
+				m.shownIDs = nil
+				m.ListSelection.Clear()
 			}
-			return
-		}
-		// pref == "" (Auto / System Default): if an explicit pref had forced
-		// the scope locale, clear it before reading app.Env().Locale() so the
-		// host environment locale is exposed rather than our own override.
-		if m.forcedLocale != "" && m.forcedLocale != autoForced {
-			m.applyScopeLocale("")
-		}
-		envLoc := app.Env().Locale()
-		if autoForced != "" && envLoc == autoForced {
-			resolved := autoForced
-			if m.Hooks.DetectSystemLocale != nil {
-				resolved = i18n.NormalizeLocale(m.Hooks.DetectSystemLocale())
-			}
-			m.Locale.Set(resolved)
-			if resolved != autoForced {
-				if resolved == i18n.DefaultLocale {
-					autoForced = ""
-					m.applyScopeLocale("")
-				} else {
-					autoForced = resolved
-					m.applyScopeLocale(resolved)
-				}
-			}
-			return
-		}
-		autoForced = ""
-		resolved := i18n.DefaultLocale
-		switch {
-		case envLoc != "":
-			resolved = i18n.NormalizeLocale(envLoc)
-		case m.Hooks.DetectSystemLocale != nil:
-			resolved = i18n.NormalizeLocale(m.Hooks.DetectSystemLocale())
-		}
-		m.Locale.Set(resolved)
-		if envLoc == "" && resolved != i18n.DefaultLocale {
-			autoForced = resolved
-			m.applyScopeLocale(resolved)
+		})
+	})
+	// Leaving the vault drops a selection of several.
+	app.Effect(func() {
+		if m.Route.Get() != RouteVault {
+			app.Untrack(m.clearMultiSelection)
 		}
 	})
-	m.ApplyAppearance(p.Appearance)
 	m.clearHistory()
 	m.setupNavigation()
 	m.setupFavicons()
+	m.setupLocalUnlock()
 
 	m.RegenerateSecret()
 
@@ -859,16 +947,6 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 	})
 
 	app.Effect(func() {
-		r := m.Route.Get()
-		if r != RouteVault {
-			app.Untrack(m.clearVaultBatchState)
-		}
-		if r != RouteURLCheck {
-			app.Untrack(m.clearURLCheckSelection)
-		}
-	})
-
-	app.Effect(func() {
 		lock := m.LockState.Get()
 		mins := m.Prefs.Get().AutoLockMinutes
 		if lock == state.StatusUnlocked && mins > 0 {
@@ -878,7 +956,10 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		}
 	})
 
-	agentOn := core.NewMemo(app, func() bool { return m.Prefs.Get().SSHAgentEnabled })
+	agentOn := core.NewMemo(app, func() [2]bool {
+		p := m.Prefs.Get()
+		return [2]bool{p.SSHAgentEnabled, p.SSHAgentFollowVault}
+	})
 	app.Effect(func() {
 		agentOn.Get()
 		m.LockState.Get()
@@ -887,8 +968,6 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 	})
 
 	app.Cleanup(func() {
-		m.cancelDedupMerge()
-		m.cancelURLCheck()
 		m.totpCtrl.Stop()
 		m.idleTimer.Stop()
 		if m.Hooks.SSHAgent != nil {
@@ -900,24 +979,14 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		m.RefreshVaultData()
 	}
 
+	m.refreshAccounts()
 	return m
-}
-
-func equalTimePtr(a, b *time.Time) bool {
-	if a == nil && b == nil {
-		return true
-	}
-	if a == nil || b == nil {
-		return false
-	}
-	return a.Equal(*b)
 }
 
 func cipherSummaryEqual(a, b state.CipherSummary) bool {
 	if a.ID != b.ID || a.Type != b.Type || a.Favorite != b.Favorite || a.Deleted != b.Deleted ||
-		a.Archived != b.Archived || a.ReadOnly != b.ReadOnly ||
-		a.Name != b.Name || a.Subtitle != b.Subtitle || a.HasTOTP != b.HasTOTP || a.HasPasskey != b.HasPasskey || a.Reprompt != b.Reprompt ||
-		!equalTimePtr(a.RevisionDate, b.RevisionDate) || !slices.Equal(a.URIs, b.URIs) || !slices.Equal(a.CollectionIDs, b.CollectionIDs) {
+		a.Name != b.Name || a.Subtitle != b.Subtitle || a.HasTOTP != b.HasTOTP || a.Reprompt != b.Reprompt ||
+		!slices.Equal(a.URIs, b.URIs) {
 		return false
 	}
 	if a.FolderID == nil && b.FolderID == nil {
@@ -987,7 +1056,7 @@ func (m *AppModel) ResetIdleTimer() {
 		m.Scope.Post(func() {
 			if m.LockState.Get() == state.StatusUnlocked {
 				m.Lock()
-				m.ShowToast(ui.ToastInfo, m.T("toast.vault_locked_title"), m.T("toast.vault_locked_desc"))
+				m.ShowToast(ui.ToastInfo, locales.VaultLocked(m.Scope), locales.VaultLockedInactivity(m.Scope))
 			}
 		})
 	})
@@ -1007,25 +1076,60 @@ func (m *AppModel) ShowToast(kind ui.ToastType, title, desc string) {
 
 func (m *AppModel) CanUseBiometric() bool {
 	k := m.BiometricKind.Get()
-	return k == core.BiometricFingerprint || k == core.BiometricFace
+	return k == core.BiometricFingerprint || k == core.BiometricFace || k == core.BiometricWindowsHello
 }
 
 func (m *AppModel) BiometricLabel() string {
-	if runtime.GOOS == "windows" {
-		return m.T("biometric.windows_hello")
+	if runtime.GOOS == "windows" || m.BiometricKind.Get() == core.BiometricWindowsHello {
+		return "Windows Hello"
 	}
 	switch m.BiometricKind.Get() {
 	case core.BiometricFace:
-		return m.T("biometric.face_id")
+		return "Face ID"
 	case core.BiometricFingerprint:
-		return m.T("biometric.touch_id")
+		return "Touch ID"
 	default:
-		return m.T("biometric.generic")
+		return locales.BiometricGeneric(m.Scope)
 	}
 }
 
 func (m *AppModel) UpdatePrefs(fn func(p UserPrefs) UserPrefs) {
-	_ = m.Prefs.Update(fn)
+	_ = m.Prefs.Update(func(old UserPrefs) UserPrefs {
+		next := fn(old)
+		if next.AccountID != old.AccountID || next.ListSort != old.ListSort {
+			m.preSearchOffset = core.Point{}
+		}
+		if next.AccountID != old.AccountID {
+			next.OtherAccounts = maps.Clone(old.OtherAccounts)
+			p, ok := next.OtherAccounts[next.AccountID]
+			if !ok {
+				p = DefaultUserPrefs().AccountPrefs
+			}
+			delete(next.OtherAccounts, next.AccountID)
+			if old.AccountID != "" && next.AccountID != "" {
+				if next.OtherAccounts == nil {
+					next.OtherAccounts = make(map[string]AccountPrefs)
+				}
+				next.OtherAccounts[old.AccountID] = old.AccountPrefs
+			}
+			next.AccountPrefs = p
+		}
+		if m.Hooks.ClearSessionKey != nil && next.AccountID != old.AccountID {
+			m.helloChange++
+			if old.PersistentHello && m.LockBusy.Get() {
+				m.RevokePending()
+				if m.Core.Status() == state.StatusLocked {
+					m.Core.RevokeAuthAttempts()
+				}
+				m.LockBusy.Set(false)
+			}
+			m.Hooks.ClearSessionKey()
+			hasHello := next.AccountID != "" && m.Hooks.HasPersistentHello != nil && m.Hooks.HasPersistentHello(next.AccountID)
+			next.BiometricEnabled = hasHello || (!next.PersistentHello && next.BiometricEnabled)
+			next.PersistentHello = hasHello
+		}
+		return next
+	})
 }
 
 func (m *AppModel) RefreshBiometricAvailability() {
@@ -1043,9 +1147,14 @@ func (m *AppModel) RefreshBiometricProtection() {
 		m.BiometricHardware.Set(false)
 		return
 	}
+	attempt := m.Core.AuthAttempt()
 	go func() {
 		bound := check(accountID)
-		m.Scope.Post(func() { m.BiometricHardware.Set(bound) })
+		m.Scope.Post(func() {
+			if m.Core.AuthAttempt() == attempt && accountID == m.Prefs.Get().AccountID && m.Prefs.Get().BiometricEnabled {
+				m.BiometricHardware.Set(bound)
+			}
+		})
 	}()
 }
 
@@ -1104,21 +1213,50 @@ func (m *AppModel) ReleaseSecureInput() {
 
 var settleSecureInput = func() {}
 
-func (m *AppModel) SyncAccountMetaFromSnapshot() {
-	if m.Hooks.DiscoverSnapshot == nil {
-		return
+// PreferredSnapshot selects the saved account, falling back to the newest valid file.
+func PreferredSnapshot(accounts []AccountSnapshotMeta, id string) *AccountSnapshotMeta {
+	for i := range accounts {
+		if accounts[i].AccountID == id {
+			return &accounts[i]
+		}
 	}
-	meta := m.Hooks.DiscoverSnapshot(m.Prefs.Get().AccountID)
+	if len(accounts) == 0 {
+		return nil
+	}
+	return &accounts[0]
+}
+
+func (m *AppModel) SyncAccountMetaFromSnapshot() {
+	id := m.Prefs.Get().AccountID
+	var meta *AccountSnapshotMeta
+	if m.Hooks.ListAccounts != nil {
+		m.refreshAccounts()
+		meta = PreferredSnapshot(m.Accounts(), id)
+		if id != "" && meta != nil && meta.AccountID != id {
+			return
+		}
+	} else if m.Hooks.DiscoverSnapshot != nil {
+		meta = m.Hooks.DiscoverSnapshot(id)
+	}
+	m.ApplySnapshotMeta(meta)
+}
+
+func (m *AppModel) ApplySnapshotMeta(meta *AccountSnapshotMeta) {
 	if meta == nil {
 		return
 	}
 	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+		// Another account's vault, as after a logout: its server comes from
+		// its trusted sign-in record, never from the editable snapshot.
+		if trusted := m.Core.TrustedServerURL(meta.AccountID); meta.AccountID != p.AccountID && (trusted != "" || p.AccountID != "") {
+			p.ServerURL = strings.TrimRight(trusted, "/")
+		}
 		p.AccountID = meta.AccountID
 		if meta.Email != "" {
 			p.Email = meta.Email
 		}
-		if meta.KDFSummary != "" {
-			p.KDFSummary = meta.KDFSummary
+		if meta.KDF != nil {
+			p.KDF = meta.KDF
 		}
 		return p
 	})
@@ -1128,56 +1266,345 @@ func (m *AppModel) SyncAccountMetaFromSnapshot() {
 }
 
 type TwoFactorPrompt struct {
-	Providers []api.TwoFactorProvider
-	EmailHint string
+	Providers               []api.TwoFactorProvider
+	EmailHint               string
+	Email                   string
+	SSOEmail2FASessionToken string
+}
+
+type pendingSSOLogin struct {
+	attemptID    uint64
+	serverURL    string
+	email        string
+	code         string
+	codeVerifier string
+	redirectURI  string
+	sameAccount  *state.Account
 }
 
 func (p *TwoFactorPrompt) Has(provider api.TwoFactorProvider) bool {
 	return p != nil && slices.Contains(p.Providers, provider)
 }
 
-func (m *AppModel) resolvedLoginIdentity() (serverURL, email string, sameAccount *state.Account) {
+func (m *AppModel) ssoLoginTarget() (serverURL, email string, sameAccount *state.Account, ok bool) {
 	serverURL = strings.TrimSpace(m.LoginServer.Get())
 	email = strings.TrimSpace(m.LoginEmail.Get())
-	if m.CanReturnToUnlock() {
-		// Sign In Again renews the vault on this device: its account only,
-		// at its trusted server when one is recorded.
+	if m.signInPinned() {
 		acct := m.Core.Account()
 		if trusted := m.ReSignInServer.Get(); trusted != "" {
 			serverURL = trusted
 		}
 		acct.ServerURL = serverURL
-		return serverURL, acct.Email, &acct
+		email, sameAccount = acct.Email, &acct
 	}
-	return serverURL, email, nil
+	return serverURL, email, sameAccount, serverURL != ""
+}
+
+// cancelSSOContext advances the SSO attempt ID and stops any active browser
+// callback listener. Safe to call from any goroutine.
+func (m *AppModel) cancelSSOContext() uint64 {
+	m.ssoMu.Lock()
+	m.ssoAttemptID++
+	id := m.ssoAttemptID
+	cancel := m.ssoCancel
+	m.ssoCancel = nil
+	m.ssoURL = ""
+	m.ssoMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	return id
+}
+
+func (m *AppModel) isSSOAttempt(id uint64) bool {
+	m.ssoMu.Lock()
+	defer m.ssoMu.Unlock()
+	return m.ssoAttemptID == id
+}
+
+// clearSSOWaiterIfCurrent stops and clears the listener only if attemptID
+// is still the active SSO attempt, so an old waiter exiting after Cancel +
+// Restart never interferes with the new attempt.
+func (m *AppModel) clearSSOWaiterIfCurrent(attemptID uint64) {
+	m.ssoMu.Lock()
+	var cancel context.CancelFunc
+	if m.ssoAttemptID == attemptID {
+		cancel = m.ssoCancel
+		m.ssoCancel = nil
+		m.ssoURL = ""
+	}
+	m.ssoMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+// abortSSOUI ends any in-progress SSO browser wait or SSO two-factor step.
+func (m *AppModel) abortSSOUI() {
+	m.cancelSSOContext()
+	wasSSO := m.pendingSSO != nil
+	m.pendingSSO = nil
+	m.SSOWaiting.Set(false)
+	m.TwoFactorSending.Set(false)
+	if wasSSO {
+		m.TwoFactor.Set(nil)
+		m.TwoFactorCode.Set("")
+		m.TwoFactorNotice.Set("")
+	}
+}
+
+func (m *AppModel) openBrowser(cx *core.Scope, rawURL string, attemptID uint64) {
+	if m.Hooks.OpenURL != nil {
+		m.Hooks.OpenURL(rawURL)
+		return
+	}
+	if cx != nil {
+		cx.OpenURL(rawURL, func(opened bool) {
+			if !opened {
+				m.Scope.Post(func() {
+					if m.isSSOAttempt(attemptID) && m.SSOWaiting.Get() {
+						m.abortSSOUI()
+						m.LoginError.Set(locales.SsoBrowserFailed(m.Scope))
+					}
+				})
+			}
+		})
+	}
+}
+
+// LoginWithSSO starts an OAuth2 + PKCE single sign-on flow in the user's
+// browser and waits on a localhost callback port (8065..8070).
+func (m *AppModel) LoginWithSSO(cx *core.Scope) {
+	if m.LoginBusy.Get() || m.SSOWaiting.Get() {
+		return
+	}
+	serverURL, email, sameAccount, ok := m.ssoLoginTarget()
+	if !ok {
+		m.LoginError.Set(locales.SsoServerRequired(m.Scope))
+		return
+	}
+	formatted := api.FormatServerURL(serverURL)
+	if _, err := api.ResolveEndpoints(formatted); err != nil {
+		m.LoginError.Set(m.errorText(err))
+		return
+	}
+	if formatted != "" {
+		serverURL = formatted
+	} else {
+		serverURL = "https://vault.bitwarden.com"
+	}
+	if sameAccount != nil {
+		sameAccount.ServerURL = serverURL
+	}
+	webVaultURL := api.WebVaultURL(formatted)
+	pkce, err := api.NewSSOPKCE()
+	if err != nil {
+		m.LoginError.Set(m.errorText(err))
+		return
+	}
+	portMin, portMax := api.SSOCallbackPortMin, api.SSOCallbackPortMax
+	if m.Hooks.SSOCallbackPorts != [2]int{} {
+		portMin, portMax = m.Hooks.SSOCallbackPorts[0], m.Hooks.SSOCallbackPorts[1]
+	}
+	cb, err := api.StartSSOCallback(pkce.State, portMin, portMax)
+	if err != nil {
+		m.LoginError.Set(m.errorText(err))
+		return
+	}
+	ssoURL, err := api.BuildSSOURL(webVaultURL, "desktop", cb.RedirectURI(), pkce, email, "")
+	if err != nil {
+		cb.Close()
+		m.LoginError.Set(m.errorText(err))
+		return
+	}
+
+	m.ReleaseSecureInput()
+	m.LoginError.Set("")
+	m.pendingSSO = nil
+	m.SSOWaiting.Set(true)
+
+	waitCtx, cancel := context.WithTimeout(context.Background(), api.DefaultSSOWaitTimeout)
+	attemptID := m.cancelSSOContext()
+	m.ssoMu.Lock()
+	m.ssoCancel = cancel
+	m.ssoURL = ssoURL
+	m.ssoMu.Unlock()
+
+	gen := m.LockGeneration()
+	m.openBrowser(cx, ssoURL, attemptID)
+
+	go func() {
+		res, err := cb.Wait(waitCtx)
+		m.Scope.Post(func() {
+			m.clearSSOWaiterIfCurrent(attemptID)
+			if !m.isSSOAttempt(attemptID) || gen != m.LockGeneration() {
+				return
+			}
+			m.SSOWaiting.Set(false)
+			if err != nil {
+				if errors.Is(err, context.Canceled) {
+					return
+				}
+				m.LoginError.Set(m.errorText(err))
+				return
+			}
+			m.pendingSSO = &pendingSSOLogin{
+				attemptID:    attemptID,
+				serverURL:    serverURL,
+				email:        email,
+				code:         res.Code,
+				codeVerifier: pkce.CodeVerifier,
+				redirectURI:  cb.RedirectURI(),
+				sameAccount:  sameAccount,
+			}
+			m.submitSSOLogin(attemptID, state.SSOLoginRequest{
+				ServerURL:    serverURL,
+				Code:         res.Code,
+				CodeVerifier: pkce.CodeVerifier,
+				RedirectURI:  cb.RedirectURI(),
+				Email:        email,
+				SameAccount:  sameAccount,
+			})
+		})
+	}()
+}
+
+// ReopenSSOBrowser opens the active SSO URL in the browser again.
+func (m *AppModel) ReopenSSOBrowser(cx *core.Scope) {
+	m.ssoMu.Lock()
+	u, attemptID := m.ssoURL, m.ssoAttemptID
+	m.ssoMu.Unlock()
+	if u != "" {
+		m.openBrowser(cx, u, attemptID)
+	}
+}
+
+// CancelSSO aborts an in-progress browser SSO wait and stops the callback listener.
+func (m *AppModel) CancelSSO() {
+	m.abortSSOUI()
+	m.LoginError.Set("")
+}
+
+func (m *AppModel) submitSSOLogin(attemptID uint64, req state.SSOLoginRequest) {
+	if !m.isSSOAttempt(attemptID) {
+		return
+	}
+	m.ReleaseSecureInput()
+	m.LoginBusy.Set(true)
+	m.LoginError.Set("")
+	ctx := state.WithAuthAttempt(context.Background(), m.Core.AuthAttempt())
+	gen := m.LockGeneration()
+	viewGen := m.signInViewGen
+
+	go func() {
+		err := m.Core.LoginSSO(ctx, req)
+		m.Scope.Post(func() { m.completeSSOLogin(attemptID, gen, viewGen, req, err) })
+	}()
+}
+
+func (m *AppModel) completeSSOLogin(attemptID, gen, viewGen uint64, req state.SSOLoginRequest, err error) {
+	if viewGen != m.signInViewGen {
+		return
+	}
+	if !m.isSSOAttempt(attemptID) || gen != m.LockGeneration() {
+		// A login committed just before sleep may still need to put the
+		// current sign-in view on the lock screen.
+		if err == nil && m.Core.Status() == state.StatusLocked && (m.LockState.Get() == state.StatusLoggedOut || m.ReSignIn.Get()) {
+			m.reconcileCommittedLockedSSO(req.ServerURL)
+		}
+		return
+	}
+	m.LoginBusy.Set(false)
+	if err != nil {
+		m.loginFailed(err, req.TwoFactorCode != "", req.TwoFactorProvider)
+		if m.TwoFactor.Get() == nil {
+			m.pendingSSO = nil
+		}
+		return
+	}
+	m.finishSSOLogin(req.ServerURL)
+}
+
+// reconcileCommittedLockedSSO aligns the UI with an account that LoginSSO
+// already persisted before a concurrent sleep/revocation cancelled the
+// completion callback.
+func (m *AppModel) reconcileCommittedLockedSSO(serverURL string) {
+	acct := m.Core.Account()
+	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+		if serverURL != "" {
+			p.ServerURL = strings.TrimRight(serverURL, "/")
+		} else if trusted := m.Core.TrustedServerURL(acct.ID); trusted != "" {
+			p.ServerURL = strings.TrimRight(trusted, "/")
+		}
+		if acct.Email != "" {
+			p.Email = acct.Email
+		}
+		if acct.ID != "" {
+			p.AccountID = acct.ID
+		}
+		return p
+	})
+	m.SyncAccountMetaFromSnapshot()
+	m.ReSignIn.Set(false)
+	m.AddingAccount.Set(false)
+	m.LockState.Set(state.StatusLocked)
+}
+
+func (m *AppModel) finishSSOLogin(serverURL string) {
+	m.cancelSSOContext()
+	m.pendingSSO = nil
+	m.SSOWaiting.Set(false)
+	m.ReSignIn.Set(false)
+	m.AddingAccount.Set(false)
+	m.LoginPassword.Set("")
+	m.LoginClientID.Set("")
+	m.LoginClientSecret.Set("")
+	m.LoginShowClientSecret.Set(false)
+	m.clearProfileImportState()
+	m.TwoFactor.Set(nil)
+	m.NewDevice.Set(nil)
+	m.TwoFactorCode.Set("")
+	m.TwoFactorNotice.Set("")
+	m.LockPassword.Set("")
+	m.LockError.Set("")
+	m.LockBusy.Set(false)
+	acct := m.Core.Account()
+	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+		p.ServerURL = strings.TrimRight(serverURL, "/")
+		if acct.Email != "" {
+			p.Email = acct.Email
+		}
+		if acct.ID != "" {
+			p.AccountID = acct.ID
+		}
+		return p
+	})
+	m.SyncAccountMetaFromSnapshot()
+	m.LastSync.Set(time.Now())
+	m.SyncState.Set(SyncIdle)
+	m.LocalOnly.Set(false)
+	m.CredentialsNotSaved.Set(false)
+	m.LockState.Set(state.StatusLocked)
+	m.ReleaseSecureInput()
 }
 
 func (m *AppModel) loginRequest() (state.LoginRequest, bool) {
-	serverURL, email, sameAccount := m.resolvedLoginIdentity()
 	req := state.LoginRequest{
-		ServerURL:   serverURL,
-		Email:       email,
-		SameAccount: sameAccount,
+		ServerURL: strings.TrimSpace(m.LoginServer.Get()),
+		Email:     strings.TrimSpace(m.LoginEmail.Get()),
+	}
+	if m.signInPinned() {
+		// Sign In Again renews the vault on this device: its account only,
+		// at its trusted server when one is recorded.
+		acct := m.Core.Account()
+		if trusted := m.ReSignInServer.Get(); trusted != "" {
+			req.ServerURL = trusted
+		}
+		acct.ServerURL = req.ServerURL
+		req.Email, req.SameAccount = acct.Email, &acct
 	}
 	password := m.LoginPassword.Get()
 	if req.ServerURL == "" || req.Email == "" || password == "" {
-		return req, false
-	}
-	req.MasterPassword = []byte(password)
-	return req, true
-}
-
-func (m *AppModel) loginAPIKeyRequest() (state.LoginAPIKeyRequest, bool) {
-	serverURL, email, sameAccount := m.resolvedLoginIdentity()
-	req := state.LoginAPIKeyRequest{
-		ServerURL:    serverURL,
-		ClientID:     strings.TrimSpace(m.LoginClientID.Get()),
-		ClientSecret: strings.TrimSpace(m.LoginClientSecret.Get()),
-		Email:        email,
-		SameAccount:  sameAccount,
-	}
-	password := m.LoginPassword.Get()
-	if req.ServerURL == "" || req.Email == "" || req.ClientID == "" || req.ClientSecret == "" || password == "" {
 		return req, false
 	}
 	req.MasterPassword = []byte(password)
@@ -1189,23 +1616,44 @@ func (m *AppModel) Login() {
 		return
 	}
 	if m.LoginAuthMode.Get() == AuthModeAPIKey {
-		req, ok := m.loginAPIKeyRequest()
-		if !ok {
-			m.LoginError.Set(m.T("login.error.apikey_fields_required"))
-			return
-		}
-		m.submitAPIKeyLogin(req)
+		m.submitAPIKeyLogin()
 		return
 	}
 	req, ok := m.loginRequest()
 	if !ok {
-		m.LoginError.Set(m.T("login.error.fields_required"))
+		m.LoginError.Set(locales.SignInFieldsRequired(m.Scope))
 		return
 	}
 	m.submitLogin(req)
 }
 
-func (m *AppModel) submitAPIKeyLogin(req state.LoginAPIKeyRequest) {
+func (m *AppModel) submitAPIKeyLogin() {
+	serverURL := strings.TrimSpace(m.LoginServer.Get())
+	email := strings.TrimSpace(m.LoginEmail.Get())
+	clientID := strings.TrimSpace(m.LoginClientID.Get())
+	clientSecret := strings.TrimSpace(m.LoginClientSecret.Get())
+	password := m.LoginPassword.Get()
+	var sameAccount *state.Account
+	if m.signInPinned() {
+		acct := m.Core.Account()
+		if trusted := m.ReSignInServer.Get(); trusted != "" {
+			serverURL = trusted
+		}
+		acct.ServerURL = serverURL
+		email, sameAccount = acct.Email, &acct
+	}
+	if serverURL == "" || email == "" || clientID == "" || clientSecret == "" || password == "" {
+		m.LoginError.Set(locales.ApiKeyFieldsRequired(m.Scope))
+		return
+	}
+	req := state.LoginAPIKeyRequest{
+		ServerURL:      serverURL,
+		ClientID:       clientID,
+		ClientSecret:   clientSecret,
+		Email:          email,
+		MasterPassword: []byte(password),
+		SameAccount:    sameAccount,
+	}
 	m.ReleaseSecureInput()
 	m.LoginBusy.Set(true)
 	m.LoginError.Set("")
@@ -1221,7 +1669,7 @@ func (m *AppModel) submitAPIKeyLogin(req state.LoginAPIKeyRequest) {
 			}
 			m.LoginBusy.Set(false)
 			if err != nil {
-				m.loginAPIKeyFailed(err)
+				m.loginFailed(err, false, 0)
 				return
 			}
 			m.finishLogin(req.ServerURL, req.Email)
@@ -1229,21 +1677,43 @@ func (m *AppModel) submitAPIKeyLogin(req state.LoginAPIKeyRequest) {
 	}()
 }
 
-func (m *AppModel) loginAPIKeyFailed(err error) {
-	if errors.Is(err, api.ErrUnauthorized) {
-		m.LoginError.Set(m.T("login.apikey.invalid_credentials"))
-		return
-	}
-	m.LoginError.Set(m.friendlyError(err))
-}
-
 func (m *AppModel) VerifyTwoFactor() {
 	if m.LoginBusy.Get() || m.TwoFactor.Get() == nil {
 		return
 	}
+	provider := m.TwoFactorProvider.Get()
 	code := strings.Join(strings.Fields(m.TwoFactorCode.Get()), "")
+	if provider == api.TwoFactorYubiKey {
+		// The key types its OTP and Enter; a malformed one never reaches
+		// the server, and the field is emptied for the next touch.
+		otp, valid := api.NormalizeYubiKeyOTP(code)
+		switch {
+		case otp == "":
+			m.LoginError.Set(locales.TwoFactorYubiKeyRequired(m.Scope))
+			return
+		case !valid:
+			m.TwoFactorCode.Set("")
+			m.LoginError.Set(locales.TwoFactorYubiKeyMalformed(m.Scope))
+			return
+		}
+		code = otp
+	}
 	if code == "" {
-		m.LoginError.Set(m.T("twofactor.error.code_required"))
+		m.LoginError.Set(locales.TwoFactorCodeRequired(m.Scope))
+		return
+	}
+	if sso := m.pendingSSO; sso != nil {
+		m.submitSSOLogin(sso.attemptID, state.SSOLoginRequest{
+			ServerURL:         sso.serverURL,
+			Code:              sso.code,
+			CodeVerifier:      sso.codeVerifier,
+			RedirectURI:       sso.redirectURI,
+			Email:             sso.email,
+			TwoFactorProvider: provider,
+			TwoFactorCode:     code,
+			RememberDevice:    m.TwoFactorRemember.Get(),
+			SameAccount:       sso.sameAccount,
+		})
 		return
 	}
 	req, ok := m.loginRequest()
@@ -1251,17 +1721,25 @@ func (m *AppModel) VerifyTwoFactor() {
 		m.CancelTwoFactor()
 		return
 	}
-	req.TwoFactorProvider = m.TwoFactorProvider.Get()
+	req.TwoFactorProvider = provider
 	req.TwoFactorCode = code
 	req.RememberDevice = m.TwoFactorRemember.Get()
 	m.submitLogin(req)
 }
+
+// twoFactorSupported lists the two-step login methods GoVault can sign
+// in with, from the most preferred: the order Bitwarden's clients pick a
+// default in (TwoFactorProviders priority, libs/common two-factor.service.ts).
+var twoFactorSupported = []api.TwoFactorProvider{api.TwoFactorYubiKey, api.TwoFactorAuthenticator, api.TwoFactorEmail}
 
 func (m *AppModel) submitLogin(req state.LoginRequest) {
 	m.ReleaseSecureInput()
 	m.LoginBusy.Set(true)
 	m.LoginError.Set("")
 	verifying := req.TwoFactorCode != ""
+	provider := req.TwoFactorProvider
+	verifyingDevice := req.NewDeviceOTP != ""
+	email := req.Email
 	ctx := state.WithAuthAttempt(context.Background(), m.Core.AuthAttempt())
 	gen := m.LockGeneration()
 
@@ -1273,8 +1751,12 @@ func (m *AppModel) submitLogin(req state.LoginRequest) {
 				return
 			}
 			m.LoginBusy.Set(false)
+			if err != nil && (verifyingDevice || errors.Is(err, api.ErrNewDeviceVerificationRequired)) {
+				m.newDeviceFailed(err, email)
+				return
+			}
 			if err != nil {
-				m.loginFailed(err, verifying)
+				m.loginFailed(err, verifying, provider)
 				return
 			}
 			m.finishLogin(req.ServerURL, req.Email)
@@ -1282,40 +1764,67 @@ func (m *AppModel) submitLogin(req state.LoginRequest) {
 	}()
 }
 
-func (m *AppModel) loginFailed(err error, verifying bool) {
+func (m *AppModel) loginFailed(err error, verifying bool, provider api.TwoFactorProvider) {
 	var tfErr *api.TwoFactorRequiredError
 	var apiErr *api.APIError
 	switch {
 	case verifying && (errors.As(err, &tfErr) || errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusBadRequest):
 		m.TwoFactorCode.Set("")
-		m.LoginError.Set(m.T("twofactor.error.invalid_code"))
+		m.LoginError.Set(m.twoFactorRejected(provider, apiErr))
 	case errors.As(err, &tfErr):
 		m.enterTwoFactor(tfErr.Challenge)
 	default:
-		m.LoginError.Set(m.friendlyError(err))
+		m.LoginError.Set(m.errorText(err))
 	}
 }
 
+// twoFactorRejected says why the server refused a two-step code.
+// Vaultwarden answers a YubiKey OTP that is not one of the account's keys
+// with "Given Yubikey is not registered", and one YubiCloud refuses, as a
+// replayed OTP, with "Failed to verify Yubikey against OTP server"
+// (src/api/core/two_factor/yubikey.rs, validate_yubikey_login).
+func (m *AppModel) twoFactorRejected(provider api.TwoFactorProvider, apiErr *api.APIError) string {
+	if provider != api.TwoFactorYubiKey {
+		return locales.TwoFactorCodeInvalid(m.Scope)
+	}
+	if apiErr != nil && strings.Contains(strings.ToLower(apiErr.Message), "not registered") {
+		return locales.TwoFactorYubiKeyNotRegistered(m.Scope)
+	}
+	return locales.TwoFactorYubiKeyInvalid(m.Scope)
+}
+
 func (m *AppModel) enterTwoFactor(ch api.TwoFactorChallenge) {
-	prompt := &TwoFactorPrompt{EmailHint: ch.EmailHint()}
+	prompt := &TwoFactorPrompt{
+		EmailHint:               ch.EmailHint(),
+		Email:                   ch.Email,
+		SSOEmail2FASessionToken: ch.SSOEmail2FASessionToken,
+	}
 	for _, p := range ch.Providers {
-		if p == api.TwoFactorAuthenticator || p == api.TwoFactorEmail {
+		if slices.Contains(twoFactorSupported, p) {
 			prompt.Providers = append(prompt.Providers, p)
 		}
 	}
 	if len(prompt.Providers) == 0 {
 		names := make([]string, len(ch.Providers))
 		for i, p := range ch.Providers {
-			names[i] = m.twoFactorProviderLabel(p)
+			names[i] = twoFactorProviderName(m.Scope, p)
 		}
-		m.LoginError.Set(m.Tf("twofactor.error.unsupported_providers", strings.Join(names, ", ")))
+		m.LoginError.Set(locales.TwoFactorUnsupported(m.Scope, joinList(names)))
 		return
 	}
-	m.TwoFactorProvider.Set(prompt.Providers[0])
+	for _, p := range twoFactorSupported {
+		if prompt.Has(p) {
+			m.TwoFactorProvider.Set(p)
+			break
+		}
+	}
 	m.TwoFactorCode.Set("")
 	m.TwoFactorRemember.Set(false)
 	m.TwoFactorNotice.Set("")
-	if len(ch.Providers) == 1 && ch.Providers[0] == api.TwoFactorEmail {
+	// During password login, servers auto-send the email code when email is
+	// the only provider. During SSO login, Vaultwarden builds the redacted
+	// hint without sending an email, so wait for an explicit send.
+	if m.pendingSSO == nil && len(ch.Providers) == 1 && ch.Providers[0] == api.TwoFactorEmail {
 		m.TwoFactorNotice.Set(m.emailSentNotice(prompt.EmailHint))
 	}
 	m.LoginError.Set("")
@@ -1333,7 +1842,36 @@ func (m *AppModel) SelectTwoFactorProvider(p api.TwoFactorProvider) {
 }
 
 func (m *AppModel) SendTwoFactorEmail() {
-	if m.TwoFactorSending.Get() || !m.TwoFactor.Get().Has(api.TwoFactorEmail) {
+	prompt := m.TwoFactor.Get()
+	if m.TwoFactorSending.Get() || !prompt.Has(api.TwoFactorEmail) {
+		return
+	}
+	hint := prompt.EmailHint
+	if sso := m.pendingSSO; sso != nil {
+		m.TwoFactorSending.Set(true)
+		m.LoginError.Set("")
+		m.TwoFactorNotice.Set("")
+		gen := m.LockGeneration()
+		attemptID := sso.attemptID
+		email := prompt.Email
+		if email == "" {
+			email = sso.email
+		}
+		serverURL, ssoToken := sso.serverURL, prompt.SSOEmail2FASessionToken
+		go func() {
+			err := m.Core.SendEmailTwoFactorCodeSSO(context.Background(), serverURL, email, ssoToken)
+			m.Scope.Post(func() {
+				if !m.isSSOAttempt(attemptID) || gen != m.LockGeneration() {
+					return
+				}
+				m.TwoFactorSending.Set(false)
+				if err != nil {
+					m.LoginError.Set(locales.TwoFactorEmailFailed(m.Scope, m.errorText(err)))
+					return
+				}
+				m.TwoFactorNotice.Set(m.emailSentNotice(hint))
+			})
+		}()
 		return
 	}
 	req, ok := m.loginRequest()
@@ -1341,7 +1879,6 @@ func (m *AppModel) SendTwoFactorEmail() {
 		m.CancelTwoFactor()
 		return
 	}
-	hint := m.TwoFactor.Get().EmailHint
 	m.TwoFactorSending.Set(true)
 	m.LoginError.Set("")
 	m.TwoFactorNotice.Set("")
@@ -1356,7 +1893,7 @@ func (m *AppModel) SendTwoFactorEmail() {
 			}
 			m.TwoFactorSending.Set(false)
 			if err != nil {
-				m.LoginError.Set(m.Tf("twofactor.error.send_email_failed", m.friendlyError(err)))
+				m.LoginError.Set(locales.TwoFactorEmailFailed(m.Scope, m.errorText(err)))
 				return
 			}
 			m.TwoFactorNotice.Set(m.emailSentNotice(hint))
@@ -1364,7 +1901,105 @@ func (m *AppModel) SendTwoFactorEmail() {
 	}()
 }
 
+// NewDevicePrompt is the new device verification step: Bitwarden emailed
+// a code because it does not recognize this device.
+type NewDevicePrompt struct {
+	Email string
+}
+
+// newDeviceFailed handles a login that met, or answered, new device
+// verification.
+func (m *AppModel) newDeviceFailed(err error, email string) {
+	var tfErr *api.TwoFactorRequiredError
+	switch {
+	case errors.Is(err, api.ErrNewDeviceVerificationRequired):
+		m.enterNewDevice(email)
+	case errors.Is(err, api.ErrInvalidNewDeviceOTP):
+		m.TwoFactorCode.Set("")
+		m.LoginError.Set(locales.NewDeviceCodeInvalid(m.Scope))
+	case errors.As(err, &tfErr):
+		m.NewDevice.Set(nil)
+		m.enterTwoFactor(tfErr.Challenge)
+	default:
+		m.LoginError.Set(m.errorText(err))
+	}
+}
+
+func (m *AppModel) enterNewDevice(email string) {
+	m.TwoFactor.Set(nil)
+	m.TwoFactorCode.Set("")
+	m.TwoFactorNotice.Set("")
+	m.LoginError.Set("")
+	m.NewDevice.Set(&NewDevicePrompt{Email: email})
+}
+
+// VerifyNewDevice signs in again with the emailed code.
+func (m *AppModel) VerifyNewDevice() {
+	if m.LoginBusy.Get() || m.NewDevice.Get() == nil {
+		return
+	}
+	code := strings.Join(strings.Fields(m.TwoFactorCode.Get()), "")
+	if code == "" {
+		m.LoginError.Set(locales.TwoFactorCodeRequired(m.Scope))
+		return
+	}
+	req, ok := m.loginRequest()
+	if !ok {
+		m.CancelNewDevice()
+		return
+	}
+	req.NewDeviceOTP = code
+	m.submitLogin(req)
+}
+
+// ResendNewDeviceCode asks the server to email the code again.
+func (m *AppModel) ResendNewDeviceCode() {
+	prompt := m.NewDevice.Get()
+	if m.TwoFactorSending.Get() || prompt == nil {
+		return
+	}
+	req, ok := m.loginRequest()
+	if !ok {
+		m.CancelNewDevice()
+		return
+	}
+	m.TwoFactorSending.Set(true)
+	m.LoginError.Set("")
+	m.TwoFactorNotice.Set("")
+	gen := m.LockGeneration()
+
+	go func() {
+		defer crypto.ZeroBytes(req.MasterPassword)
+		err := m.Core.ResendNewDeviceOTP(context.Background(), req)
+		m.Scope.Post(func() {
+			if gen != m.LockGeneration() {
+				return
+			}
+			m.TwoFactorSending.Set(false)
+			if m.NewDevice.Get() != prompt {
+				return
+			}
+			if err != nil {
+				m.LoginError.Set(locales.TwoFactorEmailFailed(m.Scope, m.errorText(err)))
+				return
+			}
+			m.TwoFactorNotice.Set(m.emailSentNotice(prompt.Email))
+		})
+	}()
+}
+
+// CancelNewDevice goes back to the sign-in form.
+func (m *AppModel) CancelNewDevice() {
+	m.NewDevice.Set(nil)
+	m.TwoFactorCode.Set("")
+	m.TwoFactorNotice.Set("")
+	m.LoginError.Set("")
+	m.ReleaseSecureInput()
+}
+
 func (m *AppModel) CancelTwoFactor() {
+	m.abortSSOUI()
+	m.TwoFactorSending.Set(false)
 	m.TwoFactor.Set(nil)
 	m.TwoFactorCode.Set("")
 	m.TwoFactorNotice.Set("")
@@ -1374,19 +2009,20 @@ func (m *AppModel) CancelTwoFactor() {
 
 func (m *AppModel) emailSentNotice(hint string) string {
 	if hint == "" {
-		return m.T("twofactor.notice.email_sent")
+		return locales.TwoFactorEmailSent(m.Scope)
 	}
-	return m.Tf("twofactor.notice.email_sent_hint", hint)
+	return locales.TwoFactorEmailSentTo(m.Scope, hint)
 }
 
 // SignInAgain shows the sign-in form over a locked vault without removing
 // the local copy; signing in replaces the saved sign-in.
 func (m *AppModel) SignInAgain() {
+	m.signInViewGen++
 	acct := m.Core.Account()
 	trusted := m.Core.TrustedServerURL(acct.ID)
 	m.ReSignIn.Set(true)
+	m.AddingAccount.Set(false)
 	m.Lock()
-	m.clearAuthInputs()
 	// Only the trusted sign-in record says where to sign in. Without one
 	// the user enters the server; the editable snapshot never fills it.
 	m.ReSignInServer.Set(trusted)
@@ -1398,7 +2034,7 @@ func (m *AppModel) SignInAgain() {
 // CanReturnToUnlock reports a sign-in form shown over a locked local vault,
 // not a first sign-in.
 func (m *AppModel) CanReturnToUnlock() bool {
-	return m.ReSignIn.Get() && m.LockState.Get() == state.StatusLocked
+	return m.ReSignIn.Get() && (m.AddingAccount.Get() || m.LockState.Get() == state.StatusLocked)
 }
 
 // BackToUnlock leaves the sign-in form for the lock screen, ending a
@@ -1407,23 +2043,41 @@ func (m *AppModel) BackToUnlock() {
 	if !m.CanReturnToUnlock() {
 		return
 	}
+	m.signInViewGen++
 	m.Core.RevokeAuthAttempts()
 	m.RevokePending()
-	m.clearAuthInputs()
+	m.abortSSOUI()
+	if m.AddingAccount.Get() && m.addFromAccountID != "" {
+		m.refreshAccounts()
+		m.switchToAccount(m.addFromAccountID)
+		return
+	}
+	m.LoginBusy.Set(false)
+	m.LoginPassword.Set("")
 	m.LoginError.Set("")
 	m.TwoFactor.Set(nil)
+	m.NewDevice.Set(nil)
+	m.TwoFactorCode.Set("")
 	m.ReSignIn.Set(false)
+	m.AddingAccount.Set(false)
+	m.ReleaseSecureInput()
+}
+
+// signInPinned reports Sign In Again, which renews the locked account only.
+func (m *AppModel) signInPinned() bool {
+	return m.CanReturnToUnlock() && !m.AddingAccount.Get()
 }
 
 func (m *AppModel) finishLogin(serverURL, email string) {
 	m.ReSignIn.Set(false)
-	m.clearProfileImportState()
+	m.AddingAccount.Set(false)
 	m.LoginPassword.Set("")
 	m.LoginClientID.Set("")
 	m.LoginClientSecret.Set("")
-	m.LoginShowPW.Set(false)
 	m.LoginShowClientSecret.Set(false)
+	m.clearProfileImportState()
 	m.TwoFactor.Set(nil)
+	m.NewDevice.Set(nil)
 	m.TwoFactorCode.Set("")
 	m.TwoFactorNotice.Set("")
 	// Who just signed in comes from the service, never from settings left
@@ -1447,45 +2101,16 @@ func (m *AppModel) finishLogin(serverURL, email string) {
 	m.ReleaseSecureInput()
 }
 
-func (m *AppModel) UnlockWithPassword() {
-	if m.LockBusy.Get() {
-		return
-	}
-	password := m.LockPassword.Get()
-	if password == "" {
-		m.LockError.Set(m.T("error.enter_master_password"))
-		return
-	}
-	m.ReleaseSecureInput()
-	m.LockBusy.Set(true)
-	m.LockError.Set("")
-	pwBytes := []byte(password)
-	gen := m.LockGeneration()
-	ctx := state.WithAuthAttempt(context.Background(), m.Core.AuthAttempt())
-
-	go func() {
-		defer crypto.ZeroBytes(pwBytes)
-		err := m.Core.UnlockWithPassword(ctx, pwBytes)
-		m.Scope.Post(func() {
-			if gen != m.LockGeneration() {
-				return
-			}
-			m.LockBusy.Set(false)
-			if err != nil {
-				m.LockError.Set(m.friendlyError(err))
-				m.LockPasswordRef.Focus()
-				return
-			}
-			m.finishUnlock()
-		})
-	}()
-}
-
 func (m *AppModel) finishUnlock() {
 	m.LockPassword.Set("")
 	m.LockAutoFired = false
 	m.LockState.Set(state.StatusUnlocked)
 	m.RefreshVaultData()
+	if prompt := m.sshApproval.Get(); prompt != nil && prompt.request.Locked {
+		m.syncSSHAgent()
+		prefs := m.Prefs.Get()
+		m.finishSSHApproval(prefs.SSHAgentEnabled && prefs.SSHAgentFollowVault && m.Core.Status() == state.StatusUnlocked)
+	}
 	m.ResetIdleTimer()
 	m.ReleaseSecureInput()
 	m.SyncNow(true)
@@ -1493,12 +2118,52 @@ func (m *AppModel) finishUnlock() {
 
 func (m *AppModel) unlockFailed(msg string) {
 	m.LockBusy.Set(false)
+	if msg != "" && m.localUnlock != nil {
+		m.switchLockCredential(true)
+	}
 	m.LockError.Set(msg)
 	m.LockPasswordRef.Focus()
+	if prompt := m.sshApproval.Get(); prompt != nil && prompt.request.Locked {
+		m.finishSSHApproval(false)
+	}
+}
+
+func (m *AppModel) biometricUnlockReady() bool {
+	p := m.Prefs.Get()
+	return m.CanUseBiometric() && p.BiometricEnabled && (p.PersistentHello && m.Hooks.UnlockHello != nil || m.Hooks.SessionKeyAvailable == nil || m.Hooks.SessionKeyAvailable(p.AccountID))
+}
+
+type biometricPrompt struct {
+	window *core.Window
+	cancel func()
+}
+
+func (m *AppModel) authenticate(cx *core.Scope, reason string, done func(core.BiometricResult)) {
+	if m.pendingBiometric != nil || cx.Disposed() {
+		return
+	}
+	prompt := &biometricPrompt{window: cx.CurrentWindow()}
+	gen, id, attempt := m.LockGeneration(), m.Prefs.Get().AccountID, m.Core.AuthAttempt()
+	finish := func(result core.BiometricResult) {
+		if m.pendingBiometric != prompt {
+			return
+		}
+		m.pendingBiometric = nil
+		if gen != m.LockGeneration() {
+			return
+		}
+		if cx.Disposed() || id != m.Prefs.Get().AccountID || attempt != m.Core.AuthAttempt() {
+			result = core.BiometricCancelled
+		}
+		done(result)
+	}
+	prompt.cancel = func() { finish(core.BiometricCancelled) }
+	m.pendingBiometric = prompt
+	cx.AuthenticateBiometric(reason, finish)
 }
 
 func (m *AppModel) UnlockWithBiometric(cx *core.Scope) {
-	if !m.CanUseBiometric() || !m.Prefs.Get().BiometricEnabled || m.Hooks.Secrets == nil {
+	if m.LockState.Get() != state.StatusLocked || m.LockBusy.Get() || cx.Disposed() || m.pendingBiometric != nil || !m.biometricUnlockReady() || m.Hooks.Secrets == nil {
 		return
 	}
 	accountID := m.Prefs.Get().AccountID
@@ -1512,37 +2177,76 @@ func (m *AppModel) UnlockWithBiometric(cx *core.Scope) {
 	secrets := m.Hooks.Secrets
 	gen := m.LockGeneration()
 	ctx := state.WithAuthAttempt(context.Background(), m.Core.AuthAttempt())
+	var native *biometricPrompt
+	postCurrent := func(fn func()) {
+		m.Scope.Post(func() {
+			if native != nil {
+				if m.pendingBiometric != native {
+					return
+				}
+				m.pendingBiometric = nil
+			}
+			if fn != nil && gen == m.LockGeneration() && accountID == m.Prefs.Get().AccountID {
+				fn()
+			}
+		})
+	}
+	persistent := m.Prefs.Get().PersistentHello && m.Hooks.UnlockHello != nil
+	reason := locales.BiometricUnlockReason(m.Scope)
 	readKey := func() {
 		go func() {
-			encoded, ok, err := secrets.Get("userkey:" + accountID)
-			if errors.Is(err, ErrBiometricCancelled) {
-				m.Scope.Post(func() { m.unlockFailed("") })
-				return
+			var raw []byte
+			if persistent {
+				var err error
+				raw, err = m.Hooks.UnlockHello(accountID, reason)
+				if err != nil {
+					postCurrent(func() {
+						msg := locales.WindowsHelloRecovery(m.Scope)
+						if errors.Is(err, ErrBiometricCancelled) {
+							msg = ""
+						}
+						m.unlockFailed(msg)
+					})
+					return
+				}
+			} else if session, ok := secrets.(store.SessionUserKeys); ok {
+				raw = session.CopyUserKey(accountID)
+				if raw == nil {
+					postCurrent(func() { m.unlockFailed(locales.BiometricKeyUnavailable(m.Scope)) })
+					return
+				}
+			} else {
+				encoded, ok, err := secrets.Get("userkey:" + accountID)
+				if errors.Is(err, ErrBiometricCancelled) {
+					postCurrent(func() { m.unlockFailed("") })
+					return
+				}
+				if err != nil || !ok || encoded == "" {
+					postCurrent(func() { m.unlockFailed(locales.BiometricKeyUnavailable(m.Scope)) })
+					return
+				}
+				raw, err = base64.StdEncoding.DecodeString(encoded)
+				if err != nil {
+					crypto.ZeroBytes(raw)
+					postCurrent(func() { m.unlockFailed(locales.BiometricKeyCorrupt(m.Scope)) })
+					return
+				}
 			}
-			if err != nil || !ok || encoded == "" {
-				m.Scope.Post(func() { m.unlockFailed(m.T("biometric.error.key_unavailable")) })
-				return
-			}
-			raw, err := base64.StdEncoding.DecodeString(encoded)
-			if err != nil {
-				m.Scope.Post(func() { m.unlockFailed(m.T("biometric.error.key_corrupt")) })
-				return
-			}
-			defer crypto.ZeroBytes(raw)
 			key, err := crypto.SymmetricKeyFromBytes(raw)
+			crypto.ZeroBytes(raw)
 			if err != nil {
-				m.Scope.Post(func() { m.unlockFailed(m.T("biometric.error.key_invalid")) })
+				postCurrent(func() { m.unlockFailed(locales.BiometricKeyInvalid(m.Scope)) })
 				return
 			}
 			defer key.Zero()
-
+			if persistent && gen != m.LockGeneration() {
+				postCurrent(nil)
+				return
+			}
 			err = m.Core.UnlockWithUserKey(ctx, key)
-			m.Scope.Post(func() {
-				if gen != m.LockGeneration() {
-					return
-				}
+			postCurrent(func() {
 				if err != nil {
-					m.unlockFailed(m.friendlyError(err))
+					m.unlockFailed(m.errorText(err))
 					return
 				}
 				m.LockBusy.Set(false)
@@ -1551,15 +2255,32 @@ func (m *AppModel) UnlockWithBiometric(cx *core.Scope) {
 		}()
 	}
 
+	if persistent {
+		native = &biometricPrompt{window: cx.CurrentWindow()}
+		native.cancel = func() {
+			if m.pendingBiometric != native {
+				return
+			}
+			m.pendingBiometric = nil
+			if gen == m.LockGeneration() && accountID == m.Prefs.Get().AccountID {
+				m.RevokePending()
+				m.Core.RevokeAuthAttempts()
+				m.LockBusy.Set(false)
+			}
+		}
+		m.pendingBiometric = native
+		readKey()
+		return
+	}
 	if m.Hooks.BiometricHardwareBound != nil && m.Hooks.BiometricHardwareBound(accountID) {
 		readKey()
 		return
 	}
-	cx.AuthenticateBiometric(m.T("biometric.prompt.unlock"), func(res core.BiometricResult) {
+	m.authenticate(cx, locales.BiometricUnlockReason(m.Scope), func(res core.BiometricResult) {
 		if res != core.BiometricSuccess {
 			msg := ""
 			if res != core.BiometricCancelled {
-				msg = m.T("biometric.error.auth_failed")
+				msg = locales.BiometricFailed(m.Scope)
 			}
 			m.unlockFailed(msg)
 			return
@@ -1569,50 +2290,135 @@ func (m *AppModel) UnlockWithBiometric(cx *core.Scope) {
 }
 
 func (m *AppModel) ToggleBiometric(cx *core.Scope, enable bool) {
+	id, attempt := m.Prefs.Get().AccountID, m.Core.AuthAttempt()
+	current := func() bool { return id == m.Prefs.Get().AccountID && attempt == m.Core.AuthAttempt() }
+	set := func(enabled bool) error {
+		if m.Hooks.SetAccountBiometric != nil {
+			return m.Hooks.SetAccountBiometric(id, attempt, enabled)
+		}
+		if enabled {
+			return m.Core.EnableBiometricUnlock(m.Hooks.Secrets)
+		}
+		return m.Core.DisableBiometricUnlock(m.Hooks.Secrets)
+	}
 	if m.Hooks.Secrets == nil {
-		m.ShowToast(ui.ToastError, m.T("biometric.toast.keychain_unavailable_title"), m.T("biometric.toast.keychain_unavailable_desc"))
+		m.ShowToast(ui.ToastError, locales.KeychainUnavailable(m.Scope), locales.KeychainUnavailableDetail(m.Scope))
 		return
+	}
+	if m.Hooks.SessionKeyAvailable != nil {
+		if !enable {
+			m.helloChange++
+			if m.Hooks.EnrollHello != nil {
+				if err := set(false); err != nil {
+					m.ShowToast(ui.ToastError, locales.BiometricDisableFailed(m.Scope), m.errorText(err))
+					return
+				}
+			} else {
+				m.Hooks.ClearSessionKey()
+			}
+			m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.PersistentHello = false; p.BiometricEnabled = false; return p })
+		} else if m.CanUseBiometric() {
+			fallback := func() {
+				m.authenticate(cx, locales.BiometricEnableReason(m.Scope, m.BiometricLabel()), func(res core.BiometricResult) {
+					if !current() {
+						return
+					}
+					if res != core.BiometricSuccess {
+						if res != core.BiometricCancelled {
+							m.ShowToast(ui.ToastError, locales.BiometricEnableFailed(m.Scope), "")
+						}
+						return
+					}
+					if err := set(true); err != nil {
+						m.ShowToast(ui.ToastError, locales.BiometricEnableFailed(m.Scope), m.errorText(err))
+						return
+					}
+					m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.BiometricEnabled = true; return p })
+				})
+			}
+			if m.Hooks.EnrollHello == nil {
+				fallback()
+				return
+			}
+			if m.enrollingHello {
+				return
+			}
+			m.enrollingHello = true
+			change := m.helloChange
+			p := m.Prefs.Get()
+			attempt := m.Core.AuthAttempt()
+			reason := locales.BiometricEnableReason(m.Scope, m.BiometricLabel())
+			go func() {
+				err := m.Hooks.EnrollHello(p.AccountID, attempt, reason)
+				m.Scope.Post(func() {
+					m.enrollingHello = false
+					if m.helloChange != change || m.Core.AuthAttempt() != attempt || m.Prefs.Get().AccountID != p.AccountID {
+						return
+					}
+					if errors.Is(err, ErrHelloUnsupported) && !p.PersistentHello {
+						if cx.Disposed() {
+							return
+						}
+						fallback()
+						return
+					}
+					if err != nil {
+						if !errors.Is(err, ErrBiometricCancelled) {
+							m.ShowToast(ui.ToastError, locales.BiometricEnableFailed(m.Scope), m.errorText(err))
+						}
+						return
+					}
+					m.Hooks.ClearSessionKey()
+					m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.PersistentHello = true; p.BiometricEnabled = true; return p })
+				})
+			}()
+		} else {
+			m.ShowToast(ui.ToastError, locales.BiometricEnableFailed(m.Scope), "")
+		}
+		return
+	}
+	apply := func() {
+		go func() {
+			err := set(enable)
+			m.Scope.Post(func() {
+				if err == nil {
+					m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+						if p.AccountID == id {
+							p.BiometricEnabled = enable
+						} else if account, ok := p.OtherAccounts[id]; ok {
+							p.OtherAccounts = maps.Clone(p.OtherAccounts)
+							account.BiometricEnabled = enable
+							p.OtherAccounts[id] = account
+						}
+						return p
+					})
+				}
+				if !current() {
+					return
+				}
+				if err != nil {
+					title := locales.BiometricDisableFailed(m.Scope)
+					if enable {
+						title = locales.BiometricEnableFailed(m.Scope)
+					}
+					m.ShowToast(ui.ToastError, title, m.errorText(err))
+				} else if enable {
+					m.RefreshBiometricProtection()
+					m.ShowToast(ui.ToastSuccess, locales.BiometricEnabled(m.Scope, m.BiometricLabel()), locales.BiometricEnabledDetail(m.Scope, m.BiometricLabel()))
+				} else {
+					m.ShowToast(ui.ToastInfo, locales.BiometricDisabled(m.Scope, m.BiometricLabel()), "")
+				}
+			})
+		}()
 	}
 	if !enable {
-		secrets := m.Hooks.Secrets
-		go func() {
-			err := m.Core.DisableBiometricUnlock(secrets)
-			m.Scope.Post(func() {
-				if err != nil {
-					m.ShowToast(ui.ToastError, m.T("biometric.toast.disable_failed"), err.Error())
-					return
-				}
-				m.UpdatePrefs(func(p UserPrefs) UserPrefs {
-					p.BiometricEnabled = false
-					return p
-				})
-				m.ShowToast(ui.ToastInfo, m.Tf("biometric.toast.disabled", m.BiometricLabel()), "")
-			})
-		}()
+		apply()
 		return
 	}
-
-	cx.AuthenticateBiometric(m.Tf("biometric.prompt.enable", m.BiometricLabel()), func(res core.BiometricResult) {
-		if res != core.BiometricSuccess {
-			return
+	m.authenticate(cx, locales.BiometricEnableReason(m.Scope, m.BiometricLabel()), func(res core.BiometricResult) {
+		if res == core.BiometricSuccess {
+			apply()
 		}
-		secrets := m.Hooks.Secrets
-		go func() {
-			err := m.Core.EnableBiometricUnlock(secrets)
-			m.Scope.Post(func() {
-				if err != nil {
-					m.ShowToast(ui.ToastError, m.T("biometric.toast.enable_failed"), err.Error())
-					return
-				}
-				m.UpdatePrefs(func(p UserPrefs) UserPrefs {
-					p.BiometricEnabled = true
-					return p
-				})
-				m.RefreshBiometricProtection()
-				label := m.BiometricLabel()
-				m.ShowToast(ui.ToastSuccess, m.Tf("biometric.toast.enabled_title", label), m.Tf("biometric.toast.enabled_desc", label))
-			})
-		}()
 	})
 }
 
@@ -1627,7 +2433,7 @@ func (m *AppModel) Lock() {
 // on its own, such as a logout the server sent: the same cleanup as a
 // local lock, and for a logout the account-scoped settings too.
 func (m *AppModel) ServiceLeftUnlocked(st state.LockStatus) {
-	if st == state.StatusUnlocked {
+	if st == state.StatusUnlocked || (st == state.StatusLoggedOut && m.LockState.Get() == st && m.Prefs.Get().AccountID == "") {
 		return
 	}
 	m.RevokePending()
@@ -1635,17 +2441,26 @@ func (m *AppModel) ServiceLeftUnlocked(st state.LockStatus) {
 	m.LockState.Set(st)
 	if st == state.StatusLoggedOut {
 		m.forgetAccount()
+		m.refreshAccounts()
+		if len(m.Accounts()) > 0 {
+			m.switchToAccount(m.Accounts()[0].AccountID)
+		}
 	}
 }
 
 func (m *AppModel) forgetAccount() {
+	m.resetAccountUI()
+	m.clearAuthInputs()
+	m.ReSignIn.Set(false)
+	m.AddingAccount.Set(false)
+	m.NewDevice.Set(nil)
+	m.TwoFactor.Set(nil)
 	if f := m.Hooks.Favicons; f != nil {
 		_ = f.ClearAccount(m.Prefs.Get().AccountID)
 	}
-	m.resetFaviconMemory()
-	m.clearAuthInputs()
 	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
 		p.AccountID = ""
+		p.KDF = nil
 		p.BiometricEnabled = false
 		return p
 	})
@@ -1655,26 +2470,45 @@ func (m *AppModel) forgetAccount() {
 // clearUnlockedUI removes everything the unlocked vault put on screen or in
 // memory: drafts, dialogs, revealed secrets, backups and lists.
 func (m *AppModel) clearUnlockedUI() {
+	if m.SyncState.Get() == SyncInProgress {
+		m.SyncState.Set(SyncIdle)
+	}
+	m.resetLocalUnlockUI()
+	m.LockBusy.Set(false)
 	m.FolderDialog.Set(FolderModal{})
 	m.FolderError.Set("")
 	m.FolderBusy.Set(false)
+	m.CloseUsernameGenerator()
+	m.itemListOffset, m.preSearchOffset, m.pendingListOffset = core.Point{}, core.Point{}, core.Point{}
 	m.GenResult.Set("")
+	m.PasswordGenOpen.Set(false)
 	m.EditBusy.Set(false)
 	m.RepromptBusy.Set(false)
+	m.finishSSHApproval(false)
 	if m.Hooks.SSHAgent != nil {
-		m.Hooks.SSHAgent.Clear()
+		if m.Core.Status() == state.StatusLocked {
+			m.Hooks.SSHAgent.Lock()
+		} else {
+			m.Hooks.SSHAgent.Clear()
+		}
 	}
 	m.Reprompt.Set(RepromptModal{})
 	m.RepromptPW.Set("")
 	m.RepromptError.Set("")
 	m.AttachmentBusy.Set("")
 	m.TrashBusy.Set(false)
-	m.clearBatchState()
-	m.clearURLCheck()
 	m.clearBackupState()
+	m.clearProfileImportState()
 	m.clearProfileExportState()
 	m.clearDedupState()
-	if m.Route.Get() == RouteImport || m.Route.Get() == RouteDedup {
+	m.clearURLCheck()
+	m.UnreadableDetail.Set(nil)
+	m.UnreadableBusyID.Set("")
+	m.ToolFolderDialog.Set(ToolFolderModal{})
+	m.ToolFolderTarget.Set("")
+	m.QuickFilters.Set(nil)
+	m.QuickFiltersExpanded.Set(false)
+	if r := m.Route.Get(); r == RouteImport || r == RouteDedup || r == RouteURLCheck {
 		m.Route.Set(RouteVault)
 	}
 	m.TOTPRevealedID.Set("")
@@ -1683,6 +2517,8 @@ func (m *AppModel) clearUnlockedUI() {
 	// Locking stays quiet: Touch ID is offered again only once the window is
 	// reopened or the app starts.
 	m.LockAutoFired = true
+	m.ClearSelection()
+	m.BulkDialog.Set(nil)
 	m.ActiveCipher.Set(nil)
 	m.SelectedID.Set("")
 	m.EditMode.Set(false)
@@ -1692,12 +2528,7 @@ func (m *AppModel) clearUnlockedUI() {
 	m.RevealCard.Set(false)
 	m.SearchQuery.Set("")
 	m.SearchAll.Set(false)
-	m.ListSort.Set(state.SortNameAsc)
-	m.QuickFilters.Set(nil)
-	m.QuickFilterOpen.Set(false)
 	m.HealthFilter.Set(HealthAll)
-	m.UnreadableInspect.Set(nil)
-	m.UnreadableBusyID.Set("")
 	m.clearHistory()
 	m.Folders.Set(nil)
 	m.Organizations.Set(nil)
@@ -1718,6 +2549,9 @@ func (m *AppModel) LockOnSystemEvent() bool {
 		m.Core.RevokeAuthAttempts()
 		m.RevokePending()
 		m.clearAuthInputs()
+		if m.Core.Status() == state.StatusLocked && (m.LockState.Get() == state.StatusLoggedOut || m.ReSignIn.Get()) {
+			m.reconcileCommittedLockedSSO("")
+		}
 		return false
 	}
 	// The UI may show the vault while the unlock that opened it has not
@@ -1727,56 +2561,50 @@ func (m *AppModel) LockOnSystemEvent() bool {
 	return true
 }
 
-// clearAuthInputs empties every password and API credential field and ends
-// every sign-in or unlock the UI shows as running.
+// clearAuthInputs empties every password field and ends every sign-in or
+// unlock the UI shows as running.
 func (m *AppModel) clearAuthInputs() {
+	m.finishSSHApproval(false)
+	m.abortSSOUI()
 	m.LockBusy.Set(false)
 	m.LoginBusy.Set(false)
 	m.RepromptBusy.Set(false)
 	m.TwoFactorSending.Set(false)
 	m.LockPassword.Set("")
 	m.LoginPassword.Set("")
-	m.LoginClientID.Set("")
 	m.LoginClientSecret.Set("")
-	m.LoginShowPW.Set(false)
-	m.LoginShowClientSecret.Set(false)
+	m.clearProfileImportState()
 	m.RepromptPW.Set("")
 	m.TwoFactorCode.Set("")
-	m.clearProfileImportState()
 	m.ReleaseSecureInput()
 }
 
 func (m *AppModel) Logout(cx *core.Scope) {
+	id, attempt := m.Prefs.Get().AccountID, m.Core.AuthAttempt()
 	cx.ShowAlert(core.AlertConfig{
-		Title:   m.T("logout.confirm_title"),
-		Message: m.T("logout.confirm_message"),
+		Title:   locales.LogOutTitle(m.Scope),
+		Message: locales.LogOutMessage(m.Scope),
 		Actions: []core.AlertAction{
-			{Label: m.T("common.cancel"), Role: core.AlertCancel},
-			{Label: m.T("common.log_out"), Role: core.AlertDestructive},
+			{Label: locales.Cancel(m.Scope), Role: core.AlertCancel},
+			{Label: locales.LogOut(m.Scope), Role: core.AlertDestructive},
 		},
 		Cancelable: true,
 	}, func(idx int) {
-		if idx != 1 {
+		if idx != 1 || id != m.Prefs.Get().AccountID || attempt != m.Core.AuthAttempt() {
 			return
 		}
 		m.RevokePending()
-		m.clearAuthInputs()
-		m.clearBatchState()
-		m.cancelDedupMerge()
-		m.cancelURLCheck()
 		if m.Hooks.SSHAgent != nil {
 			m.Hooks.SSHAgent.Clear()
 		}
 		secrets := m.Hooks.Secrets
+		ctx := state.WithAuthAttempt(context.Background(), attempt)
 		go func() {
-			err := m.Core.Logout(context.Background(), secrets)
+			err := m.Core.Logout(ctx, secrets)
 			m.Scope.Post(func() {
-				if err != nil {
-					m.ShowToast(ui.ToastWarning, m.T("logout.toast_title"), m.Tf("logout.toast_warning_desc", err.Error()))
+				if m.Prefs.Get().AccountID == id {
+					m.finishLogout(err)
 				}
-				m.Lock()
-				m.LockState.Set(state.StatusLoggedOut)
-				m.forgetAccount()
 			})
 		}()
 	})
@@ -1790,10 +2618,19 @@ func (m *AppModel) syncNow(silent, retryDeferred bool) {
 	if m.LockState.Get() != state.StatusUnlocked || m.SyncState.Get() == SyncInProgress {
 		return
 	}
+	attempt := m.Core.AuthAttempt()
+	ctx, cancel, err := m.Core.SessionContext(context.Background())
+	if err != nil {
+		return
+	}
 	m.SyncState.Set(SyncInProgress)
 	go func() {
-		err := m.Core.SyncNow(context.Background())
+		defer cancel()
+		err := m.Core.SyncNow(ctx)
 		m.Scope.Post(func() {
+			if attempt != m.Core.AuthAttempt() {
+				return
+			}
 			if m.LockState.Get() != state.StatusUnlocked {
 				m.SyncState.Set(SyncIdle)
 				return
@@ -1819,17 +2656,17 @@ func (m *AppModel) syncNow(silent, retryDeferred bool) {
 				case errors.Is(err, api.ErrUnauthorized):
 					m.SyncState.Set(SyncAuthExpired)
 					if !silent {
-						m.ShowToast(ui.ToastWarning, m.T("sync.toast.session_expired_title"), m.T("sync.toast.session_expired_desc"))
+						m.ShowToast(ui.ToastWarning, locales.SessionExpiredToast(m.Scope), locales.SessionExpiredToastDetail(m.Scope))
 					}
 				case errors.Is(err, api.ErrNetworkOffline):
 					m.SyncState.Set(SyncOffline)
 					if !silent {
-						m.ShowToast(ui.ToastWarning, m.T("common.offline"), m.T("sync.toast.offline_desc"))
+						m.ShowToast(ui.ToastWarning, locales.Offline(m.Scope), locales.OfflineToastDetail(m.Scope))
 					}
 				default:
 					m.SyncState.Set(SyncOffline)
 					if !silent {
-						m.ShowToast(ui.ToastError, m.T("sync.toast.failed_title"), m.friendlyError(err))
+						m.ShowToast(ui.ToastError, locales.SyncFailed(m.Scope), m.errorText(err))
 					}
 				}
 				return
@@ -1838,7 +2675,7 @@ func (m *AppModel) syncNow(silent, retryDeferred bool) {
 			m.LastSync.Set(time.Now())
 			m.RefreshVaultData()
 			if !silent {
-				m.ShowToast(ui.ToastSuccess, m.T("sync.toast.success_title"), "")
+				m.ShowToast(ui.ToastSuccess, locales.VaultSynced(m.Scope), "")
 			}
 		})
 	}()
@@ -1860,9 +2697,7 @@ func (m *AppModel) RefreshVaultData() {
 	m.recomputeCounts()
 	m.recomputeHealth()
 	m.recomputeDedup()
-	m.pruneURLCheckResults()
 	m.RefreshFilteredList()
-	m.pruneBatchSelection()
 	m.vaultRev.Set(m.vaultRev.GetUntracked() + 1)
 
 	selID := m.SelectedID.Get()
@@ -1935,122 +2770,13 @@ func (m *AppModel) OpenHealthItem(cx *core.Scope, id string) {
 	})
 }
 
-func (m *AppModel) InspectUnreadableItem(it health.Issue) {
-	m.ResetIdleTimer()
-	cp := it
-	m.UnreadableInspect.Set(&cp)
-}
-
-func (m *AppModel) CloseUnreadableInspect() {
-	m.UnreadableInspect.Set(nil)
-}
-
-func (m *AppModel) RefetchUnreadableItem(cx *core.Scope, id string) {
-	m.ResetIdleTimer()
-	if id == "" || m.LockState.Get() != state.StatusUnlocked || m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() || m.UnreadableBusyID.Get() != "" {
-		return
-	}
-	ctx, cancel, err := m.Core.SessionContext(context.Background())
-	if err != nil {
-		return
-	}
-	gen := m.LockGeneration()
-	m.UnreadableBusyID.Set(id)
-	go func() {
-		defer cancel()
-		c, err := m.Core.RefetchCipher(ctx, id)
-		m.Scope.Post(func() {
-			if !m.StillUnlocked(gen) {
-				return
-			}
-			m.UnreadableBusyID.Set("")
-			if err == nil {
-				if cur := m.UnreadableInspect.Get(); cur != nil && cur.CipherID == id {
-					m.UnreadableInspect.Set(nil)
-				}
-				m.RefreshVaultData()
-				title := m.T("health.unreadable.recovered_fallback")
-				if c != nil && strings.TrimSpace(c.Name) != "" {
-					title = c.Name
-				}
-				m.ShowToast(ui.ToastInfo, m.T("health.unreadable.recovered_toast"), title)
-				return
-			}
-			if errors.Is(err, state.ErrCipherNotFound) {
-				if cur := m.UnreadableInspect.Get(); cur != nil && cur.CipherID == id {
-					m.UnreadableInspect.Set(nil)
-				}
-				m.RefreshVaultData()
-				m.ShowToast(ui.ToastInfo, m.T("health.unreadable.removed_toast_title"), m.T("health.unreadable.removed_toast_desc"))
-				return
-			}
-			m.RefreshVaultData()
-			if cur := m.UnreadableInspect.Get(); cur != nil && cur.CipherID == id {
-				for _, u := range m.Health.Get().Unreadable {
-					if u.CipherID == id {
-						cp := u
-						m.UnreadableInspect.Set(&cp)
-						break
-					}
-				}
-			}
-			m.ShowToast(ui.ToastError, m.T("health.unreadable.refetch_failed"), m.friendlyError(err))
-		})
-	}()
-}
-
-func (m *AppModel) TrashUnreadableItem(cx *core.Scope, it health.Issue) {
-	m.ResetIdleTimer()
-	if it.CipherID == "" || it.Type != 0 || m.LockState.Get() != state.StatusUnlocked || m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() || m.UnreadableBusyID.Get() != "" {
-		return
-	}
-	cx.ShowAlert(core.AlertConfig{
-		Title:   m.T("health.unreadable.trash_confirm_title"),
-		Message: m.Tf("health.unreadable.trash_confirm_msg", it.CipherID),
-		Actions: []core.AlertAction{
-			{Label: m.T("common.cancel"), Role: core.AlertCancel},
-			{Label: m.T("common.move_to_trash"), Role: core.AlertDestructive},
-		},
-		Cancelable: true,
-	}, func(idx int) {
-		if idx != 1 || m.LockState.Get() != state.StatusUnlocked || m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() || m.UnreadableBusyID.Get() != "" {
-			return
-		}
-		ctx, cancel, err := m.Core.SessionContext(context.Background())
-		if err != nil {
-			return
-		}
-		id := it.CipherID
-		gen := m.LockGeneration()
-		m.UnreadableBusyID.Set(id)
-		go func() {
-			defer cancel()
-			err := m.Core.SoftDeleteCipher(ctx, id)
-			m.Scope.Post(func() {
-				if !m.StillUnlocked(gen) {
-					return
-				}
-				m.UnreadableBusyID.Set("")
-				if err != nil {
-					m.ShowToast(ui.ToastError, m.T("toast.move_trash_failed"), m.friendlyError(err))
-					return
-				}
-				if cur := m.UnreadableInspect.Get(); cur != nil && cur.CipherID == id {
-					m.UnreadableInspect.Set(nil)
-				}
-				m.RefreshVaultData()
-				m.ShowToast(ui.ToastInfo, m.T("toast.moved_to_trash"), "")
-			})
-		}()
-	})
-}
-
 func (m *AppModel) RefreshFilteredList() {
 	if m.LockState.Get() != state.StatusUnlocked {
 		m.FilteredItems.Replace(nil)
 		return
 	}
-	m.FilteredItems.Replace(m.Core.Search(m.SearchQuery.Get(), m.EffectiveSearchFilter()))
+	m.FilteredItems.Replace(SortItems(m.Core.Search(m.SearchQuery.Get(), m.EffectiveSearchFilter()), m.Prefs.Get().ListSort))
+	m.pruneSelection()
 }
 
 // SearchIsGlobal reports whether a non-empty query searches the whole vault rather than the selected sidebar section.
@@ -2126,9 +2852,16 @@ func (m *AppModel) SetSSHAgentEnabled(on bool) {
 	})
 }
 
+func (m *AppModel) SetSSHAgentFollowVault(on bool) {
+	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+		p.SSHAgentFollowVault = on
+		return p
+	})
+}
+
 func (m *AppModel) CopySSHAuthSock() {
 	if path := m.SSHAgentSocketPath(); path != "" {
-		m.CopyPlainValue("SSH_AUTH_SOCK", fmt.Sprintf("export SSH_AUTH_SOCK=%q", path))
+		m.CopyPlainValue(locales.Copied(m.Scope, "SSH_AUTH_SOCK"), fmt.Sprintf("export SSH_AUTH_SOCK=%q", path))
 	}
 }
 
@@ -2142,16 +2875,34 @@ func (m *AppModel) syncSSHAgent() {
 		m.SSHAgentError.Set("")
 		return
 	}
-	if err := host.Start(); err != nil {
-		m.SSHAgentError.Set(err.Error())
+	if err := host.Start(m.confirmSSHSign); err != nil {
+		m.SSHAgentError.Set(m.errorText(err))
 		return
 	}
 	m.SSHAgentError.Set("")
-	if m.LockState.Get() != state.StatusUnlocked {
+	prefs := m.Prefs.Get()
+	gen := m.LockGeneration()
+	switch m.Core.Status() {
+	case state.StatusUnlocked:
+		if m.LockState.Get() != state.StatusUnlocked {
+			return
+		}
+		keys := m.agentKeys()
+		_, _ = m.publishIfUnlocked(gen, func() error {
+			if m.Core.Status() == state.StatusUnlocked {
+				host.SetKeys(keys, prefs.SSHAgentFollowVault)
+			}
+			return nil
+		})
+	case state.StatusLocked:
+		if prefs.SSHAgentFollowVault {
+			host.Lock()
+		} else {
+			host.Clear()
+		}
+	default:
 		host.Clear()
-		return
 	}
-	host.SetKeys(m.agentKeys())
 }
 
 // agentKeys lists the SSH keys the agent may serve: active, viewable and not behind a master password reprompt.
@@ -2175,104 +2926,72 @@ func (m *AppModel) EffectiveSearchFilter() state.SearchFilter {
 	} else {
 		f = m.SidebarFilter.Get()
 	}
-	f.Sort = m.ListSort.Get()
-	f.Quick = slices.Clone(m.QuickFilters.Get())
+	if qf := m.QuickFilters.Get(); len(qf) > 0 {
+		f.Quick = slices.Clone(qf)
+	}
 	return f
 }
 
-func (m *AppModel) SetListSort(s state.SearchSort) {
-	m.ResetIdleTimer()
-	switch s {
-	case state.SortNameAsc, state.SortNameDesc, state.SortModifiedDesc, state.SortModifiedAsc:
-	default:
-		s = state.SortNameAsc
-	}
-	m.ListSort.Set(s)
-	m.RefreshFilteredList()
+func (m *AppModel) HasQuickFilter(qf state.QuickFilter) bool {
+	return slices.Contains(m.QuickFilters.Get(), qf)
 }
 
-func (m *AppModel) HasQuickFilter(q state.QuickFilter) bool {
-	return slices.Contains(m.QuickFilters.Get(), q)
-}
-
-func (m *AppModel) ToggleQuickFilter(q state.QuickFilter) {
+func (m *AppModel) ToggleQuickFilter(qf state.QuickFilter) {
 	m.ResetIdleTimer()
 	cur := slices.Clone(m.QuickFilters.Get())
-	if idx := slices.Index(cur, q); idx >= 0 {
+	if idx := slices.Index(cur, qf); idx >= 0 {
 		cur = slices.Delete(cur, idx, idx+1)
 	} else {
-		cur = append(cur, q)
+		cur = append(cur, qf)
 	}
-	m.QuickFilters.Set(cur)
-	m.RefreshFilteredList()
+	m.Scope.Batch(func() {
+		m.clearMultiSelection()
+		m.QuickFilters.Set(cur)
+		m.RefreshFilteredList()
+		m.itemListRef.ScrollTo(core.Point{}, false)
+	})
 }
 
 func (m *AppModel) ClearQuickFilters() {
-	m.ResetIdleTimer()
 	if len(m.QuickFilters.Get()) == 0 {
 		return
 	}
-	m.QuickFilters.Set(nil)
-	m.RefreshFilteredList()
-}
-
-func NormalizeAppearance(raw string) string {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "light":
-		return "light"
-	case "dark":
-		return "dark"
-	default:
-		return "system"
-	}
-}
-
-func (m *AppModel) NormalizeAppearance(raw string) string {
-	return NormalizeAppearance(raw)
-}
-
-func (m *AppModel) ApplyAppearance(raw string) {
-	if m.Scope == nil {
-		return
-	}
-	switch NormalizeAppearance(raw) {
-	case "light":
-		m.Scope.SetAppearance(core.AppearanceLight)
-	case "dark":
-		m.Scope.SetAppearance(core.AppearanceDark)
-	default:
-		m.Scope.SetAppearance(core.AppearanceSystem)
-	}
-}
-
-func (m *AppModel) SetAppearance(mode string) {
-	mode = NormalizeAppearance(mode)
-	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
-		p.Appearance = mode
-		return p
+	m.ResetIdleTimer()
+	m.Scope.Batch(func() {
+		m.clearMultiSelection()
+		m.QuickFilters.Set(nil)
+		m.RefreshFilteredList()
+		m.itemListRef.ScrollTo(core.Point{}, false)
 	})
-	m.ApplyAppearance(mode)
-}
-
-func (m *AppModel) CycleAppearance() {
-	next := "light"
-	switch NormalizeAppearance(m.Prefs.Get().Appearance) {
-	case "light":
-		next = "dark"
-	case "dark":
-		next = "system"
-	}
-	m.SetAppearance(next)
 }
 
 func (m *AppModel) SetSearchAll(on bool) {
-	m.SearchAll.Set(on)
-	m.RefreshFilteredList()
-	m.pruneBatchSelection()
+	changed := on != m.SearchAll.Get()
+	m.Scope.Batch(func() {
+		m.clearMultiSelection()
+		m.SearchAll.Set(on)
+		m.RefreshFilteredList()
+		if changed {
+			m.itemListRef.ScrollTo(core.Point{}, false)
+		}
+	})
 }
 
 func (m *AppModel) SetSearchQuery(q string) {
 	m.ResetIdleTimer()
+	previous := m.SearchQuery.Get()
+	changed := q != previous
+	var offset core.Point
+	if strings.TrimSpace(previous) == "" && strings.TrimSpace(q) != "" {
+		m.preSearchOffset = core.Point{}
+		if _, mounted := m.itemListRef.Frame(); mounted {
+			m.preSearchOffset = m.itemListOffset
+		}
+	}
+	if strings.TrimSpace(q) == "" && strings.TrimSpace(previous) != "" {
+		offset = m.preSearchOffset
+		m.preSearchOffset = core.Point{}
+	}
 	m.Scope.Batch(func() {
 		if strings.TrimSpace(q) != "" && m.Route.Get() != RouteVault {
 			m.Route.Set(RouteVault)
@@ -2280,15 +2999,36 @@ func (m *AppModel) SetSearchQuery(q string) {
 		if strings.TrimSpace(q) == "" {
 			m.SearchAll.Set(false)
 		}
+		if changed {
+			m.clearMultiSelection()
+		}
 		m.SearchQuery.Set(q)
 		m.RefreshFilteredList()
+		if changed {
+			if _, mounted := m.itemListRef.Frame(); mounted {
+				m.itemListRef.ScrollTo(offset, false)
+			} else if m.Route.Get() == RouteVault {
+				m.pendingListOffset = offset
+			}
+		}
 	})
 }
 
 func (m *AppModel) SetSidebarFilter(f state.SearchFilter) {
 	m.ResetIdleTimer()
-	m.clearBatchState()
 	m.Route.Set(RouteVault)
+	m.applySidebarFilter(f)
+}
+
+func (m *AppModel) applySidebarFilter(f state.SearchFilter) {
+	m.clearMultiSelection()
+	changed := !filterEqual(f, m.SidebarFilter.Get())
+	if changed {
+		m.preSearchOffset = core.Point{}
+	}
+	if (changed || m.SearchAll.Get()) && strings.TrimSpace(m.SearchQuery.Get()) != "" {
+		m.itemListRef.ScrollTo(core.Point{}, false)
+	}
 	m.SidebarFilter.Set(f)
 	m.SearchAll.Set(false)
 	m.RefreshFilteredList()
@@ -2299,20 +3039,30 @@ func (m *AppModel) GuardDirty(cx *core.Scope, proceed func()) {
 		proceed()
 		return
 	}
+	m.confirmDirty(cx, func() {
+		m.EditMode.Set(false)
+		m.EditDraft.Set(nil)
+		m.EditDirty.Set(false)
+		m.EditError.Set("")
+		proceed()
+	})
+}
+
+func (m *AppModel) confirmDirty(cx *core.Scope, proceed func()) {
+	if !m.EditMode.Get() || !m.EditDirty.Get() {
+		proceed()
+		return
+	}
 	cx.ShowAlert(core.AlertConfig{
-		Title:   m.T("editor.discard_title"),
-		Message: m.T("editor.discard_message"),
+		Title:   locales.DiscardChangesTitle(m.Scope),
+		Message: locales.DiscardChangesMessage(m.Scope),
 		Actions: []core.AlertAction{
-			{Label: m.T("editor.keep_editing"), Role: core.AlertCancel},
-			{Label: m.T("editor.discard"), Role: core.AlertDestructive},
+			{Label: locales.KeepEditing(m.Scope), Role: core.AlertCancel},
+			{Label: locales.Discard(m.Scope), Role: core.AlertDestructive},
 		},
 		Cancelable: true,
 	}, func(idx int) {
 		if idx == 1 {
-			m.EditMode.Set(false)
-			m.EditDraft.Set(nil)
-			m.EditDirty.Set(false)
-			m.EditError.Set("")
 			proceed()
 		}
 	})
@@ -2341,43 +3091,12 @@ func (m *AppModel) SelectCipher(cx *core.Scope, id string) {
 	})
 }
 
-func (m *AppModel) MoveListSelection(cx *core.Scope, delta int) {
-	n := m.FilteredItems.Len()
-	if n == 0 {
-		return
-	}
-	cur := m.SelectedID.Get()
-	idx := -1
-	for i := range n {
-		if m.FilteredItems.KeyAt(i) == cur {
-			idx = i
-			break
-		}
-	}
-	next := idx + delta
-	if idx == -1 {
-		if delta > 0 {
-			next = 0
-		} else {
-			next = n - 1
-		}
-	}
-	if next < 0 {
-		next = 0
-	}
-	if next >= n {
-		next = n - 1
-	}
-	m.SelectCipher(cx, m.FilteredItems.KeyAt(next))
-}
-
 func (m *AppModel) StartCreateCipher(cx *core.Scope) {
 	if m.LockState.Get() != state.StatusUnlocked {
 		return
 	}
 	m.ResetIdleTimer()
 	m.GuardDirty(cx, func() {
-		m.clearBatchState()
 		m.Route.Set(RouteVault)
 		f := m.SidebarFilter.Get()
 		ct := api.CipherTypeLogin
@@ -2403,11 +3122,10 @@ func (m *AppModel) StartEditCipher(cx *core.Scope) {
 		return
 	}
 	m.ResetIdleTimer()
-	m.GateReprompt(cx, c, m.T("reprompt.action.edit_item"), func() {
+	m.GateReprompt(cx, c, RepromptEditItem, func() {
 		if cur := m.ActiveCipher.Get(); cur == nil || cur.ID != c.ID {
 			return
 		}
-		m.clearBatchState()
 		m.openDraft(draftFromCipher(c))
 		m.EditDirty.Set(false)
 		m.EditError.Set("")
@@ -2452,11 +3170,11 @@ func (m *AppModel) SaveDraft(cx *core.Scope) {
 		return
 	}
 	if strings.TrimSpace(draft.Name) == "" {
-		m.EditError.Set(m.T("editor.error.name_required"))
+		m.EditError.Set(locales.NameRequired(m.Scope))
 		return
 	}
 	if m.SyncState.Get() == SyncOffline {
-		m.EditError.Set(m.T("editor.error.offline"))
+		m.EditError.Set(locales.CannotSaveOffline(m.Scope))
 		return
 	}
 
@@ -2485,20 +3203,20 @@ func (m *AppModel) SaveDraft(cx *core.Scope) {
 				// The user left this draft; another one may be open now.
 				if err == nil || localCopyFailed {
 					m.RefreshVaultData()
-					m.ShowToast(ui.ToastSuccess, m.T("toast.item_saved"), "")
+					m.ShowToast(ui.ToastSuccess, locales.ItemSaved(m.Scope), "")
 				} else {
-					m.ShowToast(ui.ToastError, m.T("toast.save_failed"), m.friendlyError(err))
+					m.ShowToast(ui.ToastError, locales.SaveFailed(m.Scope), m.errorText(err))
 				}
 				return
 			}
 			if err != nil && !localCopyFailed {
 				if errors.Is(err, api.ErrRevisionConflict) {
 					cx.ShowAlert(core.AlertConfig{
-						Title:   m.T("editor.conflict_title"),
-						Message: m.T("editor.conflict_message"),
+						Title:   locales.ItemChangedTitle(m.Scope),
+						Message: locales.ItemChangedMessage(m.Scope),
 						Actions: []core.AlertAction{
-							{Label: m.T("common.cancel"), Role: core.AlertCancel},
-							{Label: m.T("editor.reload_latest"), Role: core.AlertDefault},
+							{Label: locales.Cancel(m.Scope), Role: core.AlertCancel},
+							{Label: locales.ReloadLatest(m.Scope), Role: core.AlertDefault},
 						},
 						Cancelable: true,
 					}, func(idx int) {
@@ -2511,7 +3229,7 @@ func (m *AppModel) SaveDraft(cx *core.Scope) {
 					})
 					return
 				}
-				m.EditError.Set(m.friendlyError(err))
+				m.EditError.Set(m.errorText(err))
 				return
 			}
 			m.EditMode.Set(false)
@@ -2525,10 +3243,10 @@ func (m *AppModel) SaveDraft(cx *core.Scope) {
 			}
 			m.ReleaseSecureInput()
 			if localCopyFailed {
-				m.ShowLocalCopyWarning(m.T("toast.item_saved"))
+				m.ShowLocalCopyWarning(locales.ItemSaved(m.Scope))
 				return
 			}
-			m.ShowToast(ui.ToastSuccess, m.T("toast.item_saved"), "")
+			m.ShowToast(ui.ToastSuccess, locales.ItemSaved(m.Scope), "")
 		})
 	}()
 }
@@ -2543,8 +3261,8 @@ func (m *AppModel) ShowLocalCopyWarning(title string) {
 	m.Toaster.Show(ui.ToastContent{
 		Type:        ui.ToastWarning,
 		Title:       title,
-		Description: m.T("toast.local_copy_warning_desc"),
-		Action:      m.T("common.sync_now_lower"),
+		Description: locales.LocalCopyNotUpdated(m.Scope),
+		Action:      locales.SyncNowAction(m.Scope),
 		OnAction:    func() { m.SyncNow(false) },
 		Duration:    10 * time.Second,
 	})
@@ -2566,12 +3284,12 @@ func (m *AppModel) ToggleFavorite() {
 			}
 			var lc *state.LocalCopyError
 			if err != nil && !errors.As(err, &lc) {
-				m.ShowToast(ui.ToastError, m.T("toast.update_failed"), m.friendlyError(err))
+				m.ShowToast(ui.ToastError, locales.UpdateFailed(m.Scope), m.errorText(err))
 				return
 			}
 			m.applyCipherUpdate(saved)
 			if lc != nil {
-				m.ShowLocalCopyWarning(m.T("toast.favorite_updated"))
+				m.ShowLocalCopyWarning(locales.FavoriteUpdated(m.Scope))
 			}
 		})
 	}()
@@ -2587,13 +3305,13 @@ func (m *AppModel) SoftDeleteActive() {
 		err := m.Core.SoftDeleteCipher(context.Background(), id)
 		m.Scope.Post(func() {
 			if err != nil {
-				m.ShowToast(ui.ToastError, m.T("toast.move_trash_failed"), m.friendlyError(err))
+				m.ShowToast(ui.ToastError, locales.MoveToTrashFailed(m.Scope), m.errorText(err))
 				return
 			}
 			m.SelectedID.Set("")
 			m.ActiveCipher.Set(nil)
 			m.RefreshVaultData()
-			m.ShowToast(ui.ToastInfo, m.T("toast.moved_to_trash"), "")
+			m.ShowToast(ui.ToastInfo, locales.MovedToTrash(m.Scope), "")
 		})
 	}()
 }
@@ -2629,11 +3347,11 @@ func (m *AppModel) ArchiveActive(cx *core.Scope, archive bool) {
 		return
 	}
 	id := c.ID
-	label := m.T("reprompt.action.archive_item")
+	action := RepromptArchiveItem
 	if !archive {
-		label = m.T("reprompt.action.unarchive_item")
+		action = RepromptUnarchiveItem
 	}
-	m.GateReprompt(cx, c, label, func() {
+	m.GateReprompt(cx, c, action, func() {
 		if cur := m.ActiveCipher.Get(); cur == nil || cur.ID != id {
 			return
 		}
@@ -2661,17 +3379,17 @@ func (m *AppModel) setArchived(id string, archive bool) {
 			}
 			var lc *state.LocalCopyError
 			if err != nil && !errors.As(err, &lc) {
-				title := m.T("toast.archive_failed")
+				title := locales.ArchiveFailed(m.Scope)
 				if !archive {
-					title = m.T("toast.unarchive_failed")
+					title = locales.UnarchiveFailed(m.Scope)
 				}
-				m.ShowToast(ui.ToastError, title, m.friendlyError(err))
+				m.ShowToast(ui.ToastError, title, m.errorText(err))
 				return
 			}
 			m.RefreshVaultData()
-			title := m.T("toast.item_archived")
+			title := locales.ItemArchived(m.Scope)
 			if !archive {
-				title = m.T("toast.item_unarchived")
+				title = locales.ItemUnarchived(m.Scope)
 			}
 			if lc != nil {
 				m.ShowLocalCopyWarning(title)
@@ -2692,13 +3410,13 @@ func (m *AppModel) RestoreActive() {
 		err := m.Core.RestoreCipher(context.Background(), id)
 		m.Scope.Post(func() {
 			if err != nil {
-				m.ShowToast(ui.ToastError, m.T("toast.restore_failed"), m.friendlyError(err))
+				m.ShowToast(ui.ToastError, locales.RestoreFailed(m.Scope), m.errorText(err))
 				return
 			}
 			m.SelectedID.Set("")
 			m.ActiveCipher.Set(nil)
 			m.RefreshVaultData()
-			m.ShowToast(ui.ToastSuccess, m.T("toast.item_restored"), "")
+			m.ShowToast(ui.ToastSuccess, locales.ItemRestored(m.Scope), "")
 		})
 	}()
 }
@@ -2711,11 +3429,11 @@ func (m *AppModel) HardDeleteActive(cx *core.Scope) {
 	id := c.ID
 	name := c.Name
 	cx.ShowAlert(core.AlertConfig{
-		Title:   m.T("trash.delete_perm_title"),
-		Message: m.Tf("trash.delete_perm_message", name),
+		Title:   locales.DeletePermanentlyTitle(m.Scope),
+		Message: locales.DeletePermanentlyMessage(m.Scope, name),
 		Actions: []core.AlertAction{
-			{Label: m.T("common.cancel"), Role: core.AlertCancel},
-			{Label: m.T("common.delete_permanently"), Role: core.AlertDestructive},
+			{Label: locales.Cancel(m.Scope), Role: core.AlertCancel},
+			{Label: locales.DeletePermanently(m.Scope), Role: core.AlertDestructive},
 		},
 		Cancelable: true,
 	}, func(idx int) {
@@ -2726,13 +3444,13 @@ func (m *AppModel) HardDeleteActive(cx *core.Scope) {
 			err := m.Core.HardDeleteCipher(context.Background(), id)
 			m.Scope.Post(func() {
 				if err != nil {
-					m.ShowToast(ui.ToastError, m.T("toast.delete_failed"), m.friendlyError(err))
+					m.ShowToast(ui.ToastError, locales.DeleteFailed(m.Scope), m.errorText(err))
 					return
 				}
 				m.SelectedID.Set("")
 				m.ActiveCipher.Set(nil)
 				m.RefreshVaultData()
-				m.ShowToast(ui.ToastInfo, m.T("toast.permanently_deleted"), "")
+				m.ShowToast(ui.ToastInfo, locales.PermanentlyDeleted(m.Scope), "")
 			})
 		}()
 	})
@@ -2752,7 +3470,7 @@ func (m *AppModel) SaveFolderModal() {
 	dlg := m.FolderDialog.Get()
 	name := strings.TrimSpace(dlg.Name)
 	if name == "" {
-		m.FolderError.Set(m.T("folder.error.name_required"))
+		m.FolderError.Set(locales.FolderNameRequired(m.Scope))
 		return
 	}
 	if m.FolderBusy.Get() {
@@ -2766,23 +3484,23 @@ func (m *AppModel) SaveFolderModal() {
 		m.Scope.Post(func() {
 			m.FolderBusy.Set(false)
 			if err != nil {
-				m.FolderError.Set(m.friendlyError(err))
+				m.FolderError.Set(m.errorText(err))
 				return
 			}
 			m.FolderDialog.Set(FolderModal{})
 			m.RefreshVaultData()
-			m.ShowToast(ui.ToastSuccess, m.T("folder.toast.saved"), "")
+			m.ShowToast(ui.ToastSuccess, locales.FolderSaved(m.Scope), "")
 		})
 	}()
 }
 
 func (m *AppModel) DeleteFolder(cx *core.Scope, f state.Folder) {
 	cx.ShowAlert(core.AlertConfig{
-		Title:   m.T("folder.delete_title"),
-		Message: m.Tf("folder.delete_message", f.Name),
+		Title:   locales.DeleteFolderTitle(m.Scope),
+		Message: locales.DeleteFolderMessage(m.Scope, f.Name),
 		Actions: []core.AlertAction{
-			{Label: m.T("common.cancel"), Role: core.AlertCancel},
-			{Label: m.T("folder.delete_action"), Role: core.AlertDestructive},
+			{Label: locales.Cancel(m.Scope), Role: core.AlertCancel},
+			{Label: locales.DeleteFolder(m.Scope), Role: core.AlertDestructive},
 		},
 		Cancelable: true,
 	}, func(idx int) {
@@ -2793,51 +3511,50 @@ func (m *AppModel) DeleteFolder(cx *core.Scope, f state.Folder) {
 			err := m.Core.DeleteFolder(context.Background(), f.ID)
 			m.Scope.Post(func() {
 				if err != nil {
-					m.ShowToast(ui.ToastError, m.T("folder.toast.delete_failed"), m.friendlyError(err))
+					m.ShowToast(ui.ToastError, locales.DeleteFolderFailed(m.Scope), m.errorText(err))
 					return
 				}
 				cur := m.SidebarFilter.Get()
 				if cur.FolderID == f.ID {
-					m.SidebarFilter.Set(state.SearchFilter{Category: state.FilterAll})
+					m.applySidebarFilter(state.SearchFilter{Category: state.FilterAll})
 				}
 				m.RefreshVaultData()
-				m.ShowToast(ui.ToastInfo, m.T("folder.toast.deleted"), "")
+				m.ShowToast(ui.ToastInfo, locales.FolderDeleted(m.Scope), "")
 			})
 		}()
 	})
 }
 
-func (m *AppModel) GateReprompt(cx *core.Scope, cipher *state.Cipher, actionLabel string, allow func()) {
+func (m *AppModel) GateReprompt(cx *core.Scope, cipher *state.Cipher, action RepromptAction, allow func()) {
 	if cipher == nil || cipher.Reprompt != 1 {
 		allow()
 		return
 	}
-	gen := m.LockGeneration()
-	onAllow := func() {
-		if m.StillUnlocked(gen) {
+	gen, id := m.LockGeneration(), m.Prefs.Get().AccountID
+	onAllow := sync.OnceFunc(func() {
+		if m.StillUnlocked(gen) && id == m.Prefs.Get().AccountID {
 			allow()
 		}
-	}
+	})
 	if m.CanUseBiometric() && m.Prefs.Get().BiometricEnabled {
-		cx.AuthenticateBiometric(m.Tf("biometric.prompt.verify", actionLabel), func(res core.BiometricResult) {
+		m.authenticate(cx, locales.RepromptBiometricReason(m.Scope, string(action)), func(res core.BiometricResult) {
 			if res == core.BiometricSuccess {
 				onAllow()
 			} else if res != core.BiometricCancelled {
-				m.openRepromptDialog(actionLabel, onAllow)
+				m.openRepromptDialog(action, onAllow)
 			}
 		})
 		return
 	}
-	m.openRepromptDialog(actionLabel, onAllow)
+	m.openRepromptDialog(action, onAllow)
 }
 
-func (m *AppModel) openRepromptDialog(actionLabel string, onAllow func()) {
+func (m *AppModel) openRepromptDialog(action RepromptAction, onAllow func()) {
 	m.RepromptPW.Set("")
 	m.RepromptError.Set("")
 	m.Reprompt.Set(RepromptModal{
 		Open:    true,
-		Title:   m.T("reprompt.title"),
-		Action:  actionLabel,
+		Action:  action,
 		OnAllow: onAllow,
 	})
 }
@@ -2855,11 +3572,11 @@ func (m *AppModel) SubmitReprompt() {
 	}
 	pw := m.RepromptPW.Get()
 	if pw == "" {
-		m.RepromptError.Set(m.T("error.enter_master_password"))
+		m.RepromptError.Set(locales.MasterPasswordRequired(m.Scope))
 		return
 	}
 	if m.Hooks.VerifyMasterPassword == nil {
-		m.RepromptError.Set(m.T("reprompt.error.unavailable"))
+		m.RepromptError.Set(locales.RepromptUnavailable(m.Scope))
 		return
 	}
 	m.ReleaseSecureInput()
@@ -2875,7 +3592,7 @@ func (m *AppModel) SubmitReprompt() {
 		m.Scope.Post(func() {
 			m.RepromptBusy.Set(false)
 			if err != nil {
-				m.RepromptError.Set(m.T("error.incorrect_master_password"))
+				m.RepromptError.Set(locales.IncorrectMasterPassword(m.Scope))
 				return
 			}
 			m.RepromptPW.Set("")
@@ -2888,7 +3605,9 @@ func (m *AppModel) SubmitReprompt() {
 	}()
 }
 
-func (m *AppModel) CopySecretValue(label, secret string) {
+// CopySecretValue copies secret, concealed where the platform can, and
+// shows copiedTitle, such as “Password copied”.
+func (m *AppModel) CopySecretValue(copiedTitle, secret string) {
 	if secret == "" {
 		return
 	}
@@ -2900,7 +3619,7 @@ func (m *AppModel) CopySecretValue(label, secret string) {
 		var err error
 		concealed, err = m.Hooks.CopySecret(secret, clearAfter)
 		if err != nil {
-			m.ShowToast(ui.ToastError, m.T("toast.copy_failed"), err.Error())
+			m.ShowToast(ui.ToastError, locales.CopyFailed(m.Scope), m.errorText(err))
 			return
 		}
 	} else {
@@ -2909,17 +3628,19 @@ func (m *AppModel) CopySecretValue(label, secret string) {
 	desc := ""
 	if secs > 0 {
 		if concealed {
-			desc = m.Tf("toast.copy_concealed_clears", secs)
+			desc = locales.ClearsInConcealed(m.Scope, secs)
 		} else {
-			desc = m.Tf("toast.copy_clears", secs)
+			desc = locales.ClearsIn(m.Scope, secs)
 		}
 	} else if concealed {
-		desc = m.T("toast.copy_concealed_only")
+		desc = locales.ConcealedFromHistory(m.Scope)
 	}
-	m.ShowToast(ui.ToastSuccess, m.Tf("toast.copied", label), desc)
+	m.ShowToast(ui.ToastSuccess, copiedTitle, desc)
 }
 
-func (m *AppModel) CopyPlainValue(label, text string) {
+// CopyPlainValue copies text and shows copiedTitle, such as “Username
+// copied”.
+func (m *AppModel) CopyPlainValue(copiedTitle, text string) {
 	if text == "" {
 		return
 	}
@@ -2929,7 +3650,7 @@ func (m *AppModel) CopyPlainValue(label, text string) {
 	} else {
 		m.Scope.SetClipboard(text)
 	}
-	m.ShowToast(ui.ToastInfo, m.Tf("toast.copied", label), "")
+	m.ShowToast(ui.ToastInfo, copiedTitle, "")
 }
 
 func (m *AppModel) RegenerateSecret() {
@@ -2948,12 +3669,25 @@ func (m *AppModel) RegenerateSecret() {
 	m.GenResult.Set(out)
 }
 
-func (m *AppModel) GenerateInlinePassword() string {
-	pw, err := gen.GeneratePassword(m.Prefs.Get().PasswordOpts)
-	if err != nil {
-		pw, _ = gen.GeneratePassword(DefaultUserPrefs().PasswordOpts)
+// OpenPasswordGenerator opens the editor's password generator with a
+// secret already made from the Generator's choices.
+func (m *AppModel) OpenPasswordGenerator() {
+	if m.EditDraft.Get() == nil || m.EditBusy.Get() {
+		return
 	}
-	return pw
+	m.CloseUsernameGenerator()
+	m.RegenerateSecret()
+	m.PasswordGenOpen.Set(true)
+}
+
+// UseGeneratedPassword puts the generated secret in the draft.
+func (m *AppModel) UseGeneratedPassword() {
+	pw := m.GenResult.Get()
+	if pw == "" {
+		return
+	}
+	m.MutateDraft(func(d *EditDraft) { d.Password = pw })
+	m.PasswordGenOpen.Set(false)
 }
 
 func draftFromCipher(c *state.Cipher) *EditDraft {
@@ -3180,6 +3914,8 @@ func cipherFromDraft(d *EditDraft) *state.Cipher {
 	return &base
 }
 
+func (m *AppModel) errorText(err error) string { return errorText(m.Scope, err) }
+
 // EnsureDeviceID gives the app its device identifier on first launch and
 // saves it, so the first sign-in already sends the identifier every later
 // launch uses.
@@ -3208,21 +3944,4 @@ func FormatTOTPCode(code string) string {
 		return code[:4] + " " + code[4:]
 	}
 	return code
-}
-
-func CipherTypeLabel(t api.CipherType) string {
-	switch t {
-	case api.CipherTypeLogin:
-		return i18n.NewCatalog(i18n.DefaultLocale).T("cipher.type.login")
-	case api.CipherTypeSecureNote:
-		return i18n.NewCatalog(i18n.DefaultLocale).T("cipher.type.secure_note")
-	case api.CipherTypeCard:
-		return i18n.NewCatalog(i18n.DefaultLocale).T("cipher.type.card")
-	case api.CipherTypeIdentity:
-		return i18n.NewCatalog(i18n.DefaultLocale).T("cipher.type.identity")
-	case api.CipherTypeSSHKey:
-		return i18n.NewCatalog(i18n.DefaultLocale).T("cipher.type.ssh_key")
-	default:
-		return i18n.NewCatalog(i18n.DefaultLocale).T("cipher.type.item")
-	}
 }

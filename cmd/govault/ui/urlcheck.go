@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/state"
 	"github.com/txchen/govault/internal/vaultcore/urlcheck"
@@ -23,8 +25,6 @@ const (
 	URLCheckScanning
 	URLCheckDone
 )
-
-const urlCheckPrivacyNotice = "Checks whether login website domains are reachable directly from this device. Only hostnames are contacted; URL paths and vault secrets are never sent. Major sites and local/private addresses are skipped."
 
 // StartURLCheck begins an opt-in website reachability scan for active Login
 // items. It is bound to the current unlocked vault session and never starts
@@ -161,25 +161,6 @@ func (m *AppModel) URLCheckSelectedCount() int {
 	return len(m.URLCheckSelectedIDs.Get())
 }
 
-func (m *AppModel) URLCheckSelectableCount() int {
-	n := 0
-	for _, it := range m.URLCheckReport.Get().Dead {
-		if !it.ReadOnly {
-			n++
-		}
-	}
-	return n
-}
-
-func (m *AppModel) URLCheckHasReadOnly() bool {
-	for _, it := range m.URLCheckReport.Get().Dead {
-		if it.ReadOnly {
-			return true
-		}
-	}
-	return false
-}
-
 func (m *AppModel) SetURLCheckItemSelected(id string, selected bool) {
 	if id == "" || m.LockState.Get() != state.StatusUnlocked || m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" {
 		return
@@ -277,47 +258,44 @@ func (m *AppModel) selectedEditableURLCheckIDs() []string {
 
 func (m *AppModel) OpenURLCheckBatchMoveDialog() {
 	if m.LockState.Get() != state.StatusUnlocked || m.URLCheckPhase.Get() != URLCheckDone ||
-		m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" || m.BatchMutationsDisabled() {
-		return
-	}
-	if len(m.selectedEditableURLCheckIDs()) == 0 {
-		return
-	}
-	m.ResetIdleTimer()
-	m.BatchFolderDialog.Set(BatchFolderModal{Open: true, Mode: BatchFolderURLCheckMove})
-}
-
-func (m *AppModel) ExecuteURLCheckBatchMoveFolder(folderID *string) {
-	if m.LockState.Get() != state.StatusUnlocked || m.URLCheckBatchBusy.Get() || m.BatchMutationsDisabled() {
+		m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" || !m.writesAllowed() {
 		return
 	}
 	ids := m.selectedEditableURLCheckIDs()
 	if len(ids) == 0 {
-		m.CloseBatchFolderDialog()
 		return
 	}
-	var target *string
-	if folderID != nil && *folderID != "" {
-		v := *folderID
-		target = &v
+	m.ResetIdleTimer()
+	m.ToolFolderTarget.Set("")
+	m.ToolFolderDialog.Set(ToolFolderModal{Open: true, Mode: ToolFolderURLCheckMove, Count: len(ids)})
+}
+
+func (m *AppModel) ExecuteURLCheckBatchMoveFolder(folderID *string) {
+	if m.LockState.Get() != state.StatusUnlocked || m.URLCheckBatchBusy.Get() || !m.writesAllowed() {
+		return
 	}
-	m.CloseBatchFolderDialog()
+	ids := m.selectedEditableURLCheckIDs()
+	if len(ids) == 0 {
+		m.CloseToolFolderDialog()
+		return
+	}
+	m.CloseToolFolderDialog()
 	n := len(ids)
 	m.runURLCheckBatchMutation(
 		ids,
 		false,
 		false,
-		m.batchCountText("batch.moved_one", "batch.moved_many", n),
-		m.T("batch.move_folder_failed"),
+		locales.BulkMovedCount(m.Scope, n),
+		locales.BulkMoveStopped(m.Scope),
 		func(ctx context.Context) error {
-			return m.Core.BulkMoveFolder(ctx, ids, target)
+			return m.Core.MoveCiphers(ctx, ids, folderID)
 		},
 	)
 }
 
 func (m *AppModel) ConfirmURLCheckBatchSoftDelete(cx *core.Scope) {
 	if m.LockState.Get() != state.StatusUnlocked || m.URLCheckPhase.Get() != URLCheckDone ||
-		m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" || m.BatchMutationsDisabled() {
+		m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" || !m.writesAllowed() {
 		return
 	}
 	ids := m.selectedEditableURLCheckIDs()
@@ -326,11 +304,11 @@ func (m *AppModel) ConfirmURLCheckBatchSoftDelete(cx *core.Scope) {
 		return
 	}
 	cx.ShowAlert(core.AlertConfig{
-		Title:   m.batchCountText("batch.trash_confirm_title_one", "batch.trash_confirm_title_many", n),
-		Message: m.batchCountText("batch.trash_confirm_msg_one", "batch.trash_confirm_msg_many", n),
+		Title:   locales.BulkTrashTitle(cx, n),
+		Message: locales.BulkTrashMessage(cx),
 		Actions: []core.AlertAction{
-			{Label: m.T("common.cancel"), Role: core.AlertCancel},
-			{Label: m.T("common.move_to_trash"), Role: core.AlertDestructive},
+			{Label: locales.Cancel(cx), Role: core.AlertCancel},
+			{Label: locales.MoveToTrash(cx), Role: core.AlertDestructive},
 		},
 		Cancelable: true,
 	}, func(idx int) {
@@ -341,10 +319,10 @@ func (m *AppModel) ConfirmURLCheckBatchSoftDelete(cx *core.Scope) {
 			ids,
 			true,
 			true,
-			m.batchCountText("batch.moved_trash_one", "batch.moved_trash_many", n),
-			m.T("toast.move_trash_failed"),
+			locales.BulkTrashedCount(m.Scope, n),
+			locales.DeleteFailed(m.Scope),
 			func(ctx context.Context) error {
-				return m.Core.BulkSoftDelete(ctx, ids)
+				return m.bulkSoftDeleteCiphers(ctx, ids)
 			},
 		)
 	})
@@ -358,7 +336,7 @@ func (m *AppModel) runURLCheckBatchMutation(
 	failTitle string,
 	fn func(ctx context.Context) error,
 ) {
-	if len(ids) == 0 || m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" || m.BatchMutationsDisabled() {
+	if len(ids) == 0 || m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" || !m.writesAllowed() {
 		return
 	}
 	ctx, cancel, err := m.Core.SessionContext(context.Background())
@@ -384,7 +362,7 @@ func (m *AppModel) runURLCheckBatchMutation(
 			localCopyFailed := errors.As(err, &lc)
 			if err != nil && !localCopyFailed {
 				m.RefreshVaultData()
-				m.ShowToast(ui.ToastError, failTitle, m.friendlyError(err))
+				m.ShowToast(ui.ToastError, failTitle, m.errorText(err))
 				return
 			}
 			if removeFromReport {
@@ -422,7 +400,7 @@ func (m *AppModel) OpenURLCheckItem(cx *core.Scope, id string) {
 
 // TrashURLCheckItem moves a dead Login item to Trash when online and writable.
 func (m *AppModel) TrashURLCheckItem(id string) {
-	if m.LockState.Get() != state.StatusUnlocked || m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() ||
+	if m.LockState.Get() != state.StatusUnlocked || !m.writesAllowed() ||
 		m.URLCheckBusyID.Get() != "" || m.URLCheckBatchBusy.Get() {
 		return
 	}
@@ -451,7 +429,7 @@ func (m *AppModel) TrashURLCheckItem(id string) {
 			m.URLCheckBusyID.Set("")
 			var lc *state.LocalCopyError
 			if err != nil && !errors.As(err, &lc) {
-				m.ShowToast(ui.ToastError, m.T("toast.move_trash_failed"), m.friendlyError(err))
+				m.ShowToast(ui.ToastError, locales.DeleteFailed(m.Scope), m.errorText(err))
 				return
 			}
 			m.removeURLCheckItems([]string{id})
@@ -461,10 +439,10 @@ func (m *AppModel) TrashURLCheckItem(id string) {
 			}
 			m.RefreshVaultData()
 			if lc != nil {
-				m.ShowLocalCopyWarning(m.T("toast.moved_to_trash"))
+				m.ShowLocalCopyWarning(locales.MovedToTrash(m.Scope))
 				return
 			}
-			m.ShowToast(ui.ToastInfo, m.T("toast.moved_to_trash"), "")
+			m.ShowToast(ui.ToastInfo, locales.MovedToTrash(m.Scope), "")
 		})
 	}()
 }
@@ -478,97 +456,48 @@ func (m *AppModel) removeURLCheckItems(ids []string) {
 		remove[id] = true
 	}
 	if cur := m.URLCheckSelectedIDs.Get(); len(cur) > 0 {
-		var next map[string]bool
-		selChanged := false
-		for id := range cur {
-			if remove[id] {
-				selChanged = true
-				continue
-			}
-			if next == nil {
-				next = make(map[string]bool, len(cur))
-			}
-			next[id] = true
+		next := maps.Clone(cur)
+		for id := range remove {
+			delete(next, id)
 		}
-		if selChanged {
-			m.URLCheckSelectedIDs.Set(next)
+		if len(next) == 0 {
+			next = nil
 		}
+		m.URLCheckSelectedIDs.Set(next)
 	}
 	r := m.URLCheckReport.Get()
 	if len(r.Dead) == 0 {
 		return
 	}
-	nextDead := slices.DeleteFunc(slices.Clone(r.Dead), func(it urlcheck.DeadItem) bool {
-		return remove[it.CipherID]
-	})
-	if len(nextDead) != len(r.Dead) {
-		r.Dead = nextDead
-		m.URLCheckReport.Set(r)
-	}
-}
-
-// pruneURLCheckResults removes items from the current scan report that were
-// deleted or trashed elsewhere in the vault, without triggering any network scan.
-func (m *AppModel) pruneURLCheckResults() {
-	if m.URLCheckPhase.Get() != URLCheckDone {
-		return
-	}
-	r := m.URLCheckReport.Get()
-	if len(r.Dead) == 0 {
-		m.clearURLCheckSelection()
-		return
-	}
-	changed := false
-	editable := make(map[string]bool, len(r.Dead))
-	kept := make([]urlcheck.DeadItem, 0, len(r.Dead))
+	filtered := make([]urlcheck.DeadItem, 0, len(r.Dead))
 	for _, it := range r.Dead {
-		c, err := m.Core.GetCipher(it.CipherID)
-		if err != nil || c.DeletedDate != nil {
-			changed = true
-			continue
-		}
-		ro := c.ReadOnly || m.CipherReadOnly(c)
-		if ro != it.ReadOnly || c.Name != it.Name {
-			it.ReadOnly = ro
-			it.Name = c.Name
-			changed = true
-		}
-		if !ro {
-			editable[it.CipherID] = true
-		}
-		kept = append(kept, it)
-	}
-	if cur := m.URLCheckSelectedIDs.Get(); len(cur) > 0 {
-		var next map[string]bool
-		selChanged := false
-		for id := range cur {
-			if editable[id] {
-				if next == nil {
-					next = make(map[string]bool, len(cur))
-				}
-				next[id] = true
-			} else {
-				selChanged = true
-			}
-		}
-		if selChanged {
-			m.URLCheckSelectedIDs.Set(next)
+		if !remove[it.CipherID] {
+			filtered = append(filtered, it)
 		}
 	}
-	if changed {
-		r.Dead = kept
-		m.URLCheckReport.Set(r)
-	}
+	r.Dead = filtered
+	m.URLCheckReport.Set(r)
 }
 
-func urlCheckBadgeVariant(r urlcheck.Reason) ui.BadgeVariant {
-	switch r {
-	case urlcheck.ReasonDNSNotFound, urlcheck.ReasonRefused, urlcheck.ReasonNotFound, urlcheck.ReasonInvalidURL:
-		return ui.BadgeDanger
-	case urlcheck.ReasonTimeout, urlcheck.ReasonTLSError, urlcheck.ReasonServerError:
-		return ui.BadgeWarn
+func urlCheckReasonText(cx *core.Scope, it urlcheck.DeadItem) string {
+	switch it.Reason {
+	case urlcheck.ReasonDNSNotFound:
+		return locales.UrlCheckReasonDns(cx)
+	case urlcheck.ReasonRefused:
+		return locales.UrlCheckReasonRefused(cx)
+	case urlcheck.ReasonTimeout:
+		return locales.UrlCheckReasonTimeout(cx)
+	case urlcheck.ReasonTLSError:
+		return locales.UrlCheckReasonTls(cx)
+	case urlcheck.ReasonInvalidURL:
+		return locales.UrlCheckReasonInvalid(cx)
+	case urlcheck.ReasonNotFound, urlcheck.ReasonServerError:
+		if it.StatusCode > 0 {
+			return locales.UrlCheckReasonHttp(cx, it.StatusCode)
+		}
+		return locales.UrlCheckReasonUnreachable(cx)
 	default:
-		return ui.BadgeNeutral
+		return locales.UrlCheckReasonUnreachable(cx)
 	}
 }
 
@@ -578,345 +507,268 @@ func URLCheckView(cx *core.Scope, m *AppModel) core.Node {
 		Class:  "flex-1 bg-gv-canvas",
 		Children: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
-				var body core.Node
-				switch m.URLCheckPhase.Get() {
+				phase := m.URLCheckPhase.Get()
+				var blocks []core.Node
+
+				blocks = append(blocks, card(core.View{
+					TestID: "urlcheck-privacy-banner",
+					Class:  "flex-row items-start gap-3 px-4 py-3.5",
+					Children: []core.Node{
+						icon(lucide.Shield(), 18, "text-gv-accent"),
+						core.View{
+							Class: "flex-1 gap-1",
+							Children: []core.Node{
+								core.Text{Class: "text-[14px] font-semibold text-gv-fg", Content: locales.UrlCheckTitle(cx)},
+								core.Text{Class: "text-[12px] text-gv-fg2", Content: locales.UrlCheckPrivacyNotice(cx)},
+							},
+						},
+					},
+				}))
+
+				switch phase {
+				case URLCheckIdle:
+					blocks = append(blocks, core.View{
+						Class: "items-start",
+						Children: []core.Node{
+							ui.Button{
+								TestID:  "urlcheck-start",
+								Text:    locales.UrlCheckStartScan(cx),
+								Icon:    lucide.Globe,
+								Variant: ui.ButtonPrimary,
+								OnPress: m.StartURLCheck,
+							},
+						},
+					})
+
 				case URLCheckScanning:
-					body = urlCheckScanningView(cx, m)
+					p := m.URLCheckProgress.Get()
+					pct := float32(0)
+					if p.Total > 0 {
+						pct = float32(p.Checked) * 100 / float32(p.Total)
+					}
+					blocks = append(blocks, card(core.View{
+						TestID: "urlcheck-progress",
+						Class:  "gap-3 px-4 py-4",
+						Children: []core.Node{
+							core.View{
+								Class: "flex-row items-center justify-between gap-2",
+								Children: []core.Node{
+									core.Text{Class: "text-[13px] font-medium text-gv-fg tabular-nums", Content: locales.UrlCheckScanningProgress(cx, p.Checked, p.Total)},
+									ui.Button{
+										TestID:  "urlcheck-cancel",
+										Text:    locales.Cancel(cx),
+										Variant: ui.ButtonSecondary,
+										Size:    ui.SizeSmall,
+										OnPress: m.CancelURLCheck,
+									},
+								},
+							},
+							core.View{
+								Class: "h-[6px] rounded-full bg-gv-fill overflow-hidden",
+								Children: []core.Node{
+									core.View{
+										Class: "h-full rounded-full bg-gv-accent",
+										Style: core.Style{Width: core.Pct(pct)},
+									},
+								},
+							},
+						},
+					}))
+
 				case URLCheckDone:
-					body = urlCheckResultsView(cx, m)
-				default:
-					body = urlCheckIdleView(cx, m)
+					r := m.URLCheckReport.Get()
+					statTile := func(testID, label string, count int, tint string) core.Node {
+						return core.View{
+							TestID: testID,
+							Class:  "flex-1 gap-1 px-3 py-2.5 rounded-[10px] bg-gv-card border border-gv-line",
+							Style:  core.Style{BorderCurve: core.BorderCurveContinuous},
+							Children: []core.Node{
+								core.Text{Class: "text-[20px] font-semibold tabular-nums " + tint, Content: fmt.Sprintf("%d", count)},
+								core.Text{Class: "text-[11.5px] text-gv-fg2", Content: label},
+							},
+						}
+					}
+					reachable := r.CheckedTargets - (len(r.Dead) - r.InvalidCount)
+					if reachable < 0 {
+						reachable = 0
+					}
+					blocks = append(blocks,
+						core.View{
+							Class: "flex-row gap-2.5",
+							Children: []core.Node{
+								statTile("urlcheck-stat-checked", locales.UrlCheckStatScanned(cx), r.CheckedTargets, "text-gv-fg"),
+								statTile("urlcheck-stat-ok", locales.UrlCheckStatOk(cx), reachable, "text-gv-success"),
+								statTile("urlcheck-stat-dead", locales.UrlCheckStatDead(cx), len(r.Dead), "text-gv-danger"),
+								statTile("urlcheck-stat-skipped", locales.UrlCheckStatSkipped(cx), r.SkippedWhitelisted+r.SkippedPrivate, "text-gv-fg3"),
+							},
+						},
+						core.View{
+							Class: "flex-row items-center justify-between gap-2",
+							Children: []core.Node{
+								ui.Button{
+									TestID:   "urlcheck-rescan",
+									Text:     locales.UrlCheckRescan(cx),
+									Icon:     lucide.RefreshCw,
+									Variant:  ui.ButtonSecondary,
+									Size:     ui.SizeSmall,
+									Disabled: func() bool { return m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" },
+									OnPress:  m.StartURLCheck,
+								},
+								core.Show{
+									When: func() bool { return len(r.Dead) > 0 },
+									Then: func(cx *core.Scope) core.Node {
+										selCount := m.URLCheckSelectedCount()
+										busy := func() bool { return m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" }
+										mutDisabled := func() bool { return busy() || !m.writesAllowed() || selCount == 0 }
+										return core.View{
+											TestID: "urlcheck-batch-bar",
+											Class:  "flex-row items-center gap-1.5",
+											Children: []core.Node{
+												ui.Button{
+													TestID:   "urlcheck-select-all",
+													Text:     locales.UrlCheckSelectAll(cx),
+													Variant:  ui.ButtonGhost,
+													Size:     ui.SizeSmall,
+													Disabled: busy,
+													OnPress:  m.SelectAllURLCheck,
+												},
+												core.Show{
+													When: func() bool { return selCount > 0 },
+													Then: func(cx *core.Scope) core.Node {
+														return ui.Button{
+															TestID:   "urlcheck-clear-selection",
+															Text:     locales.QuickFiltersClear(cx),
+															Variant:  ui.ButtonGhost,
+															Size:     ui.SizeSmall,
+															Disabled: busy,
+															OnPress:  m.ClearURLCheckSelection,
+														}
+													},
+												},
+												ui.Button{
+													TestID:   "urlcheck-batch-move",
+													Text:     locales.MoveToFolderMenu(cx),
+													Icon:     lucide.FolderInput,
+													Variant:  ui.ButtonSecondary,
+													Size:     ui.SizeSmall,
+													Disabled: mutDisabled,
+													OnPress:  m.OpenURLCheckBatchMoveDialog,
+												},
+												ui.Button{
+													TestID:   "urlcheck-batch-trash",
+													Text:     locales.MoveToTrash(cx),
+													Icon:     lucide.Trash,
+													Variant:  ui.ButtonSecondary,
+													Size:     ui.SizeSmall,
+													Disabled: mutDisabled,
+													OnPress:  func() { m.ConfirmURLCheckBatchSoftDelete(cx) },
+												},
+											},
+										}
+									},
+								},
+							},
+						},
+					)
+
+					if len(r.Dead) == 0 {
+						blocks = append(blocks, card(core.View{
+							TestID: "urlcheck-all-ok",
+							Class:  "flex-row items-center gap-3 px-4 py-4",
+							Children: []core.Node{
+								icon(lucide.CircleCheck(), 22, "text-gv-success"),
+								core.View{
+									Class: "flex-1 gap-[2px]",
+									Children: []core.Node{
+										core.Text{Class: "text-[14px] font-semibold text-gv-fg", Content: locales.UrlCheckAllReachableTitle(cx)},
+										core.Text{Class: "text-[12px] text-gv-fg2", Content: locales.UrlCheckAllReachableDesc(cx)},
+									},
+								},
+							},
+						}))
+					} else {
+						rows := make([]core.Node, 0, len(r.Dead))
+						for _, dead := range r.Dead {
+							it := dead
+							title := strings.TrimSpace(it.Name)
+							if title == "" {
+								title = locales.HealthMissingName(cx)
+							}
+							sub := it.TargetURL
+							if sub == "" {
+								sub = it.Domain
+							}
+							if it.Username != "" {
+								sub = it.Username + " · " + sub
+							}
+							reason := urlCheckReasonText(cx, it)
+							rowDisabled := func() bool {
+								return it.ReadOnly || !m.writesAllowed() || m.URLCheckBatchBusy.Get() || (m.URLCheckBusyID.Get() != "" && m.URLCheckBusyID.Get() != it.CipherID)
+							}
+							rows = append(rows, core.View{
+								TestID: "urlcheck-dead-item-" + it.CipherID,
+								Class:  "flex-row items-center gap-3 ps-3.5 pe-3 py-2.5 min-h-[54px]",
+								Children: []core.Node{
+									ui.Checkbox{
+										TestID:   "urlcheck-check-" + it.CipherID,
+										Label:    title,
+										Checked:  func() bool { return m.IsURLCheckSelected(it.CipherID) },
+										Disabled: func() bool { return it.ReadOnly || m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" },
+										OnChange: func(on bool) { m.SetURLCheckItemSelected(it.CipherID, on) },
+									},
+									itemEmblem(title, api.CipherTypeLogin, "", 28),
+									core.View{
+										Class: "flex-1 gap-[2px] overflow-hidden",
+										Children: []core.Node{
+											core.View{
+												Class: "flex-row items-center gap-1.5",
+												Children: []core.Node{
+													core.Text{MaxLines: 1, Class: "text-[13.5px] font-medium text-gv-fg", Content: title},
+													core.Show{
+														When: func() bool { return it.ReadOnly },
+														Then: func(cx *core.Scope) core.Node {
+															return ui.Badge{Text: locales.UrlCheckReadOnlyBadge(cx), Variant: ui.BadgeNeutral}
+														},
+													},
+												},
+											},
+											core.Text{MaxLines: 1, Class: "text-[11.5px] text-gv-fg3", Content: sub},
+											core.Text{MaxLines: 1, Class: "text-[11.5px] text-gv-danger", Content: reason},
+										},
+									},
+									core.View{
+										Class: "flex-row items-center gap-1.5 shrink-0",
+										Children: []core.Node{
+											ui.Button{
+												TestID:  "urlcheck-open-" + it.CipherID,
+												Text:    locales.HealthUnreadableOpenBtn(cx),
+												Variant: ui.ButtonGhost,
+												Size:    ui.SizeSmall,
+												OnPress: func() { m.OpenURLCheckItem(cx, it.CipherID) },
+											},
+											ui.Button{
+												TestID:   "urlcheck-trash-" + it.CipherID,
+												Text:     locales.MoveToTrash(cx),
+												Variant:  ui.ButtonSecondary,
+												Size:     ui.SizeSmall,
+												Busy:     func() bool { return m.URLCheckBusyID.Get() == it.CipherID },
+												Disabled: rowDisabled,
+												OnPress:  func() { m.TrashURLCheckItem(it.CipherID) },
+											},
+										},
+									},
+								},
+							})
+						}
+						blocks = append(blocks, card(rows...))
+					}
 				}
+
 				return core.View{
-					Class:    "w-full max-w-[680px] self-center px-7 pt-6 pb-10 gap-5",
-					Children: []core.Node{body},
+					Class:    "w-full max-w-[780px] self-center px-7 pt-6 pb-10 gap-5",
+					Children: blocks,
 				}
 			}),
 		},
-	}
-}
-
-func urlCheckIdleView(cx *core.Scope, m *AppModel) core.Node {
-	return card(core.View{
-		TestID: "urlcheck-idle",
-		Class:  "px-6 py-7 items-center gap-4",
-		Children: []core.Node{
-			core.View{
-				Class: "w-[44px] h-[44px] rounded-[12px] items-center justify-center bg-gv-accent-soft",
-				Children: []core.Node{
-					icon(lucide.GlobeCheck(), 22, "text-gv-accent"),
-				},
-			},
-			core.View{
-				Class: "items-center gap-1.5 max-w-[460px]",
-				Children: []core.Node{
-					core.Text{
-						Class:   "text-[15px] font-semibold text-gv-fg text-center",
-						Content: m.T("urlcheck.title"),
-					},
-					core.Text{
-						TestID:  "urlcheck-privacy-notice",
-						Class:   "text-[12.5px] leading-[18px] text-gv-fg2 text-center",
-						Content: m.T("urlcheck.privacy_notice"),
-					},
-				},
-			},
-			ui.Button{
-				TestID:  "urlcheck-scan-btn",
-				Text:    m.T("urlcheck.scan_btn"),
-				Icon:    lucide.GlobeCheck,
-				Variant: ui.ButtonPrimary,
-				OnPress: m.StartURLCheck,
-			},
-		},
-	})
-}
-
-func urlCheckScanningView(cx *core.Scope, m *AppModel) core.Node {
-	return card(core.View{
-		TestID: "urlcheck-scanning",
-		Class:  "px-6 py-6 gap-4",
-		Children: []core.Node{
-			core.View{
-				Class: "flex-row items-center gap-3",
-				Children: []core.Node{
-					icon(lucide.GlobeCheck(), 18, "text-gv-accent"),
-					core.View{
-						Class: "flex-1 gap-[2px]",
-						Children: []core.Node{
-							core.Text{Class: "text-[14px] font-semibold text-gv-fg", Content: m.T("urlcheck.scanning_title")},
-							core.Text{
-								TestID: "urlcheck-progress-text",
-								Class:  "text-[12px] text-gv-fg2 tabular-nums",
-								ContentFunc: func() string {
-									p := m.URLCheckProgress.Get()
-									if p.Total <= 0 {
-										return m.T("urlcheck.progress.preparing")
-									}
-									if p.DeadCount > 0 {
-										return m.Tf("urlcheck.progress.checked_dead", p.Checked, p.Total, p.DeadCount)
-									}
-									return m.Tf("urlcheck.progress.checked", p.Checked, p.Total)
-								},
-							},
-						},
-					},
-					ui.Button{
-						TestID:  "urlcheck-cancel-btn",
-						Text:    m.T("common.cancel"),
-						Variant: ui.ButtonSecondary,
-						Size:    ui.SizeSmall,
-						OnPress: m.CancelURLCheck,
-					},
-				},
-			},
-			ui.Progress{
-				TestID: "urlcheck-progress-bar",
-				Label:  m.T("urlcheck.progress.label"),
-				Value: func() float32 {
-					p := m.URLCheckProgress.Get()
-					if p.Total <= 0 {
-						return 0
-					}
-					return float32(p.Checked) * 100 / float32(p.Total)
-				},
-				Indeterminate: func() bool {
-					return m.URLCheckProgress.Get().Total <= 0
-				},
-			},
-			core.Text{
-				Class:   "text-[11.5px] text-gv-fg3",
-				Content: m.T("urlcheck.scanning_footnote"),
-			},
-		},
-	})
-}
-
-func urlCheckResultsView(cx *core.Scope, m *AppModel) core.Node {
-	r := m.URLCheckReport.Get()
-	offline := func() bool { return m.SyncState.Get() == SyncOffline || m.LocalOnly.Get() }
-	batchActionDisabled := func() bool {
-		return m.URLCheckSelectedCount() == 0 || m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" || m.BatchMutationsDisabled()
-	}
-
-	summary := m.Tf("urlcheck.summary_checked", r.CheckedTargets, r.SkippedWhitelisted, r.SkippedPrivate)
-	if len(r.Dead) > 0 {
-		summary = m.Tf("urlcheck.summary_dead", len(r.Dead), summary)
-	}
-
-	header := core.View{
-		TestID: "urlcheck-results-header",
-		Class:  "flex-row items-center justify-between gap-3",
-		Children: []core.Node{
-			core.Text{
-				TestID:  "urlcheck-summary",
-				Class:   "flex-1 text-[12px] text-gv-fg2",
-				Content: summary,
-			},
-			ui.Button{
-				TestID:   "urlcheck-rescan-btn",
-				Text:     m.T("urlcheck.rescan_btn"),
-				Icon:     lucide.RefreshCw,
-				Variant:  ui.ButtonSecondary,
-				Size:     ui.SizeSmall,
-				Disabled: func() bool { return m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != "" },
-				OnPress:  m.StartURLCheck,
-			},
-		},
-	}
-
-	blocks := []core.Node{header}
-	if len(r.Dead) == 0 {
-		blocks = append(blocks, card(core.View{
-			TestID: "urlcheck-all-clear",
-			Class:  "flex-row items-center gap-3 px-4 py-4",
-			Children: []core.Node{
-				icon(lucide.CircleCheck(), 22, "text-gv-success"),
-				core.View{
-					Class: "flex-1 gap-[2px]",
-					Children: []core.Node{
-						core.Text{Class: "text-[14px] font-semibold text-gv-fg", Content: m.T("urlcheck.all_clear_title")},
-						core.Text{Class: "text-[12px] text-gv-fg2", Content: m.T("urlcheck.all_clear_desc")},
-					},
-				},
-			},
-		}))
-	} else {
-		batchBar := card(core.View{
-			TestID: "urlcheck-batch-bar",
-			Class:  "px-3.5 py-2.5 gap-2",
-			Children: []core.Node{
-				core.View{
-					Class: "flex-row flex-wrap items-center justify-between gap-2",
-					Children: []core.Node{
-						core.View{
-							Class: "flex-row flex-wrap items-center gap-2",
-							Children: []core.Node{
-								ui.Button{
-									TestID:  "urlcheck-select-all",
-									Text:    m.T("common.select_all"),
-									Variant: ui.ButtonSecondary,
-									Size:    ui.SizeSmall,
-									Disabled: func() bool {
-										return m.URLCheckSelectableCount() == 0 || m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != ""
-									},
-									OnPress: m.SelectAllURLCheck,
-								},
-								ui.Button{
-									TestID:   "urlcheck-clear-selection",
-									Text:     m.T("common.clear"),
-									Variant:  ui.ButtonGhost,
-									Size:     ui.SizeSmall,
-									Disabled: func() bool { return m.URLCheckSelectedCount() == 0 || m.URLCheckBatchBusy.Get() },
-									OnPress:  m.ClearURLCheckSelection,
-								},
-								core.Text{
-									TestID: "urlcheck-selected-count",
-									Class:  "text-[12px] font-semibold text-gv-fg tabular-nums",
-									ContentFunc: func() string {
-										return m.Tf("batch.selected_count", m.URLCheckSelectedCount())
-									},
-								},
-							},
-						},
-						core.Show{
-							When: func() bool {
-								return m.BatchMutationsDisabled() || m.URLCheckHasReadOnly()
-							},
-							Then: func(cx *core.Scope) core.Node {
-								return core.Text{
-									TestID: "urlcheck-batch-hint",
-									ClassFunc: func() string {
-										if m.BatchMutationsDisabled() {
-											return "text-[11px] text-gv-warn"
-										}
-										return "text-[11px] text-gv-fg3"
-									},
-									ContentFunc: func() string {
-										switch {
-										case m.LocalOnly.Get():
-											return m.T("batch.hint.local_only")
-										case m.SyncState.Get() == SyncOffline:
-											return m.T("batch.hint.offline")
-										case m.URLCheckHasReadOnly():
-											return m.T("batch.hint.readonly_omitted")
-										default:
-											return ""
-										}
-									},
-								}
-							},
-						},
-					},
-				},
-				core.View{
-					Class: "flex-row flex-wrap items-center gap-2",
-					Children: []core.Node{
-						ui.Button{
-							TestID:   "urlcheck-batch-move",
-							Text:     m.T("batch.move_folder_btn"),
-							Icon:     lucide.Folder,
-							Variant:  ui.ButtonSecondary,
-							Size:     ui.SizeSmall,
-							Busy:     m.URLCheckBatchBusy.Get,
-							Disabled: batchActionDisabled,
-							OnPress:  m.OpenURLCheckBatchMoveDialog,
-						},
-						ui.Button{
-							TestID:   "urlcheck-batch-trash",
-							Text:     m.T("common.move_to_trash"),
-							Icon:     lucide.Trash,
-							Variant:  ui.ButtonSecondary,
-							Size:     ui.SizeSmall,
-							Color:    func() core.Color { return themeColor(cx, "gv-danger") },
-							Tint:     func() core.Color { return themeColor(cx, "gv-danger") },
-							Busy:     m.URLCheckBatchBusy.Get,
-							Disabled: batchActionDisabled,
-							OnPress:  func() { m.ConfirmURLCheckBatchSoftDelete(cx) },
-						},
-					},
-				},
-			},
-		})
-		blocks = append(blocks, batchBar)
-
-		rows := make([]core.Node, 0, len(r.Dead))
-		for _, item := range r.Dead {
-			it := item
-			name := strings.TrimSpace(it.Name)
-			if name == "" {
-				name = m.T("common.untitled")
-			}
-			sub := it.Domain
-			if it.Username != "" {
-				sub = it.Domain + " · " + it.Username
-			}
-			rows = append(rows, core.View{
-				TestID: "urlcheck-item",
-				Class:  "flex-row items-center gap-2 ps-3.5 pe-3 py-2 min-h-[52px]",
-				Children: []core.Node{
-					ui.Checkbox{
-						TestID:  "urlcheck-check-" + it.CipherID,
-						Label:   m.Tf("a11y.select_named", name),
-						Style:   core.Style{FlexShrink: 0},
-						Checked: func() bool { return m.IsURLCheckSelected(it.CipherID) },
-						Disabled: func() bool {
-							return it.ReadOnly || m.URLCheckBatchBusy.Get() || m.URLCheckBusyID.Get() != ""
-						},
-						OnChange: func(v bool) { m.SetURLCheckItemSelected(it.CipherID, v) },
-					},
-					core.View{
-						TestID:  "urlcheck-open-" + it.CipherID,
-						Role:    core.RoleButton,
-						Label:   m.Tf("a11y.open_item", name),
-						Class:   "flex-1 flex-row items-center gap-3 py-0.5 rounded-[6px] active:bg-gv-fill overflow-hidden",
-						OnPress: func(core.PressEvent) { m.OpenURLCheckItem(cx, it.CipherID) },
-						Children: []core.Node{
-							itemEmblem(name, api.CipherTypeLogin, "", 28),
-							core.View{
-								Class: "flex-1 gap-[2px] overflow-hidden",
-								Children: []core.Node{
-									core.Text{MaxLines: 1, Class: "text-[13.5px] font-medium text-gv-fg", Content: name},
-									core.Text{MaxLines: 1, Class: "text-[11.5px] text-gv-fg3", Content: sub},
-								},
-							},
-							core.View{
-								TestID: "urlcheck-badge-" + it.CipherID,
-								Children: []core.Node{
-									ui.Badge{
-										Text:    m.urlCheckReasonText(it),
-										Variant: urlCheckBadgeVariant(it.Reason),
-									},
-								},
-							},
-						},
-					},
-					ui.Button{
-						TestID:  "urlcheck-trash-" + it.CipherID,
-						Text:    m.T("common.move_to_trash"),
-						Icon:    lucide.Trash,
-						Variant: ui.ButtonGhost,
-						Size:    ui.SizeSmall,
-						Tint:    func() core.Color { return themeColor(cx, "gv-danger") },
-						Busy:    func() bool { return m.URLCheckBusyID.Get() == it.CipherID },
-						Disabled: func() bool {
-							return offline() || it.ReadOnly || m.URLCheckBusyID.Get() != "" || m.URLCheckBatchBusy.Get()
-						},
-						OnPress: func() { m.TrashURLCheckItem(it.CipherID) },
-					},
-				},
-			})
-		}
-		blocks = append(blocks, section(m.T("urlcheck.section_title"), card(rows...)))
-	}
-	blocks = append(blocks, core.Text{
-		Class:   "px-1 text-[11.5px] text-gv-fg3",
-		Content: m.T("urlcheck.footer"),
-	})
-
-	return core.View{
-		TestID:   "urlcheck-results",
-		Class:    "gap-4",
-		Children: blocks,
 	}
 }

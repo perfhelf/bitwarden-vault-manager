@@ -1,0 +1,1072 @@
+globalShortcut: "Atajo global para mostrar u ocultar"
+recordShortcut: "Grabar atajo"
+pressShortcut: "Pulsa una combinación (Esc para cancelar)"
+shortcutPending: "Esperando el registro del atajo…"
+shortcutTaken: "Atajo ya en uso"
+shortcutUnsupported: "Atajo no compatible"
+# GoVault Spanish (es) message catalog.
+
+# Common words
+
+cancel: Cancelar
+save: Guardar
+delete: Eliminar
+remove: Quitar
+edit: Editar
+restore: Restaurar
+verify: Verificar
+copy: Copiar
+undo: Deshacer
+never: Nunca
+notAvailable: "—"
+
+# Item types
+
+typeLogin: Entrada
+typeSecureNote: Nota segura
+typeCard: Tarjeta
+typeIdentity: Identidad
+typeSSHKey: Clave SSH
+typeItem: Elemento
+typeLogins: Entradas
+typeCards: Tarjetas
+typeIdentities: Identidades
+typeSecureNotes: Notas seguras
+typeSSHKeys: Claves SSH
+
+# Sign in
+
+signInTitle: Iniciar sesión en GoVault
+signInSubtitle: Conéctate a tu servidor Bitwarden o Vaultwarden.
+serverURL: URL del servidor
+email: Correo electrónico
+masterPassword: Contraseña maestra
+masterPasswordPlaceholder: Contraseña maestra
+required: Obligatorio
+emailPlaceholder: nombre@ejemplo.com
+insecureServer: Este servidor no usa HTTPS. Tu contraseña maestra y los datos de tu caja fuerte se envían sin cifrar; úsalo solo en una red de confianza.
+signIn: Iniciar sesión
+backToUnlock: Volver a desbloquear
+signInFootnote: Cifrado de extremo a extremo. Tu contraseña maestra nunca sale de este dispositivo.
+signInFieldsRequired: La URL del servidor, el correo electrónico y la contraseña maestra son obligatorios.
+signInWithSSO: Iniciar sesión con SSO
+orSignInWith: o
+ssoServerRequired: Se requiere la URL del servidor para iniciar sesión con SSO.
+ssoWaitingTitle: Completa el inicio de sesión en tu navegador
+ssoWaitingDetail: Completa el inicio de sesión único en la ventana del navegador que se abrió y vuelve a GoVault.
+ssoBrowserFailed: No se pudo abrir el navegador. Configura un navegador predeterminado e intenta iniciar sesión de nuevo.
+ssoOpenBrowserAgain: Volver a abrir el navegador
+togglePasswordVisibility: Mostrar u ocultar contraseña
+
+# Two-step login
+
+twoFactorTitle: Verificación en dos pasos
+twoFactorEnterEmailCodeTo: "Introduce el código enviado a {email}."
+twoFactorEnterEmailCode: Introduce el código enviado a tu correo electrónico.
+twoFactorEnterAuthenticatorCode: Introduce el código de 6 dígitos de tu app de autenticación.
+twoFactorEnterYubiKey: Inserta tu YubiKey y tócala.
+twoFactorMethod: Método de verificación
+twoFactorAuthenticator: App de autenticación
+twoFactorEmail: Correo electrónico
+twoFactorYubiKey: YubiKey
+twoFactorDuo: Duo
+twoFactorOrganizationDuo: Duo (Organización)
+twoFactorU2F: FIDO U2F
+twoFactorWebAuthn: Clave de acceso / WebAuthn
+twoFactorRememberedDevice: Dispositivo recordado
+twoFactorOtherProvider: "Método {number, number, integer}"
+verificationCode: Código de verificación
+rememberDevice: Recordar este dispositivo
+backToSignIn: Volver a iniciar sesión
+sendCode: Enviar código
+resendCode: Reenviar código
+twoFactorFootnote: La autenticación en dos pasos protege tu caja fuerte incluso si se filtra tu contraseña.
+twoFactorCodeRequired: Introduce el código de verificación.
+twoFactorCodeInvalid: Código de verificación no válido. Compruébalo e inténtalo de nuevo.
+twoFactorYubiKeyRequired: Toca tu YubiKey para introducir su código.
+twoFactorYubiKeyMalformed: Ese no es un código de una YubiKey. Toca tu YubiKey para introducir uno nuevo.
+twoFactorYubiKeyInvalid: El servidor no aceptó este código de YubiKey. Toca tu YubiKey de nuevo para introducir uno nuevo.
+twoFactorYubiKeyNotRegistered: Esta YubiKey no está registrada en tu cuenta. Usa una YubiKey que hayas añadido en los ajustes web de tu caja fuerte.
+twoFactorUnsupported: "Esta cuenta requiere autenticación en dos pasos con {methods}, que GoVault aún no admite. Activa App de autenticación, Correo electrónico o YubiKey en los ajustes web de tu caja fuerte para iniciar sesión aquí."
+twoFactorEmailFailed: "No se pudo enviar el correo de verificación. {reason}"
+twoFactorEmailSentTo: "Se envió un código de verificación a {email}."
+twoFactorEmailSent: Se envió un código de verificación a tu correo electrónico.
+
+# New device verification
+
+newDeviceTitle: Verifica tu identidad
+newDeviceEnterCodeTo: "Tu servidor no reconoce este dispositivo. Introduce el código enviado a {email}."
+newDeviceCodeInvalid: Código de verificación no válido o caducado. Compruébalo o elige “Reenviar código” para obtener uno nuevo.
+newDeviceFootnote: Bitwarden pide este código en cada dispositivo nuevo para cuentas sin autenticación en dos pasos.
+
+# Lock screen
+
+lockedTitle: GoVault está bloqueado
+unlock: Desbloquear
+unlockWith: "Desbloquear con {method}"
+orUseMasterPassword: o usa tu contraseña maestra
+localUnlock: Contraseña de la aplicación
+localUnlockDetail: Desbloquea GoVault en este dispositivo.
+setUpLocalUnlock: Configurar…
+changeLocalUnlock: Cambiar…
+turnOffLocalUnlock: Desactivar
+localUnlockSetupDetail: Confirma con tu contraseña maestra para configurar el desbloqueo.
+localUnlockDisableDetail: Confirma con tu contraseña maestra para desactivarlo.
+localUnlockPasswordRequirements: Usa de 6 a 128 caracteres, al menos 6 sin contar los espacios de los extremos. Puedes usar solo dígitos.
+confirmLocalCredential: Confirmar contraseña de la aplicación
+localCredentialMismatch: Las entradas deben coincidir.
+localCredentialRequired: Introduce la contraseña de la aplicación.
+incorrectLocalCredential: Contraseña de la aplicación incorrecta.
+localUnlockRetry: Desactivada tras cinco intentos fallidos. Usa tu contraseña maestra.
+localUnlockFailed: Desbloqueo no disponible. Reinténtalo o usa tu contraseña maestra.
+localUnlockCredentialStoreRequired: Se necesita acceso al almacén de credenciales del sistema.
+orUseLocalCredential: o usa la contraseña de la aplicación
+useLocalUnlockPassword: Usar contraseña de la aplicación
+localSession: Solo hasta cerrar GoVault.
+localPersistent: Disponible incluso después de reiniciar.
+localPersistChoice: Desbloquear con la contraseña de la aplicación después de reiniciar. Un PIN corto no tiene protección por hardware contra intentos de adivinación.
+logOutOrSwitchAccount: Cerrar sesión o cambiar cuenta…
+logOutOrSwitchAccountLabel: Cerrar sesión o cambiar cuenta
+lockFootnote: Las cajas fuertes bloqueadas permanecen cifradas en este dispositivo.
+masterPasswordRequired: Introduce tu contraseña maestra.
+biometricGeneric: Biometría
+biometricUnlockReason: Desbloquear GoVault
+biometricEnableReason: "Activar {method} para GoVault"
+keychainPromptReason: desbloquear GoVault
+biometricKeyUnavailable: Clave biométrica guardada no disponible. Desbloquea con tu contraseña maestra.
+biometricKeyCorrupt: Clave biométrica dañada. Desbloquea con tu contraseña maestra.
+biometricKeyInvalid: Clave biométrica no válida. Desbloquea con tu contraseña maestra.
+biometricFailed: Error de autenticación biométrica. Introduce tu contraseña maestra.
+keychainUnavailable: Llavero no disponible
+keychainUnavailableDetail: No se puede acceder al llavero del sistema.
+biometricDisableFailed: No se pudo desactivar el desbloqueo biométrico
+biometricEnableFailed: No se pudo activar el desbloqueo biométrico
+biometricDisabled: "{method} desactivado"
+biometricEnabled: "{method} activado"
+biometricEnabledDetail: "Ahora puedes desbloquear GoVault con {method}."
+vaultLocked: Caja fuerte bloqueada
+vaultLockedInactivity: Bloqueado automáticamente por inactividad.
+
+# Log out
+
+logOutTitle: ¿Cerrar sesión en GoVault?
+logOutMessage: Se eliminarán de este dispositivo la caché cifrada local de la caja fuerte y la clave biométrica guardada.
+logOut: Cerrar sesión
+loggedOut: Sesión cerrada
+logOutSecretsLeft: "No se pudieron eliminar algunos secretos guardados: {reason}"
+
+# Toolbar and sidebar
+
+back: Atrás
+forward: Adelante
+searchVault: Buscar en la caja fuerte
+clearSearch: Borrar búsqueda
+offline: Sin conexión
+syncNowLabel: Sincronizar ahora
+lockVault: Bloquear caja fuerte
+newItem: Nuevo elemento
+allItems: Todos
+favorites: Favoritos
+categories: Categorías
+folders: Carpetas
+newFolder: Nueva carpeta
+collections: Colecciones
+tools: Herramientas
+generator: Generador
+vaultHealth: Salud de la caja
+archive: Archivo
+trash: Papelera
+settings: Ajustes
+importTitle: Importar
+noFolder: Sin carpeta
+collection: Colección
+folder: Carpeta
+folderActions: Acciones de carpeta
+renameFolderMenu: Renombrar carpeta…
+deleteFolder: Eliminar carpeta
+resizePane: Cambiar tamaño del panel
+syncing: Sincronizando…
+syncPending: Sync pendiente
+syncOfflineCached: Sin conexión · caché local
+sessionExpired: Sesión caducada
+synced: Sincronizado
+syncedWhen: "Sincronizado {when}"
+justNow: ahora mismo
+minutesAgo: "{count, plural, one {hace # minuto} other {hace # minutos}}"
+hoursAgo: "{count, plural, one {hace # hora} other {hace # horas}}"
+daysAgo: "{count, plural, one {hace # día} other {hace # días}}"
+shortDate: "{date, date, ::MMMd}"
+signInAgainToSync: Inicia sesión de nuevo para sincronizar. Mientras tanto tu caja fuerte está disponible sin conexión.
+sessionExpiredBanner: Sesión caducada — tu caja fuerte en caché sigue siendo legible. Inicia sesión de nuevo para reanudar la sincronización.
+signInNotSaved: No se pudo guardar tu inicio de sesión. Inicia sesión de nuevo para que GoVault pueda sincronizar tras bloquearse.
+signInAgain: Iniciar sesión de nuevo
+
+# Item list
+
+itemCount: "{count, plural, one {# elemento} other {# elementos}}"
+trashCanRestore: Los elementos de la papelera se pueden restaurar.
+emptyTrash: Vaciar papelera
+searchInAllItems: En Todos
+searchIn: "En “{section}”"
+searchOnlyIn: "Solo “{section}”"
+searchAllItems: Buscar en todo
+noResults: Sin resultados
+trashIsEmpty: La papelera está vacía
+noItems: No hay elementos
+nothingInSectionMatches: "Nada en “{section}” coincide con “{query}”."
+nothingMatches: "Nada coincide con “{query}”."
+trashEmptyHint: Los elementos que elimines aparecen aquí.
+noItemsHint: Elige “Nuevo elemento” para añadir tu primera entrada.
+noItemSelected: Ningún elemento seleccionado
+noItemSelectedHint: Elige un elemento de la lista para ver sus detalles.
+shortcutSearch: Buscar
+shortcutNewItem: Nuevo elemento
+shortcutLock: Bloquear
+
+# Item context menu
+
+copyUsernameMenu: Copiar usuario
+copyPasswordMenu: Copiar contraseña
+copyVerificationCodeMenu: Copiar código de verificación
+copyPublicKeyMenu: Copiar clave pública
+deletePermanentlyMenu: Eliminar permanentemente…
+addToFavorites: Añadir a favoritos
+removeFromFavorites: Quitar de favoritos
+clone: Clonar
+archiveAction: Archivar
+unarchiveAction: Desarchivar
+moveToTrash: Mover a la papelera
+
+# Item details
+
+username: Usuario
+password: Contraseña
+hiddenByOrganization: Oculto por tu organización
+revealPassword: Mostrar contraseña
+copyPassword: Copiar contraseña
+copyUsername: Copiar usuario
+credentials: Credenciales
+website: Sitio web
+websiteNumbered: "Sitio web {number, number, integer}"
+openWebsite: Abrir sitio web
+copyWebsite: Copiar sitio web
+websites: Sitios web
+cardholderName: Titular de la tarjeta
+copyCardholder: Copiar titular
+cardNumber: Número de tarjeta
+revealCardNumber: Mostrar número de tarjeta
+copyCardNumber: Copiar número de tarjeta
+expiration: Caducidad
+copyExpiration: Copiar caducidad
+securityCode: Código de seguridad
+brand: Marca
+cardDetails: Detalles de la tarjeta
+fullName: Nombre completo
+company: Empresa
+phone: Teléfono
+personal: Personal
+address: Dirección
+copyAddress: Copiar dirección
+socialSecurityNumber: Nº de seguridad social
+passportNumber: Nº de pasaporte
+copyPassportNumber: Copiar nº de pasaporte
+licenseNumber: Número de licencia
+copyLicenseNumber: Copiar número de licencia
+documents: Documentos
+customFields: Campos personalizados
+notes: Notas
+fingerprint: Huella digital
+copyFingerprint: Copiar huella digital
+publicKey: Clave pública
+copyPublicKey: Copiar clave pública
+privateKey: Clave privada
+revealField: "Mostrar {field}"
+copyField: "Copiar {field}"
+passwordHistory: "Historial de contraseñas ({count, number, integer})"
+usedUntil: "Usada hasta el {date, date, medium} a las {date, time, short}"
+oldPassword: contraseña anterior
+viewOnly: Solo lectura
+passwordReprompt: Pedir contraseña
+inTrash: En la papelera
+archived: Archivado
+deletePermanently: Eliminar permanentemente
+toggleFavorite: Alternar favorito
+cloneItem: Clonar elemento
+timeRemaining: Tiempo restante
+secondsLeft: "{seconds, plural, one {# s} other {# s}}"
+revealVerificationCode: Mostrar código de verificación
+copyVerificationCode: Copiar código de verificación
+cardPictureBrand: TARJETA
+cardPictureCardholder: TITULAR
+cardPictureExpires: CADUCA
+updatedOn: "Actualizado el {date, date, medium} a las {date, time, short}"
+createdOn: "Creado el {date, date, medium}"
+deletedWhen: "Eliminado {when}"
+
+# Copying
+
+copied: "{field} copiado"
+passwordCopied: Contraseña copiada
+usernameCopied: Usuario copiado
+verificationCodeCopied: Código de verificación copiado
+publicKeyCopied: Clave pública copiada
+websiteCopied: Sitio web copiado
+cardholderNameCopied: Titular copiado
+cardNumberCopied: Número de tarjeta copiado
+expirationCopied: Caducidad copiada
+securityCodeCopied: Código de seguridad copiado
+fullNameCopied: Nombre completo copiado
+companyCopied: Empresa copiada
+emailCopied: Correo electrónico copiado
+phoneCopied: Teléfono copiado
+addressCopied: Dirección copiada
+ssnCopied: Nº de seguridad social copiado
+passportNumberCopied: Nº de pasaporte copiado
+licenseNumberCopied: Número de licencia copiado
+fingerprintCopied: Huella digital copiada
+privateKeyCopied: Clave privada copiada
+oldPasswordCopied: Contraseña anterior copiada
+generatedCopied: Contraseña generada copiada
+copyFailed: Error al copiar
+clearsInConcealed: "Privado · se borra en {seconds, plural, one {# segundo} other {# segundos}}"
+clearsIn: "Se borra en {seconds, plural, one {# segundo} other {# segundos}}"
+concealedFromHistory: Oculto del historial del portapapeles
+
+# Master password reprompt
+
+repromptTitle: Verificación de contraseña maestra
+repromptPrompt: "{action, select, copyPassword {Introduce tu contraseña maestra para copiar la contraseña.} copyTOTP {Introduce tu contraseña maestra para copiar el código de verificación.} revealTOTP {Introduce tu contraseña maestra para mostrar el código de verificación.} revealPassword {Introduce tu contraseña maestra para mostrar la contraseña.} revealCardNumber {Introduce tu contraseña maestra para mostrar el número de tarjeta.} copyCardNumber {Introduce tu contraseña maestra para copiar el número de tarjeta.} revealSecurityCode {Introduce tu contraseña maestra para mostrar el código de seguridad.} copySecurityCode {Introduce tu contraseña maestra para copiar el código de seguridad.} revealSSN {Introduce tu contraseña maestra para mostrar el nº de seguridad social.} copySSN {Introduce tu contraseña maestra para copiar el nº de seguridad social.} revealField {Introduce tu contraseña maestra para mostrar el campo personalizado.} copyField {Introduce tu contraseña maestra para copiar el campo personalizado.} revealPrivateKey {Introduce tu contraseña maestra para mostrar la clave privada.} copyPrivateKey {Introduce tu contraseña maestra para copiar la clave privada.} revealOldPassword {Introduce tu contraseña maestra para mostrar la contraseña anterior.} copyOldPassword {Introduce tu contraseña maestra para copiar la contraseña anterior.} editItem {Introduce tu contraseña maestra para editar el elemento.} cloneItem {Introduce tu contraseña maestra para clonar el elemento.} archiveItem {Introduce tu contraseña maestra para archivar el elemento.} unarchiveItem {Introduce tu contraseña maestra para desarchivar el elemento.} downloadAttachment {Introduce tu contraseña maestra para descargar el adjunto.} exportVault {Introduce tu contraseña maestra para exportar tu caja fuerte.} updateProtectedItem {Introduce tu contraseña maestra para actualizar un elemento protegido.} other {Introduce tu contraseña maestra para continuar.}}"
+repromptBiometricReason: "{action, select, copyPassword {Verificar para copiar la contraseña} copyTOTP {Verificar para copiar el código de verificación} revealTOTP {Verificar para mostrar el código de verificación} revealPassword {Verificar para mostrar la contraseña} revealCardNumber {Verificar para mostrar el número de tarjeta} copyCardNumber {Verificar para copiar el número de tarjeta} revealSecurityCode {Verificar para mostrar el código de seguridad} copySecurityCode {Verificar para copiar el código de seguridad} revealSSN {Verificar para mostrar el nº de seguridad social} copySSN {Verificar para copiar el nº de seguridad social} revealField {Verificar para mostrar el campo personalizado} copyField {Verificar para copiar el campo personalizado} revealPrivateKey {Verificar para mostrar la clave privada} copyPrivateKey {Verificar para copiar la clave privada} revealOldPassword {Verificar para mostrar la contraseña anterior} copyOldPassword {Verificar para copiar la contraseña anterior} editItem {Verificar para editar el elemento} cloneItem {Verificar para clonar el elemento} archiveItem {Verificar para archivar el elemento} unarchiveItem {Verificar para desarchivar el elemento} downloadAttachment {Verificar para descargar el adjunto} exportVault {Verificar para exportar tu caja fuerte} updateProtectedItem {Verificar para actualizar un elemento protegido} other {Verificar para continuar}}"
+repromptUnavailable: La verificación de contraseña maestra no está disponible.
+incorrectMasterPassword: Contraseña maestra incorrecta.
+
+# Saving, trash and folders
+
+discardChangesTitle: ¿Descartar cambios sin guardar?
+discardChangesMessage: Tus cambios en este elemento no se han guardado.
+keepEditing: Seguir editando
+discard: Descartar
+nameRequired: El nombre es obligatorio.
+cannotSaveOffline: No se puede guardar sin conexión.
+itemSaved: Elemento guardado
+saveFailed: Error al guardar
+itemChangedTitle: Elemento modificado en otro dispositivo
+itemChangedMessage: Este elemento se actualizó en otro lugar desde tu última sincronización. Recarga la última versión para evitar sobrescribir cambios.
+reloadLatest: Recargar versión
+localCopyNotUpdated: Guardado en el servidor, pero no se pudo actualizar la copia en este dispositivo.
+syncNowAction: Sincronizar
+updateFailed: Error al actualizar
+favoriteUpdated: Favorito actualizado
+moveToTrashFailed: Error al mover a la papelera
+movedToTrash: Movido a la papelera
+archiveFailed: Error al archivar
+unarchiveFailed: Error al desarchivar
+itemArchived: Elemento archivado
+itemUnarchived: Elemento desarchivado
+restoreFailed: Error al restaurar
+itemRestored: Elemento restaurado
+deletePermanentlyTitle: ¿Eliminar permanentemente?
+deletePermanentlyMessage: "“{name}” se eliminará permanentemente y no podrá recuperarse."
+deleteFailed: Error al eliminar
+permanentlyDeleted: Eliminado permanentemente
+emptyTrashTitle: ¿Vaciar la papelera?
+emptyTrashMessage: "{count, plural, one {# elemento se eliminará permanentemente y no podrá recuperarse.} other {# elementos se eliminarán permanentemente y no podrán recuperarse.}}"
+emptyTrashFailed: Error al vaciar la papelera
+trashEmptied: Papelera vaciada
+trashReadOnlyKept: "{count, plural, one {# elemento de solo lectura permaneció en la papelera.} other {# elementos de solo lectura permanecieron en la papelera.}}"
+trashChangedKept: "{count, plural, one {# elemento cambió en otro dispositivo y se conservó.} other {# elementos cambiaron en otro dispositivo y se conservaron.}}"
+trashPartlyDeleted: "{count, plural, one {# elemento eliminado} other {# elementos eliminados}}"
+trashSomeNotDeleted: "No se pudieron eliminar algunos elementos: {reason}"
+passkeysNotCopied: Las claves de acceso no se copian
+passkeysNotCopiedDetail: La copia incluye los datos de acceso sin la clave de acceso.
+cloneName: "{name} (Copia)"
+newFolderTitle: Nueva carpeta
+renameFolderTitle: Renombrar carpeta
+folderName: Nombre de la carpeta
+folderNameRequired: El nombre de la carpeta es obligatorio.
+folderSaved: Carpeta guardada
+deleteFolderTitle: ¿Eliminar carpeta?
+deleteFolderMessage: "Los elementos dentro de “{name}” se moverán a “Sin carpeta”."
+deleteFolderFailed: Error al eliminar la carpeta
+folderDeleted: Carpeta eliminada
+
+# Sync
+
+sessionExpiredToast: Sesión caducada
+sessionExpiredToastDetail: Inicia sesión de nuevo para reanudar la sincronización.
+offlineToastDetail: Mostrando caja fuerte en caché.
+syncFailed: Error de sincronización
+vaultSynced: Caja fuerte sincronizada
+
+# Editor
+
+newItemOfType: "{kind, select, login {Nueva entrada} secureNote {Nueva nota segura} card {Nueva tarjeta} identity {Nueva identidad} sshKey {Nueva clave SSH} other {Nuevo elemento}}"
+editItemOfType: "{kind, select, login {Editar entrada} secureNote {Editar nota segura} card {Editar tarjeta} identity {Editar identidad} sshKey {Editar clave SSH} other {Editar elemento}}"
+unsavedChanges: Cambios sin guardar
+noChanges: Sin cambios
+itemSection: Elemento
+type: Tipo
+name: Nombre
+favorite: Favorito
+masterPasswordReprompt: Volver a pedir contraseña maestra
+addNote: Añadir una nota
+generatePassword: Generar contraseña
+authenticatorKey: Autenticador
+authenticatorKeyPlaceholder: URI otpauth:// o clave de configuración
+removeWebsite: Quitar sitio web
+addWebsite: Añadir sitio web
+cardholder: Titular
+nameOnCard: Nombre en la tarjeta
+brandPlaceholder: Visa, Mastercard, Amex…
+cardNumberLabel: Número
+expiryMonthPlaceholder: MM
+expiryYearPlaceholder: AAAA
+securityCodePlaceholder: CVV
+firstName: Nombre
+lastName: Apellidos
+phonePlaceholder: "+34 612 345 678"
+street: Calle
+streetPlaceholder: Calle Mayor 12
+city: Ciudad
+stateZip: Provincia / CP
+stateRegion: Provincia
+postalCode: Código postal
+country: País
+generateSSHKey: Generar clave Ed25519
+sshKeyGenerateFailed: "No se pudo generar la clave SSH: {reason}"
+fieldTypeText: Texto
+fieldTypeHidden: Oculto
+fieldName: Nombre del campo
+fieldValue: Valor
+removeField: Quitar campo
+addField: Añadir campo
+passkey: Clave de acceso
+removedWhenSaved: Se quitará al guardar
+removePasskey: Quitar clave de acceso
+removePasskeyTitle: ¿Quitar clave de acceso?
+removePasskeyMessage: Ya no podrás iniciar sesión con esta clave de acceso.
+passkeySiteCreated: "{site} · Creada el {date, date, medium}"
+passkeyCreated: "Creada el {date, date, medium}"
+passkeyStored: Guardada en este elemento
+
+# Attachments
+
+attachments: Adjuntos
+attachFile: Adjuntar archivo
+attachFileTitle: Adjuntar archivo
+attachButton: Adjuntar
+downloadFile: "Descargar {file}"
+deleteFile: "Eliminar {file}"
+saveAttachmentTitle: Guardar adjunto
+saveHere: Guardar aquí
+downloadFailed: Error al descargar
+attachmentSaved: Adjunto guardado
+couldNotOpenFile: No se pudo abrir el archivo
+fileTooLarge: Archivo demasiado grande
+attachmentLimit: Los adjuntos tienen un límite de 100 MiB.
+uploadFailed: Error al subir
+fileAttached: Archivo adjuntado
+deleteAttachmentTitle: ¿Eliminar adjunto?
+deleteAttachmentMessage: "“{file}” se eliminará permanentemente."
+attachmentDeleted: Adjunto eliminado
+bytes: "{count, number, integer} B"
+kilobytes: "{size, number, ::.0} KB"
+megabytes: "{size, number, ::.0} MB"
+gigabytes: "{size, number, ::.0} GB"
+terabytes: "{size, number, ::.0} TB"
+
+# Generator
+
+passwordMode: Contraseña
+passphraseMode: Frase de contraseña
+strengthWeak: Débil
+strengthFair: Aceptable
+strengthStrong: Fuerte
+strengthVeryStrong: Muy fuerte
+entropyBits: "{bits, plural, one {≈ # bit de entropía} other {≈ # bits de entropía}}"
+regenerate: Regenerar
+usePassword: Usar contraseña
+length: Longitud
+characters: Caracteres
+uppercase: Mayúsculas
+lowercase: Minúsculas
+numbers: Números
+symbols: Símbolos
+avoidAmbiguous: Evitar caracteres ambiguos
+avoidAmbiguousDetail: Excluye l, 1, I, O y 0
+words: Palabras
+options: Opciones
+wordSeparator: Separador de palabras
+wordSeparatorDetail: Se coloca entre cada palabra
+capitalizeWords: Inicial en mayúscula
+capitalizeWordsExample: Correct-Horse-Battery
+includeNumber: Incluir un número
+includeNumberDetail: Añade un dígito a una palabra
+generateUsername: Generar nombre de usuario
+usernameRandomWord: Palabra aleatoria
+usernamePlusEmail: Correo con signo +
+usernameCatchAll: Correo comodín
+usernameCapitalize: Inicial en mayúscula
+usernameIncludeNumberDetail: Añade cuatro dígitos
+plusEmailDetail: El correo enviado a la dirección generada llega aquí
+catchAllDomain: Dominio
+catchAllDomainDetail: Configurado para aceptar correo de cualquier dirección
+usernameNeedsEmail: Introduce una dirección de correo
+usernameNeedsDomain: Introduce tu dominio comodín
+useUsername: Usar nombre de usuario
+
+# Vault Health
+
+healthReused: Reutilizadas
+healthWeak: Débiles
+healthExpiringCards: Tarjetas por caducar
+healthUnsecured: HTTP inseguro
+healthFilterEmpty: No hay problemas en esta categoría.
+healthAllClear: Todo correcto
+healthAllClearDetail: No hay contraseñas reutilizadas o débiles, tarjetas por caducar ni sitios inseguros.
+reusedPasswords: Contraseñas reutilizadas
+weakPasswords: Contraseñas débiles
+unsecuredWebsites: Sitios web inseguros
+healthLocalOnly: Comprobado solo en este dispositivo. No se envía nada a ningún servidor.
+openItem: "Abrir {name}"
+usedInItems: "{count, plural, one {Usada en # elemento} other {Usada en # elementos}}"
+weakCommon: Contraseña común
+weakShort: "{count, plural, one {Menos de # carácter} other {Menos de # caracteres}}"
+weakPattern: Sobre todo una secuencia o caracteres repetidos
+weakOneClass: Usa un solo tipo de carácter
+weakGuessable: Fácil de adivinar
+cardExpired: "Caducada {expiry}"
+cardExpires: "Caduca {expiry}"
+
+# Backup and import
+
+backupPasswordTitle: Contraseña de copia
+protectBackupTitle: Proteger tu copia de seguridad
+backupPasswordPrompt: Introduce la contraseña con la que se exportó esta copia de seguridad.
+protectBackupPrompt: Elige una contraseña para la copia cifrada. No se podrá recuperar si la olvidas.
+backupPassword: Contraseña de copia
+confirmPassword: Confirmar contraseña
+export: Exportar
+decrypt: Descifrar
+backupPasswordTooShort: "{count, plural, one {Usa al menos # carácter.} other {Usa al menos # caracteres.}}"
+backupPasswordsDiffer: Las contraseñas no coinciden.
+backupIncomplete: "{count, plural, one {# elemento personal tiene un formato que GoVault no puede leer, por lo que la copia estaría incompleta. Exporta desde la caja fuerte web de Bitwarden.} other {# elementos personales tienen un formato que GoVault no puede leer, por lo que la copia estaría incompleta. Exporta desde la caja fuerte web de Bitwarden.}}"
+exportFailed: Error al exportar
+backupSaved: Copia cifrada guardada
+backupSavedDetail: Guarda esta contraseña en un lugar seguro; no se puede recuperar.
+importBackupTitle: Importar copia de seguridad
+importButton: Importar
+importFailed: Error al importar
+backupFileTooLarge: "El archivo supera los {size, number, integer} MiB."
+backupPasswordRequired: Introduce la contraseña de la copia.
+incorrectBackupPassword: Contraseña de copia incorrecta.
+notBitwardenExport: Esto no es una exportación JSON de Bitwarden.
+backupAccountRestricted: Esta copia está bloqueada a su cuenta. Expórtala de nuevo como archivo protegido con contraseña.
+importResult: "Importado: {created, number, integer} creados, {updated, number, integer} actualizados"
+importSomeFailed: "{count, plural, one {# elemento falló: {reason}} other {# elementos fallaron: {reason}}}"
+importSkipped: "{count, number, integer} omitidos"
+importCreate: Crear
+importCreateCopy: Crear copia
+importUpdate: Actualizar existente
+importSkip: Omitir
+noImport: Ninguna importación en curso
+noImportHint: Elige “Importar copia de seguridad” en Ajustes para revisar una copia.
+reviewImport: Revisar importación
+importSummary: "{file} · {added, number, integer} nuevos, {changed, number, integer} cambiados, {identical, number, integer} idénticos. Nada cambia hasta que apliques."
+selectAllNew: Seleccionar nuevos
+skipAllConflicts: Omitir conflictos
+copyAllConflicts: Copiar conflictos
+updateAllConflicts: Actualizar conflictos
+skipAll: Omitir todo
+importGroupChanged: "Cambiados ({count, number, integer})"
+importGroupNew: "Nuevos ({count, number, integer})"
+importGroupIdentical: "Idénticos ({count, number, integer})"
+importApply: "Aplicar: {create, number, integer} crear, {update, number, integer} actualizar, {skip, number, integer} omitir"
+personalVault: tu caja fuerte personal
+anOrganization: una organización
+sharedVaultOf: "la caja fuerte compartida de {organization}"
+organizationCollections: "{organization} · {collections}"
+showIdentical: "{count, plural, one {Mostrar # elemento idéntico} other {Mostrar # elementos idénticos}}"
+hideIdentical: "{count, plural, one {Ocultar # elemento idéntico} other {Ocultar # elementos idénticos}}"
+importDiffers: "Difiere: {fields} · en {destination}"
+importCannotUpdateIncomplete: "no se puede actualizar: el elemento de copia está incompleto"
+importCannotUpdateUnmatchable: "no se puede actualizar: sus campos o sitios web no pueden emparejarse con seguridad"
+importReadOnly: el elemento existente es de solo lectura
+importProtected: "protegido: actualizar solicita tu contraseña maestra"
+importAlreadyIn: "Ya está en {destination}"
+importUnsupported: GoVault aún no puede guardar este tipo de elemento, por lo que se omite.
+importAmbiguous: Varios elementos tienen este nombre y no se puede emparejar con ninguno. Elige “Crear” para añadirlo como nuevo.
+importArchivedNoPremium: Archivado en la copia; se crea en tu caja fuerte porque el archivo requiere suscripción Premium.
+diffName: Nombre
+diffNotes: Notas
+diffFolder: Carpeta
+diffFavorite: Favorito
+diffReprompt: Pedir contraseña
+diffUsername: Usuario
+diffPassword: Contraseña
+diffTOTP: Código de verificación
+diffWebsites: Sitios web
+diffPasskey: Clave de acceso
+diffCard: Tarjeta
+diffIdentity: Identidad
+diffSSHKey: Clave SSH
+diffCustomFields: Campos personalizados
+
+# Settings
+
+general: General
+language: Idioma
+languageDetail: Idioma que muestra GoVault. “Predeterminado del sistema” sigue el idioma del sistema.
+systemDefault: Predeterminado del sistema
+account: Cuenta
+addAccount: Añadir cuenta…
+multipleAccounts: Varias cuentas
+multipleAccountsDetail: Inicia sesión en otra cuenta y cambia entre ellas haciendo clic en el nombre de la cuenta en la barra lateral.
+switchAccount: Cambiar de cuenta
+switchAccountFailed: No se pudo cambiar de cuenta
+syncNow: Sincronizar ahora
+keyDerivation: Derivación de clave
+kdfArgon2id: "Argon2id · {memory, number, integer} MiB · {iterations, plural, one {# iteración} other {# iteraciones}} · {threads, plural, one {# hilo} other {# hilos}}"
+kdfPBKDF2: "PBKDF2-SHA256 · {iterations, plural, one {# iteración} other {# iteraciones}}"
+lastSync: Última sincronización
+notYetSynced: Aún no sincronizado
+lastSyncAt: "{date, date, medium} a las {date, time, short}"
+logOutHint: Cerrar sesión elimina la caché local de la caja fuerte.
+security: Seguridad
+autoLock: Bloqueo automático
+autoLockDetail: Bloquea la caja fuerte tras un periodo de inactividad.
+afterMinutes: "{count, plural, one {Tras # minuto} other {Tras # minutos}}"
+afterHours: "{count, plural, one {Tras # hora} other {Tras # horas}}"
+afterSeconds: "{count, plural, one {Tras # segundo} other {Tras # segundos}}"
+lockOnSleep: Bloquear al reposar o bloquear pantalla
+lockOnSleepDetail: Bloquea la caja fuerte cuando tu Mac entra en reposo o se bloquea la pantalla.
+backup: Copia de seguridad
+exportBackup: Exportar copia cifrada
+exportBackupDetail: Archivo JSON compatible con Bitwarden protegido con una contraseña que elijas.
+exportEllipsis: Exportar…
+importBackup: Importar copia de seguridad
+importBackupDetail: JSON de Bitwarden, cifrado o sin cifrar. Revisa cada elemento antes de cambiar nada.
+importEllipsis: Importar…
+privacy: Privacidad
+showWebsiteIcons: Mostrar iconos de sitios web
+showWebsiteIconsDetail: Obtiene iconos de sitios desde tu servidor Vaultwarden.
+iconCache: Caché de iconos
+iconCacheDetail: Elimina los iconos de sitios descargados de este dispositivo.
+clearIconCache: Borrar caché de iconos
+iconCacheCleared: Caché de iconos borrada
+iconCacheClearFailed: No se pudo borrar la caché de iconos
+clipboard: Portapapeles
+clearCopiedSecrets: Borrar secretos copiados
+clearCopiedSecretsDetail: Borra el portapapeles si aún contiene el valor copiado.
+concealedClipboard: Portapapeles privado
+concealedClipboardDetail: Marca los secretos para que los gestores de portapapeles los omitan.
+concealedActive: Activo
+macOSOnly: Solo macOS
+menuBar: Barra de menús
+tray: Bandeja
+showMenuBarIcon: Mostrar icono en barra de menús
+showTrayIcon: Mostrar icono en bandeja
+menuBarIconDetail: Abre, sincroniza o bloquea GoVault desde la barra de menús.
+trayIconDetail: Abre, sincroniza o bloquea GoVault desde la bandeja del sistema.
+launchAtLogin: Abrir al iniciar sesión
+launchAtLoginDetail: Inicia GoVault automáticamente al iniciar sesión.
+hideDockIcon: Ocultar icono del Dock
+hideDockIconDetail: Mantener GoVault solo en la barra de menús.
+hideDockIconNeedsMenuBar: Activa primero el icono de la barra de menús para mantener accesible GoVault.
+about: Acerca de
+appVersion: "GoVault {version}"
+developmentVersion: "{version} (desarrollo)"
+development: "(desarrollo)"
+sshAgent: Agente SSH
+enableSSHAgent: Activar agente SSH
+enableSSHAgentDetail: Sirve claves SSH desde la caja fuerte desbloqueada. Las claves con petición de contraseña maestra no se sirven.
+sshSignTitle: "¿Permitir la firma SSH?"
+sshSignDescription: "Un cliente del agente SSH solicita firmar con esta clave de la bóveda. Permítelo solo si esperabas esta solicitud."
+sshSignDeny: "Denegar"
+sshSignAllowOnce: "Permitir una vez"
+sshFollowVault: "Seguir el bloqueo de la bóveda"
+sshFollowVaultDetail: "Si se desactiva, se pide permiso antes de cada firma. Si se activa, se firma con la bóveda desbloqueada y se pide desbloquearla cuando una solicitud coincide con una clave. Las claves públicas siguen disponibles para los clientes locales del agente mientras la bóveda está bloqueada."
+sshUnlockTitle: "Desbloquea la bóveda para aprobar esta solicitud de firma SSH"
+socket: Socket
+copySSHAuthSock: Copiar SSH_AUTH_SOCK
+sshAgentUnavailable: "Agente no disponible: {reason}"
+sshAgentInUse: Otro proceso ya está usando este socket.
+sshAgentNotSocket: La ruta del socket existe y no es un socket.
+sshAgentUnsupported: Los sockets Unix no son compatibles en este sistema.
+commandLine: Línea de comandos
+commandLineTool: Herramienta de línea de comandos gv
+commandLineToolNotInstalled: Usa tu caja fuerte desde Terminal y scripts con comandos de Bitwarden CLI. Al instalar se añade un enlace en /usr/local/bin/gv.
+commandLineToolInstalled: "Instalada en {path}. Se actualiza junto con GoVault."
+commandLineToolHomebrew: "Instalada por Homebrew en {path}. Homebrew la actualiza y elimina junto con GoVault."
+commandLineToolBroken: "El enlace en {path} apunta a una copia de GoVault que ya no existe."
+commandLineToolOtherCopy: "El enlace en {path} apunta a otra copia de GoVault."
+commandLineToolForeign: "Otro programa llamado gv ya está en {path}. GoVault no lo reemplaza."
+commandLineToolUnavailable: Esta copia de GoVault no incluye el comando gv.
+commandLineToolShadowed: "Otro gv en {path} aparece antes en el PATH predeterminado, por lo que Terminal podría ejecutarlo en su lugar."
+commandLineToolOtherOnPath: "Hay otro gv en {path}, más adelante en el PATH predeterminado; con ese PATH, el de GoVault se ejecuta primero."
+commandLineToolUntrusted: Para instalar el comando gv para todos los usuarios de este Mac, usa la versión firmada de GoVault en la carpeta Aplicaciones.
+installCommandLineTool: Instalar
+repairCommandLineTool: Reparar
+uninstallCommandLineTool: Desinstalar
+commandLineToolPrompt: GoVault quiere cambiar el comando gv en /usr/local/bin.
+commandLineToolChanged: El comando gv cambió mientras tanto. Revisa su estado e inténtalo de nuevo.
+commandLineToolFailed: No se pudo cambiar el comando gv
+biometricUnavailable: Touch ID no está disponible en este Mac — enlaza un teclado con Touch ID o configúralo en Ajustes del Sistema.
+windowsHelloDetail: Tras desbloquear GoVault una vez en cada inicio, puedes usar tu PIN de Windows, tu rostro o tu huella.
+windowsHelloPersistent: Funciona después de cerrar y volver a abrir GoVault.
+windowsHelloRecovery: Desbloquea con tu contraseña maestra para volver a configurar Windows Hello.
+windowsHelloUnavailable: Windows Hello no está disponible. Revisa las opciones de inicio de sesión de Windows.
+biometricDetail: Guarda una clave envuelta en el llavero del sistema para desbloquear rápido.
+biometricHardware: "Protección por hardware: macOS solo libera la clave tras Touch ID."
+biometricAppGated: "Verificación por la app: la clave está en tu llavero de inicio de sesión y GoVault solicita {method} antes de leerla."
+promptAutomatically: Solicitar automáticamente
+promptAutomaticallyDetail: "Solicitar {method} en cuanto se abra la ventana bloqueada."
+
+# Menus
+
+openGoVault: Abrir GoVault
+syncNowMenu: Sincronizar ahora
+lockNow: Bloquear ahora
+quitGoVault: Salir de GoVault
+editMenu: Edición
+windowMenu: Ventana
+
+# Errors from the vault
+
+errorTwoFactorRequired: Esta cuenta requiere autenticación en dos pasos.
+errorUnauthorized: Correo electrónico o contraseña maestra no válidos.
+errorOffline: Servidor inaccesible. Comprueba tu conexión y la URL del servidor.
+errorRedirect: El servidor redirigió a otra dirección; GoVault no sigue redirecciones.
+errorNotFound: El servidor no encontró este elemento. Sincroniza e inténtalo de nuevo.
+errorRevisionConflict: Este elemento cambió en otro dispositivo. Sincroniza e inténtalo de nuevo.
+errorAttachmentTooLarge: Los adjuntos tienen un límite de 100 MiB.
+errorArchiveUnsupported: Este servidor no admite Archivo. Requiere Vaultwarden 1.36 o posterior.
+errorPremiumRequired: El archivo requiere una suscripción Premium.
+errorAccountIDUnknown: No se pudo confirmar tu ID de cuenta con el servidor. Sincroniza e inténtalo de nuevo.
+errorArchiveNotConfirmed: El servidor no confirmó el cambio. GoVault sincronizó para mostrar dónde está el elemento.
+errorCipherInTrash: Los elementos de la papelera no pueden archivarse. Restaura el elemento primero.
+errorLocked: La caja fuerte está bloqueada. Desbloquéala e inténtalo de nuevo.
+errorLoggedOut: No has iniciado sesión.
+errorCipherNotFound: Este elemento ya no está en tu caja fuerte.
+errorFolderNotFound: Esta carpeta ya no está en tu caja fuerte.
+errorReadOnly: Este elemento es de solo lectura.
+errorOrganizationKey: GoVault no puede leer los elementos de esta organización. Sincroniza e inténtalo de nuevo.
+errorAttachmentNotFound: Este adjunto ya no está en el elemento.
+errorHiddenByOrganization: Tu organización oculta los secretos de este elemento.
+errorUnsupportedUpload: El servidor solicitó una carga de adjunto no compatible con GoVault.
+errorServerMismatch: El inicio de sesión guardado pertenece a un servidor distinto al de esta copia. Inicia sesión de nuevo.
+errorSignInRequired: Inicia sesión de nuevo para sincronizar. Mientras tanto tu caja fuerte está disponible sin conexión.
+errorDifferentAccount: Esto inicia sesión en una cuenta distinta a la de la caja fuerte en este dispositivo. Para cambiar de cuenta, cierra sesión primero.
+errorSSOMasterPasswordRequired: Esta cuenta SSO aún no tiene contraseña maestra. Configura una primero en la caja fuerte web.
+errorSSOForcePasswordReset: Tu organización requiere restablecer la contraseña maestra. Restablécela primero en la caja fuerte web.
+errorSSOKeyConnectorUnsupported: SSO con Key Connector aún no es compatible.
+errorSSOTrustedDeviceUnsupported: SSO con cifrado de dispositivo de confianza aún no es compatible.
+errorSSOCallbackPortUnavailable: No se pudo iniciar la escucha local de SSO (los puertos 8065–8070 están en uso).
+errorSSOStateMismatch: No se pudo verificar la respuesta de SSO. Intenta iniciar sesión de nuevo.
+errorAccountChanged: La cuenta cambió desde que se confirmó. Inténtalo de nuevo.
+errorSnapshotNotUpdated: El servidor tiene el cambio, pero no se pudo actualizar la copia en este dispositivo. Sincroniza para actualizarla.
+errorSealedField: Este elemento contiene datos cifrados que GoVault no puede copiar a una nueva clave.
+errorUnsupportedCipher: Este elemento tiene un formato que GoVault aún no puede leer.
+errorChangedSinceReview: El elemento cambió después de revisar la importación. Revísala de nuevo.
+errorRepromptRequired: Actualizar este elemento protegido requiere tu contraseña maestra.
+errorUnsupportedType: GoVault aún no puede guardar este tipo de elemento.
+errorAmbiguousUpdate: GoVault no puede determinar a qué elementos existentes corresponden los de la copia.
+errorUnreadablePasskey: No se pudo descifrar una clave de acceso.
+errorWrongBackupPassword: La contraseña de la copia de seguridad es incorrecta.
+errorBackupTooLarge: La copia cifrada sería demasiado grande para volver a importarla en GoVault.
+errorServer: "El servidor devolvió un error ({status}): {detail}"
+errorWithDetail: "Algo salió mal: {detail}"
+sortItems: Ordenar elementos
+sortNameAscending: Nombre A–Z
+sortNameDescending: Nombre Z–A
+sortModifiedNewest: Modificado, más recientes
+sortModifiedOldest: Modificado, más antiguos
+server: Servidor
+selfHosted: Autoalojado
+serverBitwardenUS: bitwarden.com (US)
+serverBitwardenEU: bitwarden.eu (EU)
+appearance: Aspecto
+appearanceDetail: Muestra GoVault en modo claro u oscuro, o sigue el sistema.
+appearanceSystem: Sistema
+appearanceLight: Claro
+appearanceDark: Oscuro
+hasPasskey: Tiene clave de acceso
+duplicateLogins: Entradas duplicadas
+duplicateGroup: "{site} · {username} · {count, plural, one {# elemento} other {# elementos}}"
+duplicateGroupNoUsername: "{site} · Sin usuario · {count, plural, one {# elemento} other {# elementos}}"
+itemsSelected: "{count, plural, one {# elemento seleccionado} other {# elementos seleccionados}}"
+moveToFolderMenu: Mover a carpeta…
+moveToTrashMenu: Mover a la papelera…
+bulkTrashTitle: "{count, plural, one {¿Mover # elemento a la papelera?} other {¿Mover # elementos a la papelera?}}"
+bulkTrashMessage: Puedes restaurar los elementos de la papelera hasta que los elimines permanentemente.
+bulkDeleteTitle: "{count, plural, one {¿Eliminar # elemento permanentemente?} other {¿Eliminar # elementos permanentemente?}}"
+bulkDeleteMessage: Esto no se puede deshacer. Los elementos se eliminan de todos los dispositivos.
+bulkMoveTitle: "{count, plural, one {Mover # elemento a una carpeta} other {Mover # elementos a una carpeta}}"
+move: Mover
+bulkAlreadyInFolder: "{count, plural, one {# elemento ya está en esta carpeta y no cambia.} other {# elementos ya están en esta carpeta y no cambian.}}"
+bulkSkipped: "{count, plural, one {Se omitirá # elemento seleccionado: no puedes cambiarlo.} other {Se omitirán # elementos seleccionados: no puedes cambiarlos.}}"
+selectionOffline: Sin conexión. Vuelve a conectarte para cambiar estos elementos.
+bulkItemFailed: "{name} ({reason})"
+bulkDeleteKept: "{count, plural, one {# elemento cambió en otro lugar y se conservó} other {# elementos cambiaron en otro lugar y se conservaron}}"
+bulkNotDone: "{count, plural, one {# no se pudo cambiar: {details}.} other {# no se pudieron cambiar: {details}.}}"
+bulkTrashedCount: "{count, plural, =0 {No se movió nada a la papelera} one {# elemento movido a la papelera} other {# elementos movidos a la papelera}}"
+bulkRestoredCount: "{count, plural, =0 {No se restauró nada} one {# elemento restaurado} other {# elementos restaurados}}"
+bulkArchivedCount: "{count, plural, =0 {No se archivó nada} one {# elemento archivado} other {# elementos archivados}}"
+bulkUnarchivedCount: "{count, plural, =0 {No se desarchivó nada} one {# elemento desarchivado} other {# elementos desarchivados}}"
+bulkDeletedCount: "{count, plural, =0 {No se eliminó nada} one {# elemento eliminado permanentemente} other {# elementos eliminados permanentemente}}"
+bulkMovedCount: "{count, plural, =0 {No se movió nada} one {# elemento movido} other {# elementos movidos}}"
+vaultItems: Elementos de la caja fuerte
+healthDuplicates: Duplicados
+bulkMoveStopped: El traslado no finalizó
+bulkMoveMaybePartial: "{reason} Algunos elementos pueden estar ya en la carpeta."
+
+# NSGo catalogs
+
+# GoVault Plus personal edition
+personalEditionManagedLocally: "Edición personal mejorada · Actualizaciones automáticas desactivadas"
+tryDemoVault: "Probar bóveda de demostración"
+loginModeLabel: "Método de inicio de sesión"
+loginModePassword: "Contraseña maestra"
+loginModeApiKey: "Clave de API"
+clientId: "ID de cliente"
+clientSecret: "Secreto de cliente"
+clientSecretPlaceholder: "Secreto de clave API personal"
+apiKeyFieldsRequired: "Introduce la URL del servidor, correo, ID de cliente, secreto y contraseña maestra."
+apiKeyLocalKeyHint: "La contraseña maestra solo se usa localmente para descifrar la bóveda y nunca se envía al servidor."
+importLoginProfile: "Importar perfil de acceso (.gvprofile)"
+exportLoginProfile: "Exportar perfil de acceso"
+exportLoginProfileDetail: "Guarda un archivo .gvprofile cifrado con servidor, correo y clave API opcional (nunca tu contraseña maestra)."
+profileDropSingle: "Suelta un único archivo .gvprofile."
+profileReadFailed: "No se pudo leer el perfil: {reason}"
+profilePickerTitle: "Importar perfil de acceso"
+profilePickerTypes: "Perfil de acceso de GoVault"
+profileEnterPassphrase: "Introduce la frase de paso del perfil."
+profileWrongPassphrase: "Frase de paso incorrecta."
+profileDifferentEmail: "Este perfil pertenece a un correo distinto al de la bóveda bloqueada."
+profileDifferentServer: "Este perfil apunta a un servidor distinto al de la bóveda bloqueada."
+profileInvalidFormat: "Este archivo no es un perfil de acceso válido de GoVault."
+profileTooLarge: "El archivo de perfil es demasiado grande (máx. 64 KiB)."
+profileImportTitle: "Desbloquear perfil de acceso"
+profileImportDescNamed: "Introduce la frase de paso para descifrar {name}."
+profileImportDescDefault: "Introduce la frase de paso con la que se cifró este perfil."
+profilePassphrase: "Frase de paso del perfil"
+profilePassphraseMinPlaceholder: "Al menos 8 caracteres"
+profileConfirmPassphrase: "Confirmar frase de paso"
+profileExportTitle: "Exportar perfil de acceso"
+profileExportDesc: "Cifrado con AES-GCM + Argon2id. Tu contraseña maestra nunca se guarda."
+profileExportFieldsRequired: "La URL del servidor y el correo son obligatorios."
+profileExportApiKeyRequired: "Se requieren ID de cliente y secreto para el modo clave API."
+profileExportMinLength: "La frase de paso debe tener al menos {min, number, integer} caracteres."
+profileExportMismatch: "Las frases de paso no coinciden."
+profileExportSaved: "Perfil de acceso guardado"
+profileExportFailed: "No se pudo exportar el perfil de acceso"
+quickFiltersToggle: "Filtros"
+quickFiltersClear: "Limpiar"
+quickFilterHasPasskey: "Con Passkey"
+quickFilterHasTotp: "Con TOTP"
+quickFilterNoUrl: "Sin URL"
+quickFilterNoFolder: "Sin carpeta"
+quickFilterHttp: "HTTP"
+quickFilterWeakPw: "Clave débil"
+quickFilterEmptyPw: "Sin clave"
+healthScoreTitle: "Puntuación de salud"
+healthScoreTierStrong: "Fuerte"
+healthScoreTierFair: "Aceptable"
+healthScoreTierNeedsAttention: "Requiere atención"
+healthScoreTierAtRisk: "En riesgo"
+healthScoreNoActive: "No hay elementos activos para revisar."
+healthScoreSummary: "{issues, plural, one {# problema} other {# problemas}} en {items, plural, one {# elemento activo} other {# elementos activos}}"
+healthBreakdownHigh: "Alto: {count, number, integer}"
+healthBreakdownMedium: "Medio: {count, number, integer}"
+healthBreakdownLow: "Bajo: {count, number, integer}"
+healthBreakdownChecked: "{count, plural, one {# elemento revisado} other {# elementos revisados}}"
+healthEmpty: "Sin clave"
+healthStale: "Antiguas"
+healthMissingUri: "Sin URL"
+healthMissingName: "Sin título"
+healthUnreadable: "Ilegibles"
+healthSectionEmpty: "Accesos sin contraseña"
+healthSectionStale: "Contraseñas antiguas (>1 año)"
+healthSectionMissingUri: "Accesos sin dirección web"
+healthSectionMissingName: "Elementos sin título"
+healthSectionUnreadable: "Elementos ilegibles y passkeys dañadas"
+healthDetailNoUri: "Sin URL de sitio"
+healthDetailNoPassword: "Sin contraseña"
+healthDetailMissingTitle: "Falta el título"
+healthDetailStaleDays: "Sin cambios durante {days, number, integer} días"
+healthDetailStaleYears: "Sin cambios durante {years, plural, one {# año} other {# años}}"
+healthDetailUnreadablePasskey: "Campos de passkey ilegibles: {fields}"
+healthDetailCouldNotDecrypt: "No se pudo descifrar"
+healthItemIdLabel: "ID de elemento: {id}"
+healthUnreadableBannerTitle: "Algunos elementos o campos de passkey no pudieron descifrarse"
+healthUnreadableBannerSubtitle: "Revisa detalles, vuelve a descargar desde el servidor o mueve elementos ilegibles a la papelera."
+healthUnreadableItemName: "Elemento ilegible"
+healthUnreadableDetailsBtn: "Detalles"
+healthUnreadableRefetchBtn: "Reintentar"
+healthUnreadableOpenBtn: "Abrir"
+healthUnreadableDialogTitle: "Diagnóstico de elemento ilegible"
+healthUnreadableDialogDesc: "Registrado localmente durante el descifrado. No se muestran secretos."
+healthUnreadableDialogReason: "Motivo del fallo"
+healthRefetchSuccess: "Elemento recuperado del servidor"
+healthRefetchRemoved: "El elemento ya no existe en el servidor y se eliminó localmente"
+healthRefetchFailed: "Error al reintentar"
+healthOpenSmartDedup: "Abrir deduplicación inteligente"
+dedupTitle: "Duplicados"
+dedupSubtitle: "Análisis 100 % local. Combina accesos duplicados sin perder passkeys, TOTP ni notas; los redundantes van a la papelera."
+dedupTabAll: "Todos los grupos"
+dedupTabExact: "Duplicados exactos"
+dedupTabSameSite: "Mismo sitio"
+dedupStatRedundant: "Elementos redundantes"
+dedupStatSelected: "Grupos seleccionados"
+dedupSearchPlaceholder: "Buscar grupos, sitios o usuarios…"
+dedupSelectAllExact: "Seleccionar exactos"
+dedupInvertSelection: "Invertir"
+dedupSimplifyUrls: "Simplificar URIs al dominio base"
+dedupMergeSelected: "Combinar selección ({count, number, integer})"
+dedupMergeGroup: "Combinar grupo"
+dedupMergingProgress: "Combinando grupo {done, number, integer} de {total, number, integer}…"
+dedupEmptyTitle: "No se encontraron accesos duplicados"
+dedupEmptyDesc: "Tus accesos activos no presentan duplicados exactos ni del mismo sitio."
+dedupFilterEmpty: "Ningún grupo coincide con el filtro actual."
+dedupPathPureDelete: "Ruta A · Solo papelera"
+dedupPathMerge: "Ruta B · Combinar y papelera"
+dedupBadgeKeep: "Conservar"
+dedupBadgeTrash: "A papelera"
+dedupBadgeUntouched: "Sin cambios"
+dedupBlockedBadge: "Protegido · No combinable"
+dedupCustomTitlePlaceholder: "Título combinado (opcional)"
+dedupNoUsername: "(Sin usuario)"
+dedupConfirmTitle: "¿Combinar {groups, plural, one {# grupo} other {# grupos}}?"
+dedupConfirmMessage: "{trashed, plural, one {# elemento redundante} other {# elementos redundantes}} irán a la papelera (recuperables 30 días)."
+dedupConfirmAction: "Combinar y mover a papelera"
+dedupResultSummary: "Combinados {merged, number, integer} grupo(s), {trashed, number, integer} elemento(s) movidos a la papelera."
+dedupResultWithErrors: "{failed, number, integer} grupo(s) fallaron: {reason}"
+urlCheckTitle: "Comprobar sitios"
+urlCheckPrivacyNotice: "Escaneo local voluntario. Solo consulta scheme://host[:port]/ desde tu dispositivo; nunca envía rutas ni secretos. Omite dominios principales y direcciones locales."
+urlCheckStartScan: "Iniciar comprobación"
+urlCheckRescan: "Volver a comprobar"
+urlCheckScanningProgress: "Comprobando {done, number, integer} de {total, number, integer} dominios…"
+urlCheckStatScanned: "Comprobados"
+urlCheckStatDead: "Caídos / Inválidos"
+urlCheckStatSkipped: "Omitidos"
+urlCheckStatOk: "Accesibles"
+urlCheckAllReachableTitle: "Todos los sitios respondieron"
+urlCheckAllReachableDesc: "No se encontraron sitios caídos ni inválidos en este escaneo."
+urlCheckSelectAll: "Seleccionar todo"
+urlCheckReadOnlyBadge: "Solo lectura"
+urlCheckReasonDns: "DNS no encontrado"
+urlCheckReasonRefused: "Conexión rechazada"
+urlCheckReasonTimeout: "Tiempo agotado"
+urlCheckReasonTls: "Error de certificado TLS"
+urlCheckReasonInvalid: "URL inválida"
+urlCheckReasonHttp: "HTTP {code, number, integer}"
+urlCheckReasonUnreachable: "Inaccesible"
+toolFolderDialogTitle: "Mover elementos seleccionados a carpeta"
+toolFolderDialogDesc: "Elige una carpeta de destino para {count, plural, one {# elemento} other {# elementos}}."
+
+github.com/nsgo-dev/nsgo/desktop/locales:
+  edit: Edición
+  window: Ventana
+  about: Acerca de
+  aboutApp: "Acerca de {app}"
+  hide: Ocultar
+  hideApp: "Ocultar {app}"
+  hideOthers: Ocultar otros
+  showAll: Mostrar todo
+  quit: Salir
+  quitApp: "Salir de {app}"
+  undo: Deshacer
+  redo: Rehacer
+  cut: Cortar
+  copy: Copiar
+  paste: Pegar
+  delete: Eliminar
+  selectAll: Seleccionar todo
+  minimize: Minimizar
+  zoom: Zoom
+  toggleFullScreen: Pantalla completa
+  enterFullScreen: Usar pantalla completa
+  exitFullScreen: Salir de pantalla completa
+  close: Cerrar
+  guideDrag: "Arrastra {app} a la lista de arriba para permitir “{permission}”."
+  guideDragHint: Arrastrar
+  permissionAccessibility: Accesibilidad
+  permissionDeviceControl: Control del dispositivo y acceso a datos
+  permissionScreenRecording: Grabación de pantalla
+  permissionScreenAudioRecording: Grabación de pantalla y audio del sistema
+  permissionInputMonitoring: Monitorización de entrada
+  permissionFullDiskAccess: Acceso total al disco
+  permissionAppManagement: Gestión de apps
+  permissionDeveloperTools: Herramientas para desarrolladores
+  permissionBluetooth: Bluetooth
+  permissionMediaLibrary: Contenido multimedia y Apple Music
+  authSessionDone: Puedes cerrar esta página y volver a la app.
+  pasteAndMatchStyle: Pegar con el mismo estilo
+  startSpeaking: Iniciar locución
+  stopSpeaking: Detener locución
+  bringAllToFront: Traer todo al frente
+  services: Servicios
+  help: Ayuda
+  roleLink: enlace
+  roleTab: pestaña
+  roleSearchBox: cuadro de búsqueda
+  roleStatus: estado
+  roleMenu: menú
+  roleMenuItem: elemento de menú
+  roleDialog: cuadro de diálogo
+  roleAlert: alerta
+  roleTable: tabla
+  roleGrid: cuadrícula
+  roleRow: fila
+  roleColumnHeader: encabezado de columna
+  roleCell: celda
+  statePartiallyChecked: parcialmente marcado
+  stateExpanded: desplegado
+  stateCollapsed: contraído
+  spokenSeparator: ", "
+
+github.com/nsgo-dev/nsgo/base/locales:
+  sortBy: "Ordenar por {column}"
+  diffUnchangedLines: "{n, plural, one {# línea sin cambios} other {# líneas sin cambios}}"
+  diffExpandAll: Expandir todo
+  diffStage: Preparar
+  diffDiscardChanges: Descartar cambios…
+  collapseMerge: Contraer fusión
+  expandMerge: Expandir fusión
+  colorHue: Tono
+  colorAlpha: Opacidad
+  colorSaturationBrightness: Saturación y brillo
+  colorHex: Color hexadecimal
+  colorEyeDropper: Seleccionar un color de la pantalla
+  colorFormat: Formato de color
+  colorCopy: Copiar color
+  colorRed: Rojo
+  colorGreen: Verde
+  colorBlue: Azul
+  colorHueDegrees: Grados de tono
+  colorSaturationPercent: Porcentaje de saturación
+  colorBrightnessPercent: Porcentaje de brillo
+  colorLightnessPercent: Porcentaje de luminosidad
+  colorOpacityPercent: Porcentaje de opacidad
+  calendarPrevious: Mes anterior
+  calendarNext: Mes siguiente
+  listClear: Borrar
+  listNothingFound: No se encontró nada
+  listSearch: Buscar
+  commandSearch: Buscar comandos
+  commandSearchPlaceholder: Buscar comandos…
+  commandNoMatches: No hay comandos coincidentes
+  commandLoading: Cargando…
+  commandList: Comandos
+  calendarMonth: "{d, date, ::yMMMM}"
+  calendarMonthName: "{d, date, ::MMM}"
+  calendarWeekday: "{d, date, ::EEEEE}"
+  breadcrumbsMore: Más
+  flowLabel: "{nodes, plural, one {# nodo} other {# nodos}}, {edges, plural, one {# arista} other {# aristas}}"
+
+github.com/nsgo-dev/nsgo/base/textview/locales:
+  alertNote: Nota
+  alertTip: Consejo
+  alertImportant: Importante
+  alertWarning: Advertencia
+  alertCaution: Precaución

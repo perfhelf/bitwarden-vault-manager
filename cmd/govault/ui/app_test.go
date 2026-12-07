@@ -28,12 +28,26 @@ type mockVaultService struct {
 	folders  []state.Folder
 
 	twoFactorCode string
-	emailSends    int
+	// twoFactorProvider is the method twoFactorCode is for, and
+	// twoFactorOffered the methods the challenge lists; they default to
+	// Email and Authenticator App with Email.
+	twoFactorProvider api.TwoFactorProvider
+	twoFactorOffered  []api.TwoFactorProvider
+	logins            int
+	rejectMessage     string // the error message for a wrong code
+	emailSends        int
+	// newDeviceCode, when set, makes a login without it meet new device
+	// verification, and newDeviceSends counts resends.
+	newDeviceCode  string
+	newDeviceSends int
 
 	organizations []state.Organization
 	collections   []state.Collection
 
 	downloadGate chan struct{}
+	// downloaded, when set, receives the bytes each download returns, so
+	// a test can see the app wipe them.
+	downloaded chan []byte
 
 	// localCopyFails makes saves succeed on the "server" but report a
 	// failed local copy, as state.Service does when the snapshot write fails.
@@ -45,23 +59,26 @@ type mockVaultService struct {
 
 	unreadable        []string
 	unreadableDetails []state.UnreadableItem
-	refetchFn         func(string) (*state.Cipher, error)
+	refetchFn         func(ctx context.Context, id string) (*state.Cipher, error)
+	loginAPIKeyErr    error
+	loginAPIKeyCalls  int
+	lastAPIKeyReq     state.LoginAPIKeyRequest
 	noPremium         bool
 	// session names the mock's current session; archiveSessions records
 	// the session each archive request was bound to.
-	session            int
-	archiveSessions    []any
-	uploads            int
-	attempt            uint64
-	revokes            int
-	localOnly          bool
-	credsUnsaved       bool
-	lastLogin          state.LoginRequest
-	apiClientID        string
-	apiClientSecret    string
-	lastAPIKeyLogin    state.LoginAPIKeyRequest
-	apiKeyLoginStarted chan struct{}
-	apiKeyLoginGate    chan struct{}
+	session         int
+	archiveSessions []any
+	uploads         int
+	attempt         uint64
+	revokes         int
+	localOnly       bool
+	credsUnsaved    bool
+	lastLogin       state.LoginRequest
+	lastSSOLogin    state.SSOLoginRequest
+	ssoErr          error
+	ssoEmailSends   int
+	ssoEmailAddr    string
+	ssoEmailToken   string
 	// trustedServer is the server the trusted sign-in record names.
 	trustedServer string
 	// emailGate, when set, holds SendEmailTwoFactorCode until closed.
@@ -69,12 +86,11 @@ type mockVaultService struct {
 	// unlockCommitted, when set, holds UnlockWithPassword after it commits
 	// until the test answers.
 	unlockCommitted chan struct{}
+	// ssoCommitted, when set, holds LoginSSO after it commits StatusLocked
+	// until the test answers.
+	ssoCommitted chan struct{}
 	// saveGate, when set, holds SaveCipher until it is closed.
 	saveGate chan struct{}
-	// batchGate, when set, holds Bulk* operations until it is closed.
-	batchGate chan struct{}
-	bulkErr   error
-	bulkCalls []string
 }
 
 func newMockVaultService(initial state.LockStatus) *mockVaultService {
@@ -98,10 +114,8 @@ func newMockVaultService(initial state.LockStatus) *mockVaultService {
 		SecureNote: &state.SecureNote{Type: 0},
 	}
 	return &mockVaultService{
-		status:          initial,
-		password:        "master-password",
-		apiClientID:     "user.api-client-id",
-		apiClientSecret: "api-client-secret",
+		status:   initial,
+		password: "master-password",
 		ciphers: map[string]*state.Cipher{
 			c1.ID: c1,
 			c2.ID: c2,
@@ -123,16 +137,41 @@ func (m *mockVaultService) Login(_ context.Context, req state.LoginRequest) erro
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.lastLogin = req
+	m.logins++
 	if string(req.MasterPassword) != m.password {
 		return api.ErrUnauthorized
 	}
-	if m.twoFactorCode != "" && (req.TwoFactorProvider != api.TwoFactorEmail || req.TwoFactorCode != m.twoFactorCode) {
+	if m.newDeviceCode != "" {
+		switch req.NewDeviceOTP {
+		case m.newDeviceCode:
+		case "":
+			return &api.NewDeviceVerificationRequiredError{Message: "new device verification required"}
+		default:
+			return fmt.Errorf("%w", api.ErrInvalidNewDeviceOTP)
+		}
+	}
+	wantProvider := m.twoFactorProvider
+	if wantProvider == 0 {
+		wantProvider = api.TwoFactorEmail
+	}
+	if m.twoFactorCode != "" && (req.TwoFactorProvider != wantProvider || req.TwoFactorCode != m.twoFactorCode) {
 		if req.TwoFactorCode != "" {
-			return &api.APIError{StatusCode: 400, Message: "Invalid TOTP code"}
+			msg := m.rejectMessage
+			if msg == "" {
+				msg = "Invalid TOTP code"
+			}
+			return &api.APIError{StatusCode: 400, Message: msg}
+		}
+		offered := m.twoFactorOffered
+		if offered == nil {
+			offered = []api.TwoFactorProvider{api.TwoFactorAuthenticator, api.TwoFactorEmail}
 		}
 		return &api.TwoFactorRequiredError{Challenge: api.TwoFactorChallenge{
-			Providers:    []api.TwoFactorProvider{api.TwoFactorAuthenticator, api.TwoFactorEmail},
-			ProviderData: map[api.TwoFactorProvider]json.RawMessage{api.TwoFactorEmail: json.RawMessage(`{"Email":"a***@example.com"}`)},
+			Providers: offered,
+			ProviderData: map[api.TwoFactorProvider]json.RawMessage{
+				api.TwoFactorEmail:   json.RawMessage(`{"Email":"a***@example.com"}`),
+				api.TwoFactorYubiKey: json.RawMessage(`{"Nfc":false}`),
+			},
 		}}
 	}
 	m.status = state.StatusUnlocked
@@ -140,27 +179,68 @@ func (m *mockVaultService) Login(_ context.Context, req state.LoginRequest) erro
 }
 
 func (m *mockVaultService) LoginWithAPIKey(_ context.Context, req state.LoginAPIKeyRequest) error {
-	m.mu.RLock()
-	started, gate := m.apiKeyLoginStarted, m.apiKeyLoginGate
-	m.mu.RUnlock()
-	if started != nil {
-		close(started)
-	}
-	if gate != nil {
-		<-gate
-	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	cp := req
-	cp.MasterPassword = slices.Clone(req.MasterPassword)
-	m.lastAPIKeyLogin = cp
-	if req.ClientID != m.apiClientID || req.ClientSecret != m.apiClientSecret {
+	m.loginAPIKeyCalls++
+	m.lastAPIKeyReq = req
+	if m.loginAPIKeyErr != nil {
+		return m.loginAPIKeyErr
+	}
+	if len(req.MasterPassword) == 0 || req.ClientID == "" || req.ClientSecret == "" {
 		return api.ErrUnauthorized
 	}
-	if string(req.MasterPassword) != m.password {
-		return crypto.ErrInvalidMAC
-	}
 	m.status = state.StatusUnlocked
+	return nil
+}
+
+func (m *mockVaultService) LoginSSO(_ context.Context, req state.SSOLoginRequest) error {
+	m.mu.Lock()
+	m.lastSSOLogin = req
+	m.logins++
+	if m.ssoErr != nil {
+		err := m.ssoErr
+		m.mu.Unlock()
+		return err
+	}
+	if req.Code == "" || req.CodeVerifier == "" {
+		m.mu.Unlock()
+		return api.ErrUnauthorized
+	}
+	wantProvider := m.twoFactorProvider
+	if wantProvider == 0 {
+		wantProvider = api.TwoFactorEmail
+	}
+	if m.twoFactorCode != "" && (req.TwoFactorProvider != wantProvider || req.TwoFactorCode != m.twoFactorCode) {
+		if req.TwoFactorCode != "" {
+			msg := m.rejectMessage
+			if msg == "" {
+				msg = "Invalid TOTP code"
+			}
+			m.mu.Unlock()
+			return &api.APIError{StatusCode: 400, Message: msg}
+		}
+		offered := m.twoFactorOffered
+		if offered == nil {
+			offered = []api.TwoFactorProvider{api.TwoFactorAuthenticator, api.TwoFactorEmail}
+		}
+		m.mu.Unlock()
+		return &api.TwoFactorRequiredError{Challenge: api.TwoFactorChallenge{
+			Providers:               offered,
+			Email:                   "idp-alice@example.com",
+			SSOEmail2FASessionToken: "mock-sso-email-token",
+			ProviderData: map[api.TwoFactorProvider]json.RawMessage{
+				api.TwoFactorEmail:   json.RawMessage(`{"Email":"a***@example.com"}`),
+				api.TwoFactorYubiKey: json.RawMessage(`{"Nfc":false}`),
+			},
+		}}
+	}
+	m.status = state.StatusLocked
+	committed := m.ssoCommitted
+	m.mu.Unlock()
+	if committed != nil {
+		committed <- struct{}{}
+		<-committed
+	}
 	return nil
 }
 
@@ -177,6 +257,32 @@ func (m *mockVaultService) SendEmailTwoFactorCode(_ context.Context, req state.L
 		return api.ErrUnauthorized
 	}
 	m.emailSends++
+	return nil
+}
+
+func (m *mockVaultService) SendEmailTwoFactorCodeSSO(_ context.Context, _, email, ssoSessionToken string) error {
+	m.mu.RLock()
+	gate := m.emailGate
+	m.mu.RUnlock()
+	if gate != nil {
+		<-gate
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ssoEmailAddr = email
+	m.ssoEmailToken = ssoSessionToken
+	m.ssoEmailSends++
+	m.emailSends++
+	return nil
+}
+
+func (m *mockVaultService) ResendNewDeviceOTP(_ context.Context, req state.LoginRequest) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if string(req.MasterPassword) != m.password {
+		return api.ErrUnauthorized
+	}
+	m.newDeviceSends++
 	return nil
 }
 
@@ -240,7 +346,64 @@ func (m *mockVaultService) Search(query string, filter state.SearchFilter) []sta
 	if m.status != state.StatusUnlocked {
 		return nil
 	}
-	return state.SearchCiphersWith(m.ciphers, query, filter, nil, m.isReadOnlyLocked)
+	if len(filter.Quick) > 0 {
+		return state.SearchCiphers(m.ciphers, query, filter)
+	}
+	q := strings.ToLower(strings.TrimSpace(query))
+	var out []state.CipherSummary
+	for _, id := range m.order {
+		c := m.ciphers[id]
+		if c == nil {
+			continue
+		}
+		deleted := c.DeletedDate != nil
+		if filter.Category == state.FilterTrash {
+			if !deleted {
+				continue
+			}
+		} else if deleted {
+			continue
+		} else if (filter.Category == state.FilterArchive) != (c.ArchivedDate != nil) {
+			continue
+		}
+		if filter.Category == state.FilterFavorites && !c.Favorite {
+			continue
+		}
+		if filter.Type != nil && c.Type != *filter.Type {
+			continue
+		}
+		if filter.CollectionID != "" && !slices.Contains(c.CollectionIDs, filter.CollectionID) {
+			continue
+		}
+		if q != "" && !strings.Contains(strings.ToLower(c.Name), q) {
+			continue
+		}
+		sub := ""
+		hasTOTP, hasPasskey := false, false
+		if c.Login != nil {
+			sub = c.Login.Username
+			hasTOTP = strings.TrimSpace(c.Login.TOTP) != ""
+			hasPasskey = len(c.Login.Fido2Credentials) > 0
+		}
+		out = append(out, state.CipherSummary{
+			HasPasskey: hasPasskey,
+			ID:         c.ID,
+			Type:       c.Type,
+			FolderID:   c.FolderID,
+			Favorite:   c.Favorite,
+			Deleted:    deleted,
+			Archived:   c.ArchivedDate != nil,
+			Name:       c.Name,
+			Subtitle:   sub,
+			HasTOTP:    hasTOTP,
+			Reprompt:   c.Reprompt,
+			URIs:       loginURIs(c),
+
+			OrganizationID: c.OrganizationID,
+			CollectionIDs:  c.CollectionIDs,
+		})
+	}
+	return out
 }
 
 func (m *mockVaultService) GetCipher(id string) (*state.Cipher, error) {
@@ -289,15 +452,13 @@ func (m *mockVaultService) SaveCipher(_ context.Context, c *state.Cipher) (*stat
 func (m *mockVaultService) SoftDeleteCipher(_ context.Context, id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if c, ok := m.ciphers[id]; ok {
-		now := time.Now()
-		c.DeletedDate = &now
-		return nil
+	c, ok := m.ciphers[id]
+	if !ok {
+		return state.ErrCipherNotFound
 	}
-	if m.removeUnreadableLocked(id) {
-		return nil
-	}
-	return state.ErrCipherNotFound
+	now := time.Now()
+	c.DeletedDate = &now
+	return nil
 }
 
 func (m *mockVaultService) RestoreCipher(_ context.Context, id string) error {
@@ -311,190 +472,22 @@ func (m *mockVaultService) RestoreCipher(_ context.Context, id string) error {
 	return nil
 }
 
+func (m *mockVaultService) MoveCiphers(_ context.Context, ids []string, folderID *string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, id := range ids {
+		if c, ok := m.ciphers[id]; ok {
+			c.FolderID = folderID
+		}
+	}
+	return nil
+}
+
 func (m *mockVaultService) HardDeleteCipher(_ context.Context, id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.ciphers, id)
-	m.removeUnreadableLocked(id)
 	return nil
-}
-
-func (m *mockVaultService) isReadOnlyLocked(c *state.Cipher) bool {
-	if c.ReadOnly {
-		return true
-	}
-	if len(c.CollectionIDs) == 0 || len(m.collections) == 0 {
-		return false
-	}
-	known := 0
-	for _, id := range c.CollectionIDs {
-		idx := slices.IndexFunc(m.collections, func(col state.Collection) bool { return col.ID == id })
-		if idx < 0 {
-			continue
-		}
-		if !m.collections[idx].ReadOnly {
-			return false
-		}
-		known++
-	}
-	return known > 0
-}
-
-func (m *mockVaultService) prepareMockBulk(ctx context.Context, op string, ids []string) ([]string, error) {
-	m.mu.RLock()
-	gate := m.batchGate
-	m.mu.RUnlock()
-	if gate != nil {
-		select {
-		case <-gate:
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		}
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.status != state.StatusUnlocked {
-		return nil, state.ErrLocked
-	}
-	if m.localOnly {
-		return nil, state.ErrSignInRequired
-	}
-	if m.bulkErr != nil {
-		return nil, m.bulkErr
-	}
-	seen := make(map[string]bool, len(ids))
-	unique := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
-		c, ok := m.ciphers[id]
-		if !ok {
-			return nil, state.ErrCipherNotFound
-		}
-		if m.isReadOnlyLocked(c) {
-			return nil, state.ErrReadOnlyCipher
-		}
-		unique = append(unique, id)
-	}
-	m.bulkCalls = append(m.bulkCalls, fmt.Sprintf("%s:%s", op, strings.Join(unique, ",")))
-	return unique, nil
-}
-
-func (m *mockVaultService) BulkSoftDelete(ctx context.Context, ids []string) error {
-	unique, err := m.prepareMockBulk(ctx, "soft-delete", ids)
-	if err != nil {
-		return err
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	now := time.Now()
-	for _, id := range unique {
-		ts := now
-		m.ciphers[id].DeletedDate = &ts
-	}
-	if m.localCopyFails {
-		return &state.LocalCopyError{Err: errors.New("disk full")}
-	}
-	return nil
-}
-
-func (m *mockVaultService) BulkMoveFolder(ctx context.Context, ids []string, folderID *string) error {
-	unique, err := m.prepareMockBulk(ctx, "move", ids)
-	if err != nil {
-		return err
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	var target *string
-	if folderID != nil && *folderID != "" {
-		v := *folderID
-		target = &v
-	}
-	for _, id := range unique {
-		if target == nil {
-			m.ciphers[id].FolderID = nil
-		} else {
-			v := *target
-			m.ciphers[id].FolderID = &v
-		}
-	}
-	if m.localCopyFails {
-		return &state.LocalCopyError{Err: errors.New("disk full")}
-	}
-	return nil
-}
-
-func (m *mockVaultService) BulkRestore(ctx context.Context, ids []string, targetFolderID *string) error {
-	tag := "restore"
-	if targetFolderID != nil {
-		tag = "restore:" + *targetFolderID
-	}
-	unique, err := m.prepareMockBulk(ctx, tag, ids)
-	if err != nil {
-		return err
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for _, id := range unique {
-		m.ciphers[id].DeletedDate = nil
-		if targetFolderID != nil {
-			if *targetFolderID == "" {
-				m.ciphers[id].FolderID = nil
-			} else {
-				v := *targetFolderID
-				m.ciphers[id].FolderID = &v
-			}
-		}
-	}
-	if m.localCopyFails {
-		return &state.LocalCopyError{Err: errors.New("disk full")}
-	}
-	return nil
-}
-
-func (m *mockVaultService) BulkHardDelete(ctx context.Context, ids []string) error {
-	unique, err := m.prepareMockBulk(ctx, "hard-delete", ids)
-	if err != nil {
-		return err
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for _, id := range unique {
-		delete(m.ciphers, id)
-		m.removeUnreadableLocked(id)
-	}
-	if m.localCopyFails {
-		return &state.LocalCopyError{Err: errors.New("disk full")}
-	}
-	return nil
-}
-
-func (m *mockVaultService) removeUnreadableLocked(id string) bool {
-	removed := false
-	nextIDs := m.unreadable[:0]
-	for _, u := range m.unreadable {
-		if u == id {
-			removed = true
-			continue
-		}
-		nextIDs = append(nextIDs, u)
-	}
-	m.unreadable = nextIDs
-	nextDetails := m.unreadableDetails[:0]
-	for _, d := range m.unreadableDetails {
-		if d.ID == id {
-			removed = true
-			continue
-		}
-		nextDetails = append(nextDetails, d)
-	}
-	m.unreadableDetails = nextDetails
-	return removed
 }
 
 func (m *mockVaultService) Account() state.Account {
@@ -537,31 +530,22 @@ func (m *mockVaultService) UnreadableDetails() []state.UnreadableItem {
 		copy(out, m.unreadableDetails)
 		return out
 	}
-	out := make([]state.UnreadableItem, 0, len(m.unreadable))
-	for _, id := range m.unreadable {
-		out = append(out, state.UnreadableItem{ID: id, Reason: "Could not decrypt"})
+	if len(m.unreadable) == 0 {
+		return nil
+	}
+	out := make([]state.UnreadableItem, len(m.unreadable))
+	for i, id := range m.unreadable {
+		out[i] = state.UnreadableItem{ID: id, Reason: "Unsupported v2 sealed blob cipher format"}
 	}
 	return out
 }
 
-func (m *mockVaultService) RefetchCipher(_ context.Context, id string) (*state.Cipher, error) {
+func (m *mockVaultService) RefetchCipher(ctx context.Context, id string) (*state.Cipher, error) {
 	m.mu.RLock()
 	fn := m.refetchFn
 	m.mu.RUnlock()
 	if fn != nil {
-		c, err := fn(id)
-		if err != nil {
-			return nil, err
-		}
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		if _, exists := m.ciphers[c.ID]; !exists {
-			m.order = append(m.order, c.ID)
-		}
-		cp := *c
-		m.ciphers[c.ID] = &cp
-		m.removeUnreadableLocked(c.ID)
-		return c, nil
+		return fn(ctx, id)
 	}
 	return m.GetCipher(id)
 }
@@ -629,7 +613,11 @@ func (m *mockVaultService) EmptyTrash(_ context.Context, sel state.TrashSelectio
 	defer m.mu.Unlock()
 	res := state.TrashResult{ReadOnly: sel.ReadOnly}
 	for _, it := range sel.Items {
-		if c, ok := m.ciphers[it.ID]; !ok || c.DeletedDate == nil {
+		c, ok := m.ciphers[it.ID]
+		// As the service, an item no longer in Trash at the confirmed
+		// revision is kept.
+		if !ok || c.DeletedDate == nil || (c.RevisionDate == nil) != (it.RevisionDate == nil) ||
+			c.RevisionDate != nil && !c.RevisionDate.Equal(*it.RevisionDate) {
 			res.Skipped++
 			continue
 		}
@@ -754,6 +742,63 @@ func TestLoginTwoFactorEmailVerify(t *testing.T) {
 	svc.mu.RUnlock()
 	if sends != 1 {
 		t.Fatalf("email sends = %d, want 1", sends)
+	}
+	if len(releases) == 0 || !releases[len(releases)-1] {
+		t.Fatalf("secure input not force-released after login: %v", releases)
+	}
+}
+
+func TestLoginNewDeviceVerification(t *testing.T) {
+	svc := newMockVaultService(state.StatusLoggedOut)
+	svc.newDeviceCode = "424242"
+	var releases []bool
+	var model *AppModel
+
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		model = NewAppModel(cx, svc, PlatformHooks{ReleaseSecureInput: func(force bool) { releases = append(releases, force) }})
+		model.MainWinVisible.Set(true)
+		return MainWindowView(cx, model)
+	}, nsgotest.Size(980, 720))
+
+	app.Type("id:login-server", "https://vault.example.com")
+	app.Type("id:login-email", "alice@example.com")
+	app.Type("id:login-password", "master-password")
+	app.Press("id:login-submit")
+	app.WaitFor("id:newdevice-screen", 2*time.Second)
+	app.Find("text:Your server doesn’t recognize this device. Enter the code sent to alice@example.com.")
+
+	app.Press("id:newdevice-verify")
+	app.WaitFor("text:Enter the verification code.", 2*time.Second)
+
+	app.Press("id:newdevice-resend")
+	app.WaitFor("text:A verification code was sent to alice@example.com.", 2*time.Second)
+
+	app.Type("id:newdevice-code", "111111")
+	app.Press("id:newdevice-verify")
+	app.WaitFor("text:Invalid or expired verification code. Check the code, or choose Resend Code to get a new one.", 2*time.Second)
+	if got := model.TwoFactorCode.Get(); got != "" {
+		t.Fatalf("code field after a wrong code = %q", got)
+	}
+
+	// Back to Sign In leaves the step; signing in again returns to it.
+	n := len(releases)
+	app.Press("id:newdevice-back")
+	app.WaitFor("id:login-screen", 2*time.Second)
+	if len(releases) == n || !releases[len(releases)-1] {
+		t.Fatalf("secure input not released on Back to Sign In: %v", releases)
+	}
+	app.Press("id:login-submit")
+	app.WaitFor("id:newdevice-screen", 2*time.Second)
+
+	app.Type("id:newdevice-code", "424 242")
+	app.Press("id:newdevice-verify")
+	app.WaitFor("id:vault-shell", 2*time.Second)
+
+	svc.mu.RLock()
+	sends, last := svc.newDeviceSends, svc.lastLogin
+	svc.mu.RUnlock()
+	if sends != 1 || last.NewDeviceOTP != "424242" || last.TwoFactorCode != "" {
+		t.Fatalf("resends = %d, last login = %+v", sends, last)
 	}
 	if len(releases) == 0 || !releases[len(releases)-1] {
 		t.Fatalf("secure input not force-released after login: %v", releases)
@@ -941,6 +986,17 @@ func TestLockOnSleepPreferenceAndSystemEvent(t *testing.T) {
 	}
 }
 
+func loginURIs(c *state.Cipher) []string {
+	if c.Login == nil {
+		return nil
+	}
+	out := make([]string, 0, len(c.Login.URIs))
+	for _, u := range c.Login.URIs {
+		out = append(out, u.URI)
+	}
+	return out
+}
+
 func TestSidebarCollectionsFilterItems(t *testing.T) {
 	personal := newMockVaultService(state.StatusUnlocked)
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -990,7 +1046,11 @@ func (m *mockVaultService) DownloadAttachment(_ context.Context, cipherID, attac
 	}
 	for _, a := range c.Attachments {
 		if a.ID == attachmentID {
-			return []byte("contents of " + a.FileName), a.FileName, nil
+			data := []byte("contents of " + a.FileName)
+			if m.downloaded != nil {
+				m.downloaded <- data
+			}
+			return data, a.FileName, nil
 		}
 	}
 	return nil, "", state.ErrAttachmentNotFound

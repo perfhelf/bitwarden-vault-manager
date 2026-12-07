@@ -1,15 +1,19 @@
 package ui
 
 import (
+	"math"
+
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
 )
 
 func TwoFactorView(cx *core.Scope, m *AppModel, prompt *TwoFactorPrompt) core.Node {
 	emailSelected := func() bool { return m.TwoFactorProvider.Get() == api.TwoFactorEmail }
+	yubiKeySelected := func() bool { return m.TwoFactorProvider.Get() == api.TwoFactorYubiKey }
 	busy := m.LoginBusy.Get
 
 	body := []core.Node{
@@ -17,37 +21,30 @@ func TwoFactorView(cx *core.Scope, m *AppModel, prompt *TwoFactorPrompt) core.No
 			Class: "items-center gap-2.5 pb-1",
 			Children: []core.Node{
 				twoFactorEmblem(),
-				core.Text{Class: "mt-1.5 text-[19px] font-semibold text-gv-fg", Content: m.T("twofactor.title")},
+				core.Text{Class: "mt-1.5 text-[19px] font-semibold text-gv-fg", Content: locales.TwoFactorTitle(cx)},
 				core.Text{
 					Class: "text-[12.5px] text-gv-fg2 text-center",
 					ContentFunc: func() string {
+						if yubiKeySelected() {
+							return locales.TwoFactorEnterYubiKey(cx)
+						}
 						if emailSelected() {
 							if prompt.EmailHint != "" {
-								return m.Tf("twofactor.subtitle.email_hint", prompt.EmailHint)
+								return locales.TwoFactorEnterEmailCodeTo(cx, prompt.EmailHint)
 							}
-							return m.T("twofactor.subtitle.email")
+							return locales.TwoFactorEnterEmailCode(cx)
 						}
-						return m.T("twofactor.subtitle.authenticator")
+						return locales.TwoFactorEnterAuthenticatorCode(cx)
 					},
 				},
 			},
 		},
 	}
 
-	if prompt.Has(api.TwoFactorAuthenticator) && prompt.Has(api.TwoFactorEmail) {
+	if len(prompt.Providers) > 1 {
 		body = append(body, core.View{
-			Class: "items-center",
-			Children: []core.Node{
-				ui.ToggleGroup{
-					TestID:   "twofactor-providers",
-					Label:    m.T("twofactor.method_label"),
-					Disabled: busy,
-					Children: []core.Node{
-						providerToggle(m, "twofactor-provider-authenticator", api.TwoFactorAuthenticator, lucide.Smartphone),
-						providerToggle(m, "twofactor-provider-email", api.TwoFactorEmail, lucide.Mail),
-					},
-				},
-			},
+			Class:    "items-center",
+			Children: []core.Node{twoFactorMethodPicker(cx, m, prompt.Providers)},
 		})
 	}
 
@@ -55,26 +52,31 @@ func TwoFactorView(cx *core.Scope, m *AppModel, prompt *TwoFactorPrompt) core.No
 		core.View{
 			Class: "gap-3",
 			Children: []core.Node{
-				formField(m.T("common.verification_code"), authInput(base.Input{
-					TestID:        "twofactor-code",
-					Class:         "font-mono",
-					Placeholder:   "123456",
-					NoAutoCorrect: true,
-					AutoFocus:     true,
-					MaxLength:     12,
-					Value:         m.TwoFactorCode.Get,
-					OnChange:      m.TwoFactorCode.Set,
-					OnSubmit:      func(string) { m.VerifyTwoFactor() },
-					Disabled:      busy,
-					Style:         core.Style{FontSize: 15, LetterSpacing: 2},
-				})),
+				core.Dynamic(func(cx *core.Scope) core.Node {
+					if yubiKeySelected() {
+						return formField(locales.VerificationCode(cx), yubiKeyInput(m))
+					}
+					return formField(locales.VerificationCode(cx), authInput(base.Input{
+						TestID:        "twofactor-code",
+						Class:         "font-mono",
+						Placeholder:   "123456",
+						NoAutoCorrect: true,
+						AutoFocus:     true,
+						MaxLength:     12,
+						Value:         m.TwoFactorCode.Get,
+						OnChange:      m.TwoFactorCode.Set,
+						OnSubmit:      func(string) { m.VerifyTwoFactor() },
+						Disabled:      busy,
+						Style:         core.Style{FontSize: 15, LetterSpacing: 2},
+					}))
+				}),
 				core.Show{
 					When: emailSelected,
 					Then: func(cx *core.Scope) core.Node { return emailCodeRow(m) },
 				},
 				ui.Checkbox{
 					TestID:   "twofactor-remember",
-					Text:     m.T("twofactor.remember_device"),
+					Text:     locales.RememberDevice(cx),
 					Checked:  m.TwoFactorRemember.Get,
 					OnChange: m.TwoFactorRemember.Set,
 					Disabled: busy,
@@ -90,7 +92,7 @@ func TwoFactorView(cx *core.Scope, m *AppModel, prompt *TwoFactorPrompt) core.No
 			Children: []core.Node{
 				ui.Button{
 					TestID:  "twofactor-verify",
-					Text:    m.T("common.verify"),
+					Text:    locales.Verify(cx),
 					Variant: ui.ButtonPrimary,
 					Size:    ui.SizeLarge,
 					Busy:    busy,
@@ -99,7 +101,7 @@ func TwoFactorView(cx *core.Scope, m *AppModel, prompt *TwoFactorPrompt) core.No
 				},
 				ui.Button{
 					TestID:   "twofactor-back",
-					Text:     m.T("twofactor.back_to_sign_in"),
+					Text:     locales.BackToSignIn(cx),
 					Variant:  ui.ButtonGhost,
 					Disabled: busy,
 					Style:    core.Style{Width: core.Pct(100)},
@@ -108,13 +110,123 @@ func TwoFactorView(cx *core.Scope, m *AppModel, prompt *TwoFactorPrompt) core.No
 			},
 		},
 	)
-	return authScreen(m, "twofactor-screen", body, m.T("twofactor.footnote"))
+	return authScreen("twofactor-screen", body, locales.TwoFactorFootnote(cx))
 }
 
-func providerToggle(m *AppModel, testID string, p api.TwoFactorProvider, glyph func() *core.SVG) core.Node {
+// yubiKeyInput takes the OTP a YubiKey types when touched. The key ends
+// it with Enter, which submits. As in Bitwarden's clients the field is
+// masked, so macOS holds Secure Event Input while it has the focus; it is
+// released on blur, submit and Back to Sign In, as for the master password.
+func yubiKeyInput(m *AppModel) core.Node {
+	return authInput(base.Input{
+		TestID:         "twofactor-code",
+		Class:          "font-mono",
+		Masked:         true,
+		NoAutoCorrect:  true,
+		AutoCapitalize: core.AutoCapitalizeNone,
+		AutoFocus:      true,
+		MaxLength:      64,
+		Value:          m.TwoFactorCode.Get,
+		OnChange:       m.TwoFactorCode.Set,
+		OnSubmit:       func(string) { m.VerifyTwoFactor() },
+		OnBlur:         settleSecureInput,
+		Disabled:       m.LoginBusy.Get,
+	})
+}
+
+// twoFactorMethod is how the method picker shows one method.
+type twoFactorMethod struct {
+	provider api.TwoFactorProvider
+	id       string
+	glyph    func() *core.SVG
+}
+
+func twoFactorMethodOf(p api.TwoFactorProvider) (twoFactorMethod, bool) {
+	switch p {
+	case api.TwoFactorAuthenticator:
+		return twoFactorMethod{p, "authenticator", lucide.Smartphone}, true
+	case api.TwoFactorEmail:
+		return twoFactorMethod{p, "email", lucide.Mail}, true
+	case api.TwoFactorYubiKey:
+		return twoFactorMethod{p, "yubikey", lucide.Usb}, true
+	}
+	return twoFactorMethod{}, false
+}
+
+// authCardContentWidth is the width inside the sign-in card: its
+// w-[380px] less px-8 on each side and the 1 pt border (authScreen).
+const authCardContentWidth core.Points = 380 - 2*32 - 2*1
+
+// ToggleButton's metrics (nsgo ui/togglebutton.go): 14 pt padding on each
+// side, a 1 pt border, a 14 pt icon and a 6 pt gap before 13 pt text; a
+// ToggleGroup puts 4 pt between its buttons.
+const (
+	toggleButtonChrome core.Points = 2*14 + 2*1 + 14 + 6
+	toggleGroupGap     core.Points = 4
+	toggleButtonText   core.Points = 13
+)
+
+// segmentedWidth is how wide a ToggleGroup of labels lays out.
+func segmentedWidth(cx *core.Scope, labels []string) core.Points {
+	var w core.Points
+	for i, label := range labels {
+		if i > 0 {
+			w += toggleGroupGap
+		}
+		text := cx.MeasureText(label, core.Font{Size: toggleButtonText, Weight: ui.Regular}).Width
+		w += core.Points(math.Ceil(float64(text))) + toggleButtonChrome
+	}
+	return w
+}
+
+// twoFactorMethodPicker chooses between the methods offered: a segmented
+// control while its buttons fit the card in the current language, and a
+// popup menu, full width, when they would not. Both are one keyboard stop
+// that screen readers name "Verification method".
+func twoFactorMethodPicker(cx *core.Scope, m *AppModel, providers []api.TwoFactorProvider) core.Node {
+	var methods []twoFactorMethod
+	var labels []string
+	for _, p := range providers {
+		if meth, ok := twoFactorMethodOf(p); ok {
+			methods = append(methods, meth)
+			labels = append(labels, twoFactorProviderName(cx, p))
+		}
+	}
+	if segmentedWidth(cx, labels) <= authCardContentWidth {
+		toggles := make([]core.Node, len(methods))
+		for i, meth := range methods {
+			toggles[i] = providerToggle(m, "twofactor-provider-"+meth.id, labels[i], meth.provider, meth.glyph)
+		}
+		return ui.ToggleGroup{
+			TestID:   "twofactor-providers",
+			Label:    locales.TwoFactorMethod(cx),
+			Disabled: m.LoginBusy.Get,
+			Children: toggles,
+		}
+	}
+	options := make([]ui.Option[api.TwoFactorProvider], len(methods))
+	for i, meth := range methods {
+		options[i] = ui.Option[api.TwoFactorProvider]{
+			Value:   meth.provider,
+			Label:   labels[i],
+			Leading: icon(meth.glyph(), 14, "text-gv-fg2"),
+		}
+	}
+	return ui.Select[api.TwoFactorProvider]{
+		TestID:   "twofactor-method",
+		Label:    locales.TwoFactorMethod(cx),
+		Options:  options,
+		Value:    m.TwoFactorProvider.Get,
+		OnChange: m.SelectTwoFactorProvider,
+		Disabled: m.LoginBusy.Get,
+		Style:    core.Style{Width: core.Pct(100), Height: core.Pt(authFieldHeight)},
+	}
+}
+
+func providerToggle(m *AppModel, testID, text string, p api.TwoFactorProvider, glyph func() *core.SVG) core.Node {
 	return ui.ToggleButton{
 		TestID:   testID,
-		Text:     m.twoFactorProviderLabel(p),
+		Text:     text,
 		Icon:     glyph,
 		On:       func() bool { return m.TwoFactorProvider.Get() == p },
 		OnChange: func(bool) { m.SelectTwoFactorProvider(p) },
@@ -130,9 +242,9 @@ func emailCodeRow(m *AppModel) core.Node {
 				ContentFunc: func() string { return m.TwoFactorNotice.Get() },
 			},
 			core.Dynamic(func(cx *core.Scope) core.Node {
-				text := m.T("twofactor.send_code")
+				text := locales.SendCode(cx)
 				if m.TwoFactorNotice.Get() != "" {
-					text = m.T("twofactor.resend_code")
+					text = locales.ResendCode(cx)
 				}
 				return ui.Button{
 					TestID:   "twofactor-send-email",
@@ -148,7 +260,10 @@ func emailCodeRow(m *AppModel) core.Node {
 	}
 }
 
-func twoFactorEmblem() core.Node {
+func twoFactorEmblem() core.Node { return codeEmblem(lucide.ShieldCheck) }
+
+// codeEmblem is the badge over a sign-in step that asks for a code.
+func codeEmblem(glyph func() *core.SVG) core.Node {
 	const size core.Points = 56
 	return core.View{
 		Style: core.Style{
@@ -162,7 +277,7 @@ func twoFactorEmblem() core.Node {
 			},
 		},
 		Children: []core.Node{
-			core.Icon{SVG: lucide.ShieldCheck(), Style: core.Style{Width: core.Pt(size * 0.5), Height: core.Pt(size * 0.5), Color: core.RGB(0xffffff)}},
+			core.Icon{SVG: glyph(), Style: core.Style{Width: core.Pt(size * 0.5), Height: core.Pt(size * 0.5), Color: core.RGB(0xffffff)}},
 		},
 	}
 }

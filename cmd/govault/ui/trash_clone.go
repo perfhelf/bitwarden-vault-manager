@@ -6,6 +6,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
@@ -23,16 +24,12 @@ func (m *AppModel) EmptyTrash(cx *core.Scope) {
 	if n == 0 {
 		return
 	}
-	msgKey := "trash.empty_message_many"
-	if n == 1 {
-		msgKey = "trash.empty_message_one"
-	}
 	cx.ShowAlert(core.AlertConfig{
-		Title:   m.T("trash.empty_title"),
-		Message: m.Tf(msgKey, n),
+		Title:   locales.EmptyTrashTitle(cx),
+		Message: locales.EmptyTrashMessage(cx, n),
 		Actions: []core.AlertAction{
-			{Label: m.T("common.cancel"), Role: core.AlertCancel},
-			{Label: m.T("trash.empty_action"), Role: core.AlertDestructive},
+			{Label: locales.Cancel(cx), Role: core.AlertCancel},
+			{Label: locales.EmptyTrash(cx), Role: core.AlertDestructive},
 		},
 		Cancelable: true,
 	}, func(idx int) {
@@ -53,19 +50,19 @@ func (m *AppModel) EmptyTrash(cx *core.Scope) {
 				m.RefreshVaultData()
 				var notes []string
 				if res.ReadOnly > 0 {
-					notes = append(notes, m.Tf("trash.readonly_kept", res.ReadOnly))
+					notes = append(notes, locales.TrashReadOnlyKept(cx, res.ReadOnly))
 				}
 				if res.Skipped > 0 {
-					notes = append(notes, m.Tf("trash.changed_kept", res.Skipped))
+					notes = append(notes, locales.TrashChangedKept(cx, res.Skipped))
 				}
 				desc := strings.Join(notes, " ")
 				switch {
 				case err != nil && res.Deleted == 0:
-					m.ShowToast(ui.ToastError, m.T("trash.empty_failed"), m.friendlyError(err))
+					m.ShowToast(ui.ToastError, locales.EmptyTrashFailed(cx), m.errorText(err))
 				case err != nil:
-					m.ShowToast(ui.ToastWarning, m.Tf("trash.deleted_partial", res.Deleted), m.Tf("trash.delete_partial_desc", m.friendlyError(err)))
+					m.ShowToast(ui.ToastWarning, locales.TrashPartlyDeleted(cx, res.Deleted), locales.TrashSomeNotDeleted(cx, m.errorText(err)))
 				default:
-					m.ShowToast(ui.ToastInfo, m.T("trash.emptied"), desc)
+					m.ShowToast(ui.ToastInfo, locales.TrashEmptied(cx), desc)
 				}
 			})
 		}()
@@ -86,7 +83,7 @@ func (m *AppModel) CloneActive(cx *core.Scope) {
 		return
 	}
 	m.ResetIdleTimer()
-	m.GateReprompt(cx, c, m.T("reprompt.action.clone_item"), func() {
+	m.GateReprompt(cx, c, RepromptCloneItem, func() {
 		if cur := m.ActiveCipher.Get(); cur == nil || cur.ID != c.ID {
 			return
 		}
@@ -106,7 +103,7 @@ func (m *AppModel) CloneActive(cx *core.Scope) {
 		src.EncryptedByKeyID = nil
 		src.ReadOnly = false
 		src.HidePassword = false
-		src.Name = m.Tf("clone.copy_name", c.Name)
+		src.Name = locales.CloneName(cx, c.Name)
 		// A passkey belongs to one item; Bitwarden does not copy it either.
 		hadPasskey := false
 		if c.Login != nil {
@@ -123,7 +120,7 @@ func (m *AppModel) CloneActive(cx *core.Scope) {
 		m.EditError.Set("")
 		m.EditMode.Set(true)
 		if hadPasskey {
-			m.ShowToast(ui.ToastInfo, m.T("clone.passkey_notice_title"), m.T("clone.passkey_notice_desc"))
+			m.ShowToast(ui.ToastInfo, locales.PasskeysNotCopied(cx), locales.PasskeysNotCopiedDetail(cx))
 		}
 	})
 }

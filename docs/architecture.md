@@ -9,7 +9,7 @@ Deliver a fast, low-memory, zero-CGO native desktop client for self-hosted Vault
 - **Mobile apps (iOS / Android)**: Official Bitwarden mobile apps are already native Swift/Kotlin + Rust SDK with deep OS AutoFill and Passkey integration. GoVault focuses on replacing the heavy Electron desktop client.
 - **Browser extension replacement**: Official browser extensions remain the recommended tool for in-browser autofill; both connect to the same Vaultwarden server.
 - **OS-level FIDO2/Passkey provider & SSH Agent (in MVP)**: Deferred out of MVP; SSH Agent can be considered in a later phase.
-- **Enterprise-only features**: SSO, Key Connector, billing, directory connector, and Vaultwarden admin panel.
+- **Enterprise-only features**: Key Connector, Trusted Device Encryption, billing, directory connector, and Vaultwarden admin panel.
 - **Embedded SQLite database**: Explicitly excluded to keep zero-CGO cross-compilation, minimal binary size, and zero plaintext on disk.
 
 ## Scope and Constraints
@@ -19,7 +19,7 @@ Deliver a fast, low-memory, zero-CGO native desktop client for self-hosted Vault
 - **Performance & efficiency**: Fast startup/search and minimal CPU and memory footprint.
 - **macOS Touch ID**: Fingerprint (Touch ID) unlock supported on macOS.
 - **Storage**: No SQLite database; atomic encrypted JSON snapshots on disk and in-memory search.
-- **Authentication**: Email + master password, plus two-step login with an authenticator app (provider `0`) or email codes (provider `1`) and an optional remembered device. Other providers (WebAuthn, YubiKey, Duo) show a clear unsupported message.
+- **Authentication**: Email + master password and browser-based OAuth2 + PKCE (`S256`) SSO (via a `http://localhost:8065..8070` loopback callback, requiring Vaultwarden 1.37.4+ or Bitwarden Cloud/Self-hosted for desktop, followed by master password unlock for accounts with a master password; Key Connector and Trusted Device Encryption are not supported yet), plus two-step login with an authenticator app (provider `0`), email codes (provider `1`) or a YubiKey OTP (provider `3`, the 44-character modhex code the key types, checked for shape before it is sent) and an optional remembered device. When several are offered, the default follows Bitwarden's priority: YubiKey, then authenticator, then email. Other providers (WebAuthn, Duo) show a clear unsupported message. Bitwarden's new device verification is supported too: an account without two-step login signing in from a device the server does not know is asked for a code emailed to it, with Resend Code (`api.NewDeviceVerificationRequiredError`, `newDeviceOtp`).
 - **Vault scope**: Personal vault (Login, Secure Note, Card, Identity, Folders, Trash, TOTP codes, Password/Passphrase generator) and organization items in shared collections. Attachments and Sends are still planned.
 - **macOS concealed clipboard**: Included in MVP (`org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType`) so clipboard managers do not record copied secrets.
 - **No Quick Access panel**: The floating panel and global hotkey were dropped; the main window search (`Cmd+F`) covers that workflow.
@@ -160,16 +160,20 @@ govault/
 │   └── research/
 │       └── official-client-and-protocol.md
 ├── cmd/
-│   └── govault/
-│       ├── nsgo.yaml           # NSGo build manifest (co-located with package main for `go tool nsgo build ./cmd/govault`)
-│       ├── main.go
-│       ├── app.go              # menu bar icon, window lifecycle, updates
-│       ├── adapters.go         # NSGo Secrets/Biometric/Clipboard bridges
-│       ├── clipboard_darwin.go # concealed NSPasteboard helper (purego/objc)
-│       ├── secureinput_darwin.go # Secure Event Input release (purego)
-│       ├── sleeplock_darwin.go # sleep/screen-lock observers (purego/objc)
-│       └── ui/                 # Login/2FA, Lock, Vault, Editor, Generator, Settings, favicons
+│   ├── govault/
+│   │   ├── nsgo.yaml           # NSGo build manifest (co-located with package main for `go tool nsgo build ./cmd/govault`)
+│   │   ├── locales/            # UI message catalogs: en.yaml source, generated catalog_gen.go (see i18n.md)
+│   │   ├── main.go
+│   │   ├── app.go              # menu bar icon, window lifecycle, updates
+│   │   ├── adapters.go         # NSGo Secrets/Biometric/Clipboard bridges
+│   │   ├── clipboard_darwin.go # concealed NSPasteboard helper (purego/objc)
+│   │   ├── secureinput_darwin.go # Secure Event Input release (purego)
+│   │   ├── sleeplock_darwin.go # sleep/screen-lock observers (purego/objc)
+│   │   └── ui/                 # Login/2FA, Lock, Vault, Editor, Generator, Settings, favicons
+│   └── gv/                     # bw-compatible CLI (see cli-design.md)
 ├── internal/
+│   ├── cli/                    # gv commands, parsing, prompts and bw-shaped output
+│   ├── fakeserver/             # Bitwarden-compatible test server
 │   └── vaultcore/
 │       ├── crypto/             # KDF, HKDF, EncString, AES-CBC-HMAC, RSA, zeroize
 │       ├── api/                # HTTP client, auth, sync, cipher/folder endpoints
@@ -177,7 +181,10 @@ govault/
 │       ├── store/              # Store interface + atomic encrypted JSON store
 │       ├── state/              # Vault state machine, in-memory index, fuzzy search
 │       ├── totp/               # RFC 6238 TOTP
-│       └── gen/                # Password & passphrase generator
+│       ├── gen/                # Password & passphrase generator, fingerprint phrases
+│       ├── profile/            # gv's multi-process sign-in, sessions and cache
+│       ├── keyring/            # OS credential stores for gv
+│       └── privatefile/        # user-only files and atomic writes
 └── assets/
     └── Icon.png
 ```

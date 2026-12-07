@@ -39,7 +39,8 @@ func previewModel(cx *core.Scope) *AppModel {
 		p.AccountID = demo.AccountID
 		p.Email = demo.Email
 		p.ServerURL = demo.ServerURL
-		p.KDFSummary = demo.KDF
+		kdf := demo.KDF
+		p.KDF = &kdf
 		p.BiometricEnabled = true
 		p.AutoPromptBiometric = false
 		return p
@@ -141,4 +142,92 @@ func TestPreviewMainWindow(t *testing.T) {
 		m.SelectTwoFactorProvider(api.TwoFactorEmail)
 		m.TwoFactorNotice.Set("A verification code was sent to a***@northwind.dev.")
 	})
+	scene("15-newdevice-light", core.AppearanceLight, func() {
+		m.CancelTwoFactor()
+		m.NewDevice.Set(&NewDevicePrompt{Email: "alex@northwind.dev"})
+	})
+	scene("16-newdevice-resent-dark", core.AppearanceDark, func() {
+		m.TwoFactorNotice.Set("A verification code was sent to alex@northwind.dev.")
+	})
+	scene("17-health-duplicates-light", core.AppearanceLight, func() {
+		m.NewDevice.Set(nil)
+		_ = m.Core.UnlockWithUserKey(context.Background(), nil)
+		m.LockState.Set(state.StatusUnlocked)
+		// A second GitHub login with the same username, as an import can
+		// leave.
+		_, _ = m.Core.SaveCipher(context.Background(), &state.Cipher{
+			Type: api.CipherTypeLogin, Name: "GitHub (old)",
+			Login: &state.Login{Username: "alex-morgan", Password: "x7#Kq9!vLm2@Pz4w&Rt8", URIs: []state.LoginURI{{URI: "https://github.com"}}},
+		})
+		m.RefreshVaultData()
+		m.HealthFilter.Set(HealthDuplicates)
+		m.Route.Set(RouteHealth)
+	})
+	selectThree := func() {
+		m.SetSidebarFilter(state.SearchFilter{Category: state.FilterAll})
+		ids := []string{"c-github", "c-cloudflare", "c-apple"}
+		keys := make([]any, len(ids))
+		for i, id := range ids {
+			keys[i] = id
+		}
+		m.ListSelection.Set(keys...)
+		m.SelectedID.Set("")
+		m.ActiveCipher.Set(nil)
+	}
+	scene("18-selection-light", core.AppearanceLight, selectThree)
+	scene("19-selection-dark", core.AppearanceDark, selectThree)
+	scene("20-folder-picker-light", core.AppearanceLight, func() {
+		selectThree()
+		m.ChooseFolderForSelection()
+	})
+	scene("21-trash-confirm-dark", core.AppearanceDark, func() {
+		m.BulkDialog.Set(nil)
+		selectThree()
+		m.ConfirmTrashSelection()
+	})
+	// Vault Health's tiles in the languages with the longest labels.
+	health := func(lang string) func() {
+		return func() {
+			m.BulkDialog.Set(nil)
+			m.ClearSelection()
+			m.Scope.SetLocale(lang)
+			m.HealthFilter.Set(HealthAll)
+			m.Route.Set(RouteHealth)
+		}
+	}
+	scene("22-health-en-light", core.AppearanceLight, health("en"))
+	scene("23-health-de-light", core.AppearanceLight, health("de"))
+	scene("24-health-ru-dark", core.AppearanceDark, health("ru"))
+	inLocale := func(lang string, then func()) func() {
+		return func() {
+			m.BulkDialog.Set(nil)
+			m.Scope.SetLocale(lang)
+			then()
+		}
+	}
+	scene("25-folder-picker-dark", core.AppearanceDark, inLocale("en", func() {
+		selectThree()
+		m.ChooseFolderForSelection()
+	}))
+	scene("26-trash-confirm-light", core.AppearanceLight, inLocale("en", func() {
+		selectThree()
+		m.ConfirmTrashSelection()
+	}))
+	selectTrash := func() {
+		m.BulkDialog.Set(nil)
+		for _, id := range []string{"c-linear", "c-figma"} {
+			_ = m.Core.SoftDeleteCipher(context.Background(), id)
+		}
+		m.RefreshVaultData()
+		m.SetSidebarFilter(state.SearchFilter{Category: state.FilterTrash})
+		var keys []any
+		for _, it := range m.FilteredItems.Items() {
+			keys = append(keys, it.ID)
+		}
+		m.ListSelection.Set(keys...)
+	}
+	scene("27-trash-selection-light", core.AppearanceLight, inLocale("en", selectTrash))
+	scene("28-trash-selection-dark", core.AppearanceDark, inLocale("en", selectTrash))
+	scene("29-selection-de-light", core.AppearanceLight, inLocale("de", selectThree))
+	scene("30-selection-ru-dark", core.AppearanceDark, inLocale("ru", selectThree))
 }

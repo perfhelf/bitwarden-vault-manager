@@ -12,7 +12,8 @@ func TestServerLogoutClearsTheUnlockedUI(t *testing.T) {
 	svc := newMockVaultService(state.StatusUnlocked)
 	app, m, root := startSecurityApp(t, svc, PlatformHooks{})
 	app.Post(func() {
-		m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.AccountID = "acct-1"; p.BiometricEnabled = true; return p })
+		m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.AccountID = "acct-1"; return p })
+		m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.BiometricEnabled = true; return p })
 		m.StartCreateCipher(root)
 		m.MutateDraft(func(d *EditDraft) { d.Name = "Secret draft"; d.Password = "typed secret" })
 		m.openBackupDialog(BackupExport)

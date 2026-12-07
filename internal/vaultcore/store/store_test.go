@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -38,7 +39,7 @@ func TestFileStore_RoundTripPermissionsAndOverwrite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat snapshot failed: %v", err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o600 {
+	if perm := info.Mode().Perm(); runtime.GOOS != "windows" && perm != 0o600 {
 		t.Fatalf("file perm = %04o, want 0600", perm)
 	}
 

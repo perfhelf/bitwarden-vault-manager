@@ -13,8 +13,10 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
+	"github.com/txchen/govault/internal/vaultcore/privatefile"
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
@@ -43,7 +45,7 @@ func (m *AppModel) DownloadAttachment(cx *core.Scope, c *state.Cipher, att state
 	if !m.CanDownloadAttachments(c) || m.AttachmentBusy.Get() != "" {
 		return
 	}
-	m.GateReprompt(cx, c, m.T("reprompt.action.download_attachment"), func() {
+	m.GateReprompt(cx, c, RepromptDownloadAttachment, func() {
 		m.ResetIdleTimer()
 		m.AttachmentBusy.Set(att.ID)
 		gen := m.LockGeneration()
@@ -57,7 +59,7 @@ func (m *AppModel) DownloadAttachment(cx *core.Scope, c *state.Cipher, att state
 				}
 				m.AttachmentBusy.Set("")
 				if err != nil {
-					m.ShowToast(ui.ToastError, m.T("attachments.download_failed"), m.friendlyError(err))
+					m.ShowToast(ui.ToastError, locales.DownloadFailed(cx), m.errorText(err))
 					return
 				}
 				if name == "" {
@@ -67,7 +69,7 @@ func (m *AppModel) DownloadAttachment(cx *core.Scope, c *state.Cipher, att state
 					if err != nil || target.dir == "" || !m.StillUnlocked(gen) {
 						crypto.ZeroBytes(data)
 						if err != nil {
-							m.ShowToast(ui.ToastError, m.T("toast.save_failed"), err.Error())
+							m.ShowToast(ui.ToastError, locales.SaveFailed(cx), m.errorText(err))
 						}
 						return
 					}
@@ -76,9 +78,9 @@ func (m *AppModel) DownloadAttachment(cx *core.Scope, c *state.Cipher, att state
 						m.Scope.Post(func() {
 							switch {
 							case err != nil:
-								m.ShowToast(ui.ToastError, m.T("toast.save_failed"), err.Error())
+								m.ShowToast(ui.ToastError, locales.SaveFailed(cx), m.errorText(err))
 							case published:
-								m.ShowToast(ui.ToastSuccess, m.T("attachments.saved"), filepath.Base(path))
+								m.ShowToast(ui.ToastSuccess, locales.AttachmentSaved(cx), filepath.Base(path))
 							}
 						})
 					}()
@@ -100,10 +102,6 @@ type saveTarget struct {
 // target when the user cancelled. Without a native path-only dialog it asks
 // for a folder only.
 func (m *AppModel) chooseSavePath(cx *core.Scope, name string, done func(saveTarget, error)) {
-	m.chooseSavePathWithTitle(cx, name, m.T("attachments.save_title"), done)
-}
-
-func (m *AppModel) chooseSavePathWithTitle(cx *core.Scope, name, dirTitle string, done func(saveTarget, error)) {
 	name = filepath.Base(filepath.Clean("/" + name))
 	if name == "/" || name == "." {
 		name = "attachment"
@@ -120,7 +118,7 @@ func (m *AppModel) chooseSavePathWithTitle(cx *core.Scope, name, dirTitle string
 		})
 		return
 	}
-	cx.PickDirectories(core.PickDirectoriesOptions{Title: dirTitle, Button: m.T("attachments.save_button")}, func(dirs []core.Directory, err error) {
+	cx.PickDirectories(core.PickDirectoriesOptions{Title: locales.SaveAttachmentTitle(cx), Button: locales.SaveHere(cx)}, func(dirs []core.Directory, err error) {
 		if err != nil || len(dirs) == 0 || dirs[0].Path == "" {
 			done(saveTarget{}, err)
 			return
@@ -138,7 +136,7 @@ const maxSaveCandidates = 1000
 // temporary file is always removed, and data is zeroed.
 func (m *AppModel) savePrivateFile(gen uint64, target saveTarget, data []byte) (string, bool, error) {
 	defer crypto.ZeroBytes(data)
-	tmp, err := createPrivateTemp(target.dir, "."+target.name+".*")
+	tmp, err := privatefile.CreateTemp(target.dir, "."+target.name+".*")
 	if err != nil {
 		return "", false, err
 	}
@@ -187,9 +185,9 @@ func (m *AppModel) AttachFile(cx *core.Scope, c *state.Cipher) {
 	}
 	m.ResetIdleTimer()
 	cipherID := c.ID
-	cx.PickFiles(core.PickFilesOptions{Title: m.T("attachments.attach_file"), Button: m.T("attachments.attach_button")}, func(files []core.File, err error) {
+	cx.PickFiles(core.PickFilesOptions{Title: locales.AttachFileTitle(cx), Button: locales.AttachButton(cx)}, func(files []core.File, err error) {
 		if err != nil {
-			m.ShowToast(ui.ToastError, m.T("backup.could_not_open"), err.Error())
+			m.ShowToast(ui.ToastError, locales.CouldNotOpenFile(cx), m.errorText(err))
 			return
 		}
 		if len(files) == 0 {
@@ -197,7 +195,7 @@ func (m *AppModel) AttachFile(cx *core.Scope, c *state.Cipher) {
 		}
 		f := files[0]
 		if f.Size > api.MaxAttachmentSize {
-			m.ShowToast(ui.ToastError, m.T("attachments.file_too_large_title"), m.T("attachments.file_too_large_desc"))
+			m.ShowToast(ui.ToastError, locales.FileTooLarge(cx), locales.AttachmentLimit(cx))
 			return
 		}
 		m.AttachmentBusy.Set(attachmentUploadBusy)
@@ -213,7 +211,7 @@ func (m *AppModel) AttachFile(cx *core.Scope, c *state.Cipher) {
 				// failed; uploading again would attach it twice.
 				var lc *state.LocalCopyError
 				if err != nil && !errors.As(err, &lc) {
-					m.ShowToast(ui.ToastError, m.T("attachments.upload_failed"), m.friendlyError(err))
+					m.ShowToast(ui.ToastError, locales.UploadFailed(cx), m.errorText(err))
 					return
 				}
 				if updated == nil && lc != nil {
@@ -221,10 +219,10 @@ func (m *AppModel) AttachFile(cx *core.Scope, c *state.Cipher) {
 				}
 				m.applyCipherUpdate(updated)
 				if lc != nil {
-					m.ShowLocalCopyWarning(m.T("attachments.attached"))
+					m.ShowLocalCopyWarning(locales.FileAttached(cx))
 					return
 				}
-				m.ShowToast(ui.ToastSuccess, m.T("attachments.attached"), f.Name)
+				m.ShowToast(ui.ToastSuccess, locales.FileAttached(cx), f.Name)
 			})
 		}()
 	})
@@ -256,11 +254,11 @@ func (m *AppModel) DeleteAttachment(cx *core.Scope, c *state.Cipher, att state.A
 	}
 	cipherID := c.ID
 	cx.ShowAlert(core.AlertConfig{
-		Title:   m.T("attachments.delete_title"),
-		Message: m.Tf("attachments.delete_message", att.FileName),
+		Title:   locales.DeleteAttachmentTitle(cx),
+		Message: locales.DeleteAttachmentMessage(cx, att.FileName),
 		Actions: []core.AlertAction{
-			{Label: m.T("common.cancel"), Role: core.AlertCancel},
-			{Label: m.T("common.delete"), Role: core.AlertDestructive},
+			{Label: locales.Cancel(cx), Role: core.AlertCancel},
+			{Label: locales.Delete(cx), Role: core.AlertDestructive},
 		},
 		Cancelable: true,
 	}, func(idx int) {
@@ -278,7 +276,7 @@ func (m *AppModel) DeleteAttachment(cx *core.Scope, c *state.Cipher, att state.A
 				m.AttachmentBusy.Set("")
 				var lc *state.LocalCopyError
 				if err != nil && !errors.As(err, &lc) {
-					m.ShowToast(ui.ToastError, m.T("toast.delete_failed"), m.friendlyError(err))
+					m.ShowToast(ui.ToastError, locales.DeleteFailed(cx), m.errorText(err))
 					return
 				}
 				if updated == nil && lc != nil {
@@ -286,33 +284,20 @@ func (m *AppModel) DeleteAttachment(cx *core.Scope, c *state.Cipher, att state.A
 				}
 				m.applyCipherUpdate(updated)
 				if lc != nil {
-					m.ShowLocalCopyWarning(m.T("attachments.deleted"))
+					m.ShowLocalCopyWarning(locales.AttachmentDeleted(cx))
 					return
 				}
-				m.ShowToast(ui.ToastInfo, m.T("attachments.deleted"), "")
+				m.ShowToast(ui.ToastInfo, locales.AttachmentDeleted(cx), "")
 			})
 		}()
 	})
 }
 
-func attachmentSizeLabel(a state.Attachment) string {
-	if a.SizeName != "" {
-		return a.SizeName
+func attachmentSizeLabel(cx *core.Scope, a state.Attachment) string {
+	if a.Size > 0 || a.SizeName == "" {
+		return formatByteSize(cx, a.Size)
 	}
-	return formatByteSize(a.Size)
-}
-
-func formatByteSize(n int64) string {
-	const unit = 1024
-	if n < unit {
-		return fmt.Sprintf("%d B", n)
-	}
-	div, exp := int64(unit), 0
-	for v := n / unit; v >= unit; v /= unit {
-		div *= unit
-		exp++
-	}
-	return fmt.Sprintf("%.1f %cB", float64(n)/float64(div), "KMGT"[exp])
+	return a.SizeName
 }
 
 func attachmentsSection(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
@@ -329,7 +314,7 @@ func attachmentsSection(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node 
 			actions = append(actions, ui.Button{
 				TestID:   fmt.Sprintf("detail-attachment-download-%d", i),
 				Icon:     lucide.Download,
-				Label:    m.Tf("a11y.download_file", att.FileName),
+				Label:    locales.DownloadFile(cx, att.FileName),
 				Variant:  ui.ButtonGhost,
 				Side:     28,
 				IconSize: 14,
@@ -342,7 +327,7 @@ func attachmentsSection(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node 
 			actions = append(actions, ui.Button{
 				TestID:   fmt.Sprintf("detail-attachment-delete-%d", i),
 				Icon:     lucide.Trash,
-				Label:    m.Tf("a11y.delete_file", att.FileName),
+				Label:    locales.DeleteFile(cx, att.FileName),
 				Variant:  ui.ButtonGhost,
 				Side:     28,
 				IconSize: 14,
@@ -352,14 +337,14 @@ func attachmentsSection(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node 
 		}
 		rows = append(rows, core.View{
 			TestID: "detail-attachment",
-			Class:  "flex-row items-center gap-3 ps-4 pe-2.5 py-2 min-h-[48px]",
+			Class:  "flex-row items-center gap-3 pl-4 pr-2.5 py-2 min-h-[48px]",
 			Children: []core.Node{
 				icon(lucide.Paperclip(), 14, "text-gv-fg3"),
 				core.View{
 					Class: "flex-1 gap-[2px] overflow-hidden",
 					Children: []core.Node{
 						core.Text{MaxLines: 1, Class: "text-[13.5px] text-gv-fg", Content: att.FileName},
-						core.Text{Class: "text-[11.5px] text-gv-fg3 tabular-nums", Content: attachmentSizeLabel(att)},
+						core.Text{Class: "text-[11.5px] text-gv-fg3 tabular-nums", Content: attachmentSizeLabel(cx, att)},
 					},
 				},
 				core.View{Class: "flex-row items-center gap-0.5", Children: actions},
@@ -372,7 +357,7 @@ func attachmentsSection(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node 
 			Children: []core.Node{
 				ui.Button{
 					TestID:  "detail-attach-file",
-					Text:    m.T("attachments.attach_file"),
+					Text:    locales.AttachFile(cx),
 					Icon:    lucide.Plus,
 					Variant: ui.ButtonGhost,
 					Size:    ui.SizeSmall,
@@ -382,5 +367,5 @@ func attachmentsSection(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node 
 			},
 		})
 	}
-	return section(m.T("section.attachments"), card(rows...))
+	return section(locales.Attachments(cx), card(rows...))
 }

@@ -1,10 +1,14 @@
 #!/bin/sh
 # Installs GoVault on Linux from a GitHub release.
 #
-#   curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.3.1/scripts/install-linux.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.9.5/scripts/install-linux.sh | sh
 #
 # Arch-based systems get the pacman package, Debian-based systems the .deb,
 # and everything else the AppImage with a desktop entry and icon. Every
+# package carries gv, the command-line client: the packages at
+# /opt/govault/gv, and the AppImage installs a gv launcher beside it that
+# runs the gv inside the image, extracted again whenever the image changes,
+# so it needs neither FUSE nor a display. Every
 # download is checked against the release's checksums.txt, whose signature
 # is first verified with ssh-keygen against the GoVault release key pinned
 # below (scripts/release-signing-key.pub). Releases before v0.3.0 are not
@@ -84,6 +88,60 @@ else
 fi
 desktop_file="${share_dir}/applications/${app_id}.desktop"
 icon_file="${share_dir}/icons/hicolor/512x512/apps/${app_id}.png"
+# The first line of the gv launcher; a gv without it is not ours.
+gv_marker="# gv launcher installed by GoVault's install-linux.sh"
+
+is_gv_launcher() { [ -f "$1" ] && [ "$(sed -n 2p "$1")" = "$gv_marker" ]; }
+
+# write_gv_launcher IMAGE OUT writes the gv launcher for the AppImage at
+# IMAGE. The launcher is a literal template; IMAGE is its only value, as a
+# single-quoted shell word. Each user extracts gv into a private cache,
+# again whenever the image's contents change, and never runs a gv
+# extracted from other contents.
+write_gv_launcher() {
+  quoted="$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+  {
+    printf '#!/bin/sh\n%s\n' "$gv_marker"
+    printf "image='%s'\n" "$quoted"
+    cat << 'LAUNCHER'
+# Runs the gv inside the GoVault AppImage, extracted without FUSE into this
+# user's cache, one immutable entry per image digest.
+digest() {
+  if command -v sha256sum > /dev/null 2>&1; then sha256sum < "$1"; else shasum -a 256 < "$1"; fi | cut -d ' ' -f 1
+}
+[ -f "$image" ] || { echo "gv: $image is missing; reinstall GoVault" >&2; exit 1; }
+dir="${XDG_CACHE_HOME:-$HOME/.cache}/govault-gv"
+# Root would run what a user's cache holds: gv runs as a normal user only.
+if [ "$(id -u)" = 0 ]; then
+  echo "gv: run gv as a normal user, not as root" >&2
+  exit 1
+fi
+id="$(digest "$image")"
+[ -n "$id" ] || { echo "gv: cannot read $image" >&2; exit 1; }
+entry="$dir/$id"
+if [ ! -x "$entry/gv" ]; then
+  if (umask 077 && mkdir -p "$dir") && tmp="$(mktemp -d "$dir/.extract.XXXXXX")"; then
+    if (cd "$tmp" && "$image" --appimage-extract gv > /dev/null 2>&1) && [ -x "$tmp/squashfs-root/gv" ] &&
+      [ "$(digest "$image")" = "$id" ]; then
+      # Publishing renames a whole directory: a concurrent refresh finds
+      # either nothing or a complete entry, never a mix.
+      # mv -T never moves into an existing entry; without it, publish only
+      # where none exists.
+      if mkdir "$tmp/entry" && mv "$tmp/squashfs-root/gv" "$tmp/entry/gv"; then
+        mv -T "$tmp/entry" "$entry" 2> /dev/null || { [ -e "$entry" ] || mv "$tmp/entry" "$entry" 2> /dev/null; }
+      fi
+      # Entries of other images go once no launch can still be starting
+      # them.
+      find "$dir" -mindepth 1 -maxdepth 1 -type d ! -name "$id" ! -name '.extract.*' -mmin +60 -exec rm -rf {} + 2> /dev/null
+    fi
+    rm -rf "$tmp"
+  fi
+  [ -x "$entry/gv" ] || { echo "gv: could not extract gv from $image; it was not run" >&2; exit 1; }
+fi
+exec "$entry/gv" "$@"
+LAUNCHER
+  } > "$2"
+}
 
 run_maybe_root() {
   if [ "$system" = 1 ]; then as_root "$@"; else "$@"; fi
@@ -124,7 +182,13 @@ do_uninstall() {
         removed=1
       fi
     done
+    if is_gv_launcher "${b}/gv"; then
+      if [ -n "$runner" ]; then as_root rm -rf "${b}/gv" "${s}/${slug}-gv"; else rm -rf "${b}/gv" "${s}/${slug}-gv"; fi
+      removed=1
+    fi
   done
+  # This user's extracted gv; other users' caches are theirs.
+  rm -rf "${XDG_CACHE_HOME:-${HOME}/.cache}/${slug}-gv"
   if [ "$removed" = 1 ]; then
     say "GoVault was uninstalled. Your vault cache in ~/.local/share and settings were left in place."
   else
@@ -280,6 +344,22 @@ EOF
     run_maybe_root install -m 644 "${work}/${app_id}.desktop" "$desktop_file"
     refresh_desktop
 
+    if [ -e "${bin_dir}/gv" ] && ! is_gv_launcher "${bin_dir}/gv"; then
+      say "Note: ${bin_dir}/gv is another program; it was left in place, so GoVault's gv was not installed."
+    else
+      write_gv_launcher "${bin_dir}/${slug}" "${work}/gv"
+      run_maybe_root install -m 755 "${work}/gv" "${bin_dir}/gv"
+      # The check runs gv as the installing user, never as root: a cache
+      # the user can write must not run with root's rights.
+      if [ "$(id -u)" = 0 ]; then
+        say "Installed gv, the command-line client: ${bin_dir}/gv"
+      elif "${bin_dir}/gv" --version > /dev/null 2>&1; then
+        say "Installed gv, the command-line client: ${bin_dir}/gv"
+      else
+        say "Note: ${bin_dir}/gv could not extract gv from the AppImage."
+      fi
+    fi
+
     case ":${PATH}:" in
       *":${bin_dir}:"*) ;;
       *) say "Note: ${bin_dir} is not on your PATH; GoVault still appears in your app launcher." ;;
@@ -288,4 +368,7 @@ EOF
     ;;
 esac
 
+case "$mode" in
+  pacman | deb) say "Its command-line client is gv (/usr/bin/gv)." ;;
+esac
 say "GoVault ${version} is installed. Open it from your app launcher or run: ${slug}"

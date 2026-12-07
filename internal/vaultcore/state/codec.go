@@ -59,7 +59,7 @@ func decryptCipher(enc *api.EncryptedCipher, userKey *crypto.SymmetricKey) (*Cip
 		EncryptedByKeyID: cloneStringPtr(enc.EncryptedByKeyID),
 		CollectionIDs:    append([]string(nil), enc.CollectionIDs...),
 		ReadOnly:         enc.Edit != nil && !*enc.Edit,
-		HidePassword:     enc.ViewPassword != nil && !*enc.ViewPassword,
+		HidePassword:     hidesPassword(enc),
 		Extra:            cloneExtra(enc.Extra),
 		SealedKeyID:      sealedKeyID(activeKey),
 	}
@@ -732,8 +732,7 @@ func cloneCipher(c *Cipher) *Cipher {
 
 func summarizeCipher(c *Cipher) CipherSummary {
 	subtitle := ""
-	hasTOTP := false
-	hasPasskey := false
+	hasTOTP, hasPasskey := false, false
 	var uris []string
 	switch c.Type {
 	case api.CipherTypeLogin:
@@ -765,23 +764,24 @@ func summarizeCipher(c *Cipher) CipherSummary {
 		}
 	}
 	return CipherSummary{
-		ID:           c.ID,
-		Type:         c.Type,
-		FolderID:     cloneStringPtr(c.FolderID),
-		Favorite:     c.Favorite,
-		Deleted:      c.DeletedDate != nil,
-		Archived:     c.ArchivedDate != nil,
-		Name:         c.Name,
-		Subtitle:     subtitle,
-		HasTOTP:      hasTOTP,
-		HasPasskey:   hasPasskey,
-		Reprompt:     c.Reprompt,
+		ID:       c.ID,
+		Type:     c.Type,
+		FolderID: cloneStringPtr(c.FolderID),
+		Favorite: c.Favorite,
+		Deleted:  c.DeletedDate != nil,
+		Archived: c.ArchivedDate != nil,
+		Name:     c.Name,
+		Subtitle: subtitle,
+		HasTOTP:  hasTOTP,
+
+		HasPasskey: hasPasskey,
+
 		RevisionDate: cloneTimePtr(c.RevisionDate),
+		Reprompt:     c.Reprompt,
 		URIs:         uris,
 
 		OrganizationID: cloneStringPtr(c.OrganizationID),
 		CollectionIDs:  append([]string(nil), c.CollectionIDs...),
-		ReadOnly:       c.ReadOnly,
 	}
 }
 

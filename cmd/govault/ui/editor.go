@@ -8,6 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/gen"
 )
@@ -36,7 +37,7 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 							name = d.Name
 						}
 						if name == "" {
-							name = m.CipherTypeLabel(draftType.Get())
+							name = CipherTypeLabel(cx, draftType.Get())
 						}
 						return itemEmblem(name, draftType.Get(), "", 32)
 					}),
@@ -51,32 +52,32 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 										return ""
 									}
 									if d.IsNew {
-										return m.Tf("editor.new_type", m.CipherTypeLabel(d.Type))
+										return locales.NewItemOfType(cx, cipherTypeKey(d.Type))
 									}
-									return m.Tf("editor.edit_type", m.CipherTypeLabel(d.Type))
+									return locales.EditItemOfType(cx, cipherTypeKey(d.Type))
 								},
 							},
 							core.Text{
 								Class: "text-[11.5px] text-gv-fg3",
 								ContentFunc: func() string {
 									if m.EditDirty.Get() {
-										return m.T("editor.unsaved_changes")
+										return locales.UnsavedChanges(cx)
 									}
-									return m.T("editor.no_changes")
+									return locales.NoChanges(cx)
 								},
 							},
 						},
 					},
 					ui.Button{
 						TestID:   "editor-cancel",
-						Text:     m.T("common.cancel"),
+						Text:     locales.Cancel(cx),
 						Variant:  ui.ButtonSecondary,
 						Disabled: m.EditBusy.Get,
 						OnPress:  func() { m.CancelEdit(cx) },
 					},
 					ui.Button{
 						TestID:  "editor-save",
-						Text:    m.T("common.save"),
+						Text:    locales.Save(cx),
 						Variant: ui.ButtonPrimary,
 						Busy:    m.EditBusy.Get,
 						OnPress: func() { m.SaveDraft(cx) },
@@ -93,28 +94,28 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 								When: func() bool { return m.EditError.Get() != "" },
 								Then: func(cx *core.Scope) core.Node { return errorBanner("editor-error", m.EditError.Get) },
 							},
-							section(m.T("cipher.type.item"), core.Dynamic(func(cx *core.Scope) core.Node {
+							section(locales.ItemSection(cx), core.Dynamic(func(cx *core.Scope) core.Node {
 								var rows []core.Node
 								if d := m.EditDraft.GetUntracked(); d != nil && d.IsNew {
-									rows = append(rows, formRow(m.T("editor.type"), ui.Select[api.CipherType]{
+									rows = append(rows, formRow(locales.Type(cx), ui.Select[api.CipherType]{
 										Disabled: m.EditBusy.Get,
 										TestID:   "editor-type",
 										Style:    core.Style{Width: core.Pt(180)},
 										Options: []ui.Option[api.CipherType]{
-											{Value: api.CipherTypeLogin, Label: m.CipherTypeLabel(api.CipherTypeLogin)},
-											{Value: api.CipherTypeSecureNote, Label: m.CipherTypeLabel(api.CipherTypeSecureNote)},
-											{Value: api.CipherTypeCard, Label: m.CipherTypeLabel(api.CipherTypeCard)},
-											{Value: api.CipherTypeIdentity, Label: m.CipherTypeLabel(api.CipherTypeIdentity)},
-											{Value: api.CipherTypeSSHKey, Label: m.CipherTypeLabel(api.CipherTypeSSHKey)},
+											{Value: api.CipherTypeLogin, Label: locales.TypeLogin(cx)},
+											{Value: api.CipherTypeSecureNote, Label: locales.TypeSecureNote(cx)},
+											{Value: api.CipherTypeCard, Label: locales.TypeCard(cx)},
+											{Value: api.CipherTypeIdentity, Label: locales.TypeIdentity(cx)},
+											{Value: api.CipherTypeSSHKey, Label: locales.TypeSSHKey(cx)},
 										},
 										Value:    draftType.Get,
 										OnChange: func(t api.CipherType) { m.MutateDraft(func(d *EditDraft) { d.Type = t }) },
 									}))
 								}
 								rows = append(rows,
-									formRow(m.T("field.name"), draftInput(m, "editor-name", m.T("common.required"), func(d *EditDraft) string { return d.Name }, func(d *EditDraft, v string) { d.Name = v })),
-									formRow(m.T("nav.folder_fallback"), core.Dynamic(func(cx *core.Scope) core.Node {
-										opts := []ui.Option[string]{{Value: "", Label: m.T("nav.no_folder")}}
+									formRow(locales.Name(cx), draftInput(m, "editor-name", locales.Required(cx), func(d *EditDraft) string { return d.Name }, func(d *EditDraft, v string) { d.Name = v })),
+									formRow(locales.Folder(cx), core.Dynamic(func(cx *core.Scope) core.Node {
+										opts := []ui.Option[string]{{Value: "", Label: locales.NoFolder(cx)}}
 										for _, f := range m.Folders.Get() {
 											opts = append(opts, ui.Option[string]{Value: f.ID, Label: f.Name})
 										}
@@ -133,7 +134,7 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 										}
 									})),
 									favoriteRow(m),
-									switchRow(m.T("editor.reprompt"), "editor-reprompt", func(d *EditDraft) bool { return d.Reprompt }, func(d *EditDraft, v bool) { d.Reprompt = v }, m),
+									switchRow(locales.MasterPasswordReprompt(cx), "editor-reprompt", func(d *EditDraft) bool { return d.Reprompt }, func(d *EditDraft, v bool) { d.Reprompt = v }, m),
 								)
 								return card(rows...)
 							})),
@@ -152,13 +153,13 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 								}
 							}),
 							editorCustomFieldsSection(cx, m),
-							section(m.T("section.notes"), card(core.View{
+							section(locales.Notes(cx), card(core.View{
 								Class: "p-2",
 								Children: []core.Node{
 									ui.Input{
 										Disabled:    m.EditBusy.Get,
 										TestID:      "editor-notes",
-										Placeholder: m.T("editor.notes_placeholder"),
+										Placeholder: locales.AddNote(cx),
 										Multiline:   true,
 										Style:       core.Style{MinHeight: core.Pt(96), BorderWidth: 0, Background: core.Transparent},
 										Value: func() string {
@@ -183,7 +184,7 @@ func formRow(label string, control core.Node) core.Node {
 	return core.View{
 		Class: "flex-row items-center gap-3 px-4 py-2 min-h-[44px]",
 		Children: []core.Node{
-			core.Text{Class: "w-[124px] text-[12.5px] text-gv-fg2", Content: label},
+			core.Text{Class: "w-[112px] text-[12.5px] text-gv-fg2", Content: label},
 			core.View{Class: "flex-1 flex-row items-center gap-2", Children: []core.Node{control}},
 		},
 	}
@@ -195,14 +196,14 @@ func favoriteRow(m *AppModel) core.Node {
 	return core.View{
 		Class: "flex-row items-center gap-3 px-4 py-2 min-h-[44px]",
 		Children: []core.Node{
-			core.Text{Class: "flex-1 text-[13px] text-gv-fg", Content: m.T("editor.favorite")},
+			core.Text{Class: "flex-1 text-[13px] text-gv-fg", Content: locales.Favorite(m.Scope)},
 			ui.Switch{
 				Disabled: func() bool {
 					d := m.EditDraft.Get()
 					return m.EditBusy.Get() || d == nil || !m.CanFavorite(d.Source)
 				},
 				TestID: "editor-favorite",
-				Label:  m.T("editor.favorite"),
+				Label:  locales.Favorite(m.Scope),
 				Checked: func() bool {
 					d := m.EditDraft.Get()
 					return d != nil && d.Favorite
@@ -250,12 +251,12 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 	return core.View{
 		Class: "gap-5",
 		Children: []core.Node{
-			section(m.T("section.credentials"), card(
-				formRow(m.T("field.username"), draftInput(m, "editor-username", "name@example.com", func(d *EditDraft) string { return d.Username }, func(d *EditDraft, v string) { d.Username = v })),
-				formRow(m.T("field.password"), flexed(passwordField(cx, m, base.Input{
+			section(locales.Credentials(cx), card(
+				formRow(locales.Username(cx), flexed(usernameField(cx, m))),
+				formRow(locales.Password(cx), flexed(passwordField(cx, base.Input{
 					Disabled:      m.EditBusy.Get,
 					TestID:        "editor-password",
-					Placeholder:   m.T("field.password"),
+					Placeholder:   locales.Password(cx),
 					NoAutoCorrect: true,
 					Class:         "font-mono",
 					Value: func() string {
@@ -269,21 +270,18 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 					Disabled: m.EditBusy.Get,
 					TestID:   "editor-generate-pw",
 					Icon:     lucide.WandSparkles,
-					Label:    m.T("editor.generate_password"),
+					Label:    locales.GeneratePassword(cx),
 					Variant:  ui.ButtonGhost,
 					Side:     editorFieldHeight - 8,
 					IconSize: 13,
 					Tint:     func() core.Color { return themeColor(cx, "gv-accent") },
-					OnPress: func() {
-						pw := m.GenerateInlinePassword()
-						m.MutateDraft(func(d *EditDraft) { d.Password = pw })
-					},
+					OnPress:  m.OpenPasswordGenerator,
 				}))),
-				formRow(m.T("editor.authenticator"), flexed(sizedInput(base.Input{
+				formRow(locales.AuthenticatorKey(cx), flexed(sizedInput(base.Input{
 					Disabled:      m.EditBusy.Get,
 					TestID:        "editor-totp",
 					Class:         "font-mono",
-					Placeholder:   m.T("editor.totp_placeholder"),
+					Placeholder:   locales.AuthenticatorKeyPlaceholder(cx),
 					NoAutoCorrect: true,
 					Value: func() string {
 						if d := m.EditDraft.Get(); d != nil {
@@ -298,13 +296,13 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 				When: func() bool { return hasDraftPasskeys(m) },
 				Then: func(cx *core.Scope) core.Node { return editorPasskeyRows(cx, m) },
 			},
-			section(m.T("section.websites"), core.Dynamic(func(cx *core.Scope) core.Node {
+			section(locales.Websites(cx), core.Dynamic(func(cx *core.Scope) core.Node {
 				n := uriCount.Get()
 				rows := make([]core.Node, 0, n+1)
 				for i := range n {
 					idx := i
 					rows = append(rows, core.View{
-						Class: "flex-row items-center gap-2 ps-4 pe-2 py-2",
+						Class: "flex-row items-center gap-2 pl-4 pr-2 py-2",
 						Children: []core.Node{
 							icon(lucide.Globe(), 14, "text-gv-fg3"),
 							flexed(sizedInput(base.Input{
@@ -327,7 +325,7 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 									})
 								},
 							}, editorFieldHeight)),
-							removeButton(cx, m, m.T("editor.remove_website"), func() {
+							removeButton(cx, m, locales.RemoveWebsite(cx), func() {
 								m.MutateDraft(func(d *EditDraft) {
 									if idx < len(d.URIs) {
 										d.URIs = append(d.URIs[:idx], d.URIs[idx+1:]...)
@@ -337,7 +335,7 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 						},
 					})
 				}
-				rows = append(rows, addRow(m, "editor-add-uri", m.T("editor.add_website"), func() {
+				rows = append(rows, addRow(m, "editor-add-uri", locales.AddWebsite(cx), func() {
 					m.MutateDraft(func(d *EditDraft) { d.URIs = append(d.URIs, EditURIDraft{}) })
 				}))
 				return card(rows...)
@@ -378,52 +376,55 @@ func addRow(m *AppModel, testID, label string, onPress func()) core.Node {
 }
 
 func editorCardFields(m *AppModel) core.Node {
-	return section(m.T("section.card_details"), card(
-		formRow(m.T("field.cardholder"), draftInput(m, "editor-cardholder", m.T("editor.cardholder_placeholder"), func(d *EditDraft) string { return d.Cardholder }, func(d *EditDraft, v string) { d.Cardholder = v })),
-		formRow(m.T("field.brand"), draftInput(m, "editor-brand", m.T("editor.brand_placeholder"), func(d *EditDraft) string { return d.Brand }, func(d *EditDraft, v string) { d.Brand = v })),
-		formRow(m.T("editor.card_number_label"), draftInputMono(m, "editor-card-number", "1234 5678 9012 3456", func(d *EditDraft) string { return d.CardNumber }, func(d *EditDraft, v string) { d.CardNumber = v })),
-		formRow(m.T("field.expiration"), core.View{
+	cx := m.Scope
+	return section(locales.CardDetails(cx), card(
+		formRow(locales.Cardholder(cx), draftInput(m, "editor-cardholder", locales.NameOnCard(cx), func(d *EditDraft) string { return d.Cardholder }, func(d *EditDraft, v string) { d.Cardholder = v })),
+		formRow(locales.Brand(cx), draftInput(m, "editor-brand", locales.BrandPlaceholder(cx), func(d *EditDraft) string { return d.Brand }, func(d *EditDraft, v string) { d.Brand = v })),
+		formRow(locales.CardNumberLabel(cx), draftInputMono(m, "editor-card-number", "1234 5678 9012 3456", func(d *EditDraft) string { return d.CardNumber }, func(d *EditDraft, v string) { d.CardNumber = v })),
+		formRow(locales.Expiration(cx), core.View{
 			Class: "flex-1 flex-row items-center gap-2",
 			Children: []core.Node{
-				flexed(draftInput(m, "editor-exp-month", m.T("editor.exp_month_placeholder"), func(d *EditDraft) string { return d.ExpMonth }, func(d *EditDraft, v string) { d.ExpMonth = v })),
+				flexed(draftInput(m, "editor-exp-month", locales.ExpiryMonthPlaceholder(cx), func(d *EditDraft) string { return d.ExpMonth }, func(d *EditDraft, v string) { d.ExpMonth = v })),
 				core.Text{Class: "text-[13px] text-gv-fg3", Content: "/"},
-				flexed(draftInput(m, "editor-exp-year", m.T("editor.exp_year_placeholder"), func(d *EditDraft) string { return d.ExpYear }, func(d *EditDraft, v string) { d.ExpYear = v })),
+				flexed(draftInput(m, "editor-exp-year", locales.ExpiryYearPlaceholder(cx), func(d *EditDraft) string { return d.ExpYear }, func(d *EditDraft, v string) { d.ExpYear = v })),
 			},
 		}),
-		formRow(m.T("field.security_code"), draftInputMono(m, "editor-card-code", m.T("editor.security_code_placeholder"), func(d *EditDraft) string { return d.CardCode }, func(d *EditDraft, v string) { d.CardCode = v })),
+		formRow(locales.SecurityCode(cx), draftInputMono(m, "editor-card-code", locales.SecurityCodePlaceholder(cx), func(d *EditDraft) string { return d.CardCode }, func(d *EditDraft, v string) { d.CardCode = v })),
 	))
 }
 
 func editorIdentityFields(m *AppModel) core.Node {
+	cx := m.Scope
 	pair := func(a, b core.Node) core.Node {
 		return core.View{Class: "flex-1 flex-row items-center gap-2", Children: []core.Node{flexed(a), flexed(b)}}
 	}
 	return core.View{
 		Class: "gap-5",
 		Children: []core.Node{
-			section(m.T("section.personal"), card(
-				formRow(m.T("field.name"), pair(
-					draftInput(m, "editor-first-name", m.T("editor.first_name_placeholder"), func(d *EditDraft) string { return d.FirstName }, func(d *EditDraft, v string) { d.FirstName = v }),
-					draftInput(m, "editor-last-name", m.T("editor.last_name_placeholder"), func(d *EditDraft) string { return d.LastName }, func(d *EditDraft, v string) { d.LastName = v }),
+			section(locales.Personal(cx), card(
+				formRow(locales.Name(cx), pair(
+					draftInput(m, "editor-first-name", locales.FirstName(cx), func(d *EditDraft) string { return d.FirstName }, func(d *EditDraft, v string) { d.FirstName = v }),
+					draftInput(m, "editor-last-name", locales.LastName(cx), func(d *EditDraft) string { return d.LastName }, func(d *EditDraft, v string) { d.LastName = v }),
 				)),
-				formRow(m.T("field.company"), draftInput(m, "editor-company", m.T("field.company"), func(d *EditDraft) string { return d.Company }, func(d *EditDraft, v string) { d.Company = v })),
-				formRow(m.T("field.email"), draftInput(m, "editor-ident-email", "name@example.com", func(d *EditDraft) string { return d.Email }, func(d *EditDraft, v string) { d.Email = v })),
-				formRow(m.T("field.phone"), draftInput(m, "editor-ident-phone", "+1 555 0100", func(d *EditDraft) string { return d.Phone }, func(d *EditDraft, v string) { d.Phone = v })),
+				formRow(locales.Company(cx), draftInput(m, "editor-company", locales.Company(cx), func(d *EditDraft) string { return d.Company }, func(d *EditDraft, v string) { d.Company = v })),
+				formRow(locales.Email(cx), draftInput(m, "editor-ident-email", locales.EmailPlaceholder(cx), func(d *EditDraft) string { return d.Email }, func(d *EditDraft, v string) { d.Email = v })),
+				formRow(locales.Phone(cx), draftInput(m, "editor-ident-phone", locales.PhonePlaceholder(cx), func(d *EditDraft) string { return d.Phone }, func(d *EditDraft, v string) { d.Phone = v })),
 			)),
-			section(m.T("section.address"), card(
-				formRow(m.T("editor.street_label"), draftInput(m, "editor-ident-addr", m.T("editor.street_placeholder"), func(d *EditDraft) string { return d.Address1 }, func(d *EditDraft, v string) { d.Address1 = v })),
-				formRow(m.T("editor.city"), draftInput(m, "editor-ident-city", m.T("editor.city"), func(d *EditDraft) string { return d.City }, func(d *EditDraft, v string) { d.City = v })),
-				formRow(m.T("editor.state_zip"), pair(
-					draftInput(m, "editor-ident-state", m.T("editor.state_placeholder"), func(d *EditDraft) string { return d.State }, func(d *EditDraft, v string) { d.State = v }),
-					draftInput(m, "editor-ident-postal", m.T("editor.postal_placeholder"), func(d *EditDraft) string { return d.PostalCode }, func(d *EditDraft, v string) { d.PostalCode = v }),
+			section(locales.Address(cx), card(
+				formRow(locales.Street(cx), draftInput(m, "editor-ident-addr", locales.StreetPlaceholder(cx), func(d *EditDraft) string { return d.Address1 }, func(d *EditDraft, v string) { d.Address1 = v })),
+				formRow(locales.City(cx), draftInput(m, "editor-ident-city", locales.City(cx), func(d *EditDraft) string { return d.City }, func(d *EditDraft, v string) { d.City = v })),
+				formRow(locales.StateZip(cx), pair(
+					draftInput(m, "editor-ident-state", locales.StateRegion(cx), func(d *EditDraft) string { return d.State }, func(d *EditDraft, v string) { d.State = v }),
+					draftInput(m, "editor-ident-postal", locales.PostalCode(cx), func(d *EditDraft) string { return d.PostalCode }, func(d *EditDraft, v string) { d.PostalCode = v }),
 				)),
-				formRow(m.T("editor.country"), draftInput(m, "editor-ident-country", m.T("editor.country"), func(d *EditDraft) string { return d.Country }, func(d *EditDraft, v string) { d.Country = v })),
+				formRow(locales.Country(cx), draftInput(m, "editor-ident-country", locales.Country(cx), func(d *EditDraft) string { return d.Country }, func(d *EditDraft, v string) { d.Country = v })),
 			)),
 		},
 	}
 }
 
 func editorSSHKeyFields(m *AppModel) core.Node {
+	cx := m.Scope
 	keyInput := func(testID, placeholder string, multiline bool, get func(*EditDraft) string, set func(*EditDraft, string)) core.Node {
 		in := ui.Input{
 			Disabled:    m.EditBusy.Get,
@@ -444,8 +445,8 @@ func editorSSHKeyFields(m *AppModel) core.Node {
 		}
 		return flexed(in)
 	}
-	return section(m.T("section.ssh_key"), card(
-		formRow(m.T("field.private_key"), keyInput("editor-ssh-private", "-----BEGIN OPENSSH PRIVATE KEY-----", true,
+	return section(locales.TypeSSHKey(cx), card(
+		formRow(locales.PrivateKey(cx), keyInput("editor-ssh-private", "-----BEGIN OPENSSH PRIVATE KEY-----", true,
 			func(d *EditDraft) string { return d.SSHPrivate },
 			func(d *EditDraft, v string) {
 				d.SSHPrivate = v
@@ -453,9 +454,9 @@ func editorSSHKeyFields(m *AppModel) core.Node {
 					d.SSHPublic, d.SSHFinger = k.PublicKey, k.KeyFingerprint
 				}
 			})),
-		formRow(m.T("field.public_key"), keyInput("editor-ssh-public", "ssh-ed25519 AAAA…", false,
+		formRow(locales.PublicKey(cx), keyInput("editor-ssh-public", "ssh-ed25519 AAAA…", false,
 			func(d *EditDraft) string { return d.SSHPublic }, func(d *EditDraft, v string) { d.SSHPublic = v })),
-		formRow(m.T("field.fingerprint"), keyInput("editor-ssh-fingerprint", "SHA256:…", false,
+		formRow(locales.Fingerprint(cx), keyInput("editor-ssh-fingerprint", "SHA256:…", false,
 			func(d *EditDraft) string { return d.SSHFinger }, func(d *EditDraft, v string) { d.SSHFinger = v })),
 		core.View{
 			Class: "flex-row items-center justify-end px-4 py-2",
@@ -463,7 +464,7 @@ func editorSSHKeyFields(m *AppModel) core.Node {
 				ui.Button{
 					Disabled: m.EditBusy.Get,
 					TestID:   "editor-ssh-generate",
-					Text:     m.T("editor.ssh_generate"),
+					Text:     locales.GenerateSSHKey(cx),
 					Icon:     lucide.WandSparkles,
 					Variant:  ui.ButtonSecondary,
 					OnPress:  m.GenerateDraftSSHKey,
@@ -484,7 +485,7 @@ func (m *AppModel) GenerateDraftSSHKey() {
 	}
 	k, err := gen.GenerateEd25519SSHKey(sshKeyComment(d))
 	if err != nil {
-		m.EditError.Set(m.Tf("editor.ssh_generate_failed", err.Error()))
+		m.EditError.Set(locales.SshKeyGenerateFailed(m.Scope, m.errorText(err)))
 		return
 	}
 	m.MutateDraft(func(d *EditDraft) {
@@ -494,7 +495,7 @@ func (m *AppModel) GenerateDraftSSHKey() {
 
 func editorCustomFieldsSection(cx *core.Scope, m *AppModel) core.Node {
 	fieldCount := draftCount(cx, m, func(d *EditDraft) int { return len(d.Fields) })
-	return section(m.T("section.custom_fields"), core.Dynamic(func(cx *core.Scope) core.Node {
+	return section(locales.CustomFields(cx), core.Dynamic(func(cx *core.Scope) core.Node {
 		n := fieldCount.Get()
 		rows := make([]core.Node, 0, n+1)
 		for i := range n {
@@ -521,14 +522,14 @@ func editorCustomFieldsSection(cx *core.Scope, m *AppModel) core.Node {
 				}, editorFieldHeight))
 			}
 			rows = append(rows, core.View{
-				Class: "flex-row items-center gap-2 ps-4 pe-2 py-2",
+				Class: "flex-row items-center gap-2 pl-4 pr-2 py-2",
 				Children: []core.Node{
 					ui.Select[int]{
 						Disabled: m.EditBusy.Get,
 						Style:    core.Style{Width: core.Pt(92)},
 						Options: []ui.Option[int]{
-							{Value: 0, Label: m.T("editor.field_type.text")},
-							{Value: 1, Label: m.T("editor.field_type.hidden")},
+							{Value: 0, Label: locales.FieldTypeText(cx)},
+							{Value: 1, Label: locales.FieldTypeHidden(cx)},
 						},
 						Value: func() int {
 							cur := m.EditDraft.Get()
@@ -545,9 +546,9 @@ func editorCustomFieldsSection(cx *core.Scope, m *AppModel) core.Node {
 							})
 						},
 					},
-					field(func(f EditFieldDraft) string { return f.Name }, func(f *EditFieldDraft, v string) { f.Name = v }, m.T("editor.field_name_placeholder")),
-					field(func(f EditFieldDraft) string { return f.Value }, func(f *EditFieldDraft, v string) { f.Value = v }, m.T("editor.field_value_placeholder")),
-					removeButton(cx, m, m.T("editor.remove_field"), func() {
+					field(func(f EditFieldDraft) string { return f.Name }, func(f *EditFieldDraft, v string) { f.Name = v }, locales.FieldName(cx)),
+					field(func(f EditFieldDraft) string { return f.Value }, func(f *EditFieldDraft, v string) { f.Value = v }, locales.FieldValue(cx)),
+					removeButton(cx, m, locales.RemoveField(cx), func() {
 						m.MutateDraft(func(d *EditDraft) {
 							if idx < len(d.Fields) {
 								d.Fields = append(d.Fields[:idx], d.Fields[idx+1:]...)
@@ -557,11 +558,51 @@ func editorCustomFieldsSection(cx *core.Scope, m *AppModel) core.Node {
 				},
 			})
 		}
-		rows = append(rows, addRow(m, "editor-add-field", m.T("editor.add_field"), func() {
+		rows = append(rows, addRow(m, "editor-add-field", locales.AddField(cx), func() {
 			m.MutateDraft(func(d *EditDraft) { d.Fields = append(d.Fields, EditFieldDraft{Type: 0}) })
 		}))
 		return card(rows...)
 	}))
+}
+
+// usernameField is the login's username input with the button that opens
+// the username generator inside its rim.
+func usernameField(cx *core.Scope, m *AppModel) core.Node {
+	return core.View{
+		Class: "relative",
+		Children: []core.Node{
+			sizedInput(base.Input{
+				Disabled:      m.EditBusy.Get,
+				TestID:        "editor-username",
+				Placeholder:   locales.EmailPlaceholder(cx),
+				NoAutoCorrect: true,
+				Value: func() string {
+					if d := m.EditDraft.Get(); d != nil {
+						return d.Username
+					}
+					return ""
+				},
+				OnChange: func(v string) { m.MutateDraft(func(d *EditDraft) { d.Username = v }) },
+				Style:    core.Style{Padding: core.Edges{Left: 10, Right: 34}},
+			}, editorFieldHeight),
+			core.View{
+				Class: "absolute right-1 top-0 bottom-0 flex-row items-center",
+				Children: []core.Node{
+					ui.Button{
+						Disabled: m.EditBusy.Get,
+						TestID:   "editor-generate-username",
+						Icon:     lucide.WandSparkles,
+						Label:    locales.GenerateUsername(cx),
+						Variant:  ui.ButtonGhost,
+						Side:     editorFieldHeight - 8,
+						IconSize: 13,
+						Tint:     func() core.Color { return themeColor(cx, "gv-accent") },
+						OnPress:  m.OpenUsernameGenerator,
+					},
+				},
+			},
+		},
+	}
 }
 
 func draftInput(m *AppModel, testID, placeholder string, get func(*EditDraft) string, set func(*EditDraft, string)) core.Node {

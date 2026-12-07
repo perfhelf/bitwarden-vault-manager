@@ -1,16 +1,18 @@
 package main
 
 import (
+	"cmp"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+
 	govaultui "github.com/txchen/govault/cmd/govault/ui"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
 	"github.com/txchen/govault/internal/vaultcore/store"
@@ -171,46 +173,40 @@ func (c *ClipboardAdapter) Cancel() {
 }
 
 func DiscoverAccountSnapshot(dataDir, preferredAccountID string) *govaultui.AccountSnapshotMeta {
+	return govaultui.PreferredSnapshot(ListAccountSnapshots(dataDir), preferredAccountID)
+}
+
+// ListAccountSnapshots orders valid vaults by newest file, then by account ID.
+func ListAccountSnapshots(dataDir string) []govaultui.AccountSnapshotMeta {
 	fs := store.NewFileStore(dataDir)
-	if preferredAccountID != "" {
-		if snap, err := fs.LoadSnapshot(preferredAccountID); err == nil {
-			return snapshotToMeta(snap)
-		}
-	}
-
-	entries, err := os.ReadDir(dataDir)
-	if err != nil {
-		return nil
-	}
-
-	var latest *store.Snapshot
-	var latestMod time.Time
+	entries, _ := os.ReadDir(dataDir)
+	var out []govaultui.AccountSnapshotMeta
+	modified := make(map[string]time.Time)
 	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
 		name := entry.Name()
-		if !strings.HasPrefix(name, "vault_") || !strings.HasSuffix(name, ".enc.json") {
+		if entry.IsDir() || !strings.HasPrefix(name, "vault_") || !strings.HasSuffix(name, ".enc.json") {
 			continue
 		}
-		accountID := strings.TrimSuffix(strings.TrimPrefix(name, "vault_"), ".enc.json")
-		snap, err := fs.LoadSnapshot(accountID)
-		if err != nil {
-			continue
-		}
+		id := strings.TrimSuffix(strings.TrimPrefix(name, "vault_"), ".enc.json")
 		info, err := entry.Info()
 		if err != nil {
 			continue
 		}
-		if latest == nil || info.ModTime().After(latestMod) {
-			latest = snap
-			latestMod = info.ModTime()
+		snap, err := fs.LoadSnapshot(id)
+		if err != nil {
+			continue
 		}
+		modified[id] = info.ModTime()
+		kdf := snap.KDF
+		out = append(out, govaultui.AccountSnapshotMeta{AccountID: id, Email: snap.Email, ServerURL: snap.ServerURL, KDF: &kdf, LastSyncAt: snap.LastSyncAt})
 	}
-	if latest == nil {
-		return nil
-	}
-	return snapshotToMeta(latest)
+	slices.SortFunc(out, func(a, b govaultui.AccountSnapshotMeta) int {
+		if c := modified[b.AccountID].Compare(modified[a.AccountID]); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.AccountID, b.AccountID)
+	})
+	return out
 }
 
 func VerifyMasterPasswordOffline(dataDir, accountID string, password []byte) error {
@@ -221,7 +217,7 @@ func VerifyMasterPasswordOffline(dataDir, accountID string, password []byte) err
 	if err != nil {
 		return err
 	}
-	masterKey, err := crypto.DeriveMasterKey(password, snap.Email, snap.KDF)
+	masterKey, err := crypto.DeriveKeyFromPassword(password, snap.EffectiveKDFSalt(), snap.KDF)
 	if err != nil {
 		return err
 	}
@@ -233,25 +229,6 @@ func VerifyMasterPasswordOffline(dataDir, accountID string, password []byte) err
 	}
 	userKey.Zero()
 	return nil
-}
-
-func snapshotToMeta(snap *store.Snapshot) *govaultui.AccountSnapshotMeta {
-	return &govaultui.AccountSnapshotMeta{
-		AccountID:  snap.AccountID,
-		ServerURL:  snap.ServerURL,
-		Email:      snap.Email,
-		KDFSummary: formatKDFSummary(snap.KDF),
-		LastSyncAt: snap.LastSyncAt,
-	}
-}
-
-func formatKDFSummary(kdf crypto.KDFConfig) string {
-	switch kdf.Type {
-	case crypto.KDFArgon2id:
-		return fmt.Sprintf("Argon2id (%d iter, %d MiB, %d threads)", kdf.Iterations, kdf.MemoryMB, kdf.Parallelism)
-	default:
-		return fmt.Sprintf("PBKDF2-SHA256 (%d iterations)", kdf.Iterations)
-	}
 }
 
 func ensureDataDir(scope *core.Scope) string {

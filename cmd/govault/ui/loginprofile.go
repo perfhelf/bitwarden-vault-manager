@@ -14,13 +14,15 @@ import (
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
 	"github.com/txchen/govault/internal/vaultcore/loginprofile"
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
 func (m *AppModel) showingSignInScreen() bool {
-	return (m.LockState.Get() == state.StatusLoggedOut || m.CanReturnToUnlock()) && m.TwoFactor.Get() == nil
+	return (m.LockState.Get() == state.StatusLoggedOut || m.CanReturnToUnlock()) &&
+		m.TwoFactor.Get() == nil && m.NewDevice.Get() == nil && !m.SSOWaiting.Get()
 }
 
 func (m *AppModel) clearProfileImportState() {
@@ -65,12 +67,12 @@ func (m *AppModel) DropLoginProfile(uris []string) {
 		return
 	}
 	if len(uris) > 1 {
-		m.LoginError.Set(m.T("profile.error.drop_single"))
+		m.LoginError.Set(locales.ProfileDropSingle(m.Scope))
 		return
 	}
 	f, err := core.FileFromURL(uris[0])
 	if err != nil {
-		m.LoginError.Set(m.Tf("profile.error.read_dropped", err.Error()))
+		m.LoginError.Set(locales.ProfileReadFailed(m.Scope, err.Error()))
 		return
 	}
 	m.loadLoginProfileFile(f)
@@ -83,16 +85,16 @@ func (m *AppModel) PickLoginProfile(cx *core.Scope) {
 	gen := m.LockGeneration()
 	op := m.profileImportOp
 	cx.PickFiles(core.PickFilesOptions{
-		Title:     m.T("profile.import.picker_title"),
-		Button:    m.T("profile.import.picker_btn"),
+		Title:     locales.ProfilePickerTitle(cx),
+		Button:    locales.ImportButton(cx),
 		Types:     []string{".gvprofile", ".json"},
-		TypesName: m.T("profile.import.picker_types_name"),
+		TypesName: locales.ProfilePickerTypes(cx),
 	}, func(files []core.File, err error) {
 		if gen != m.LockGeneration() || op != m.profileImportOp || !m.showingSignInScreen() {
 			return
 		}
 		if err != nil {
-			m.LoginError.Set(m.Tf("profile.error.open_failed", err.Error()))
+			m.LoginError.Set(locales.ProfileReadFailed(m.Scope, err.Error()))
 			return
 		}
 		if len(files) == 0 {
@@ -169,7 +171,7 @@ func (m *AppModel) ConfirmProfileImport() {
 	}
 	pw := m.ProfileImportPW.Get()
 	if pw == "" {
-		m.ProfileImportError.Set(m.T("profile.error.enter_passphrase"))
+		m.ProfileImportError.Set(locales.ProfileEnterPassphrase(m.Scope))
 		return
 	}
 	m.ReleaseSecureInput()
@@ -191,7 +193,7 @@ func (m *AppModel) ConfirmProfileImport() {
 			}
 			m.ProfileImportBusy.Set(false)
 			if errors.Is(err, loginprofile.ErrWrongPassphrase) {
-				m.ProfileImportError.Set(m.T("profile.error.wrong_passphrase"))
+				m.ProfileImportError.Set(locales.ProfileWrongPassphrase(m.Scope))
 				return
 			}
 			if err != nil {
@@ -199,16 +201,16 @@ func (m *AppModel) ConfirmProfileImport() {
 				m.LoginError.Set(m.profileLoadError(err))
 				return
 			}
-			if m.CanReturnToUnlock() {
+			if m.signInPinned() {
 				acct := m.Core.Account()
 				if crypto.NormalizeEmail(prof.Email) != crypto.NormalizeEmail(acct.Email) {
 					m.CloseProfileImportDialog()
-					m.LoginError.Set(m.T("profile.error.different_email"))
+					m.LoginError.Set(locales.ProfileDifferentEmail(m.Scope))
 					return
 				}
 				if trusted := m.ReSignInServer.Get(); trusted != "" && !sameServerOrigin(trusted, prof.ServerURL) {
 					m.CloseProfileImportDialog()
-					m.LoginError.Set(m.T("profile.error.different_server"))
+					m.LoginError.Set(locales.ProfileDifferentServer(m.Scope))
 					return
 				}
 			}
@@ -218,10 +220,11 @@ func (m *AppModel) ConfirmProfileImport() {
 			m.LoginPassword.Set("")
 			m.LoginShowPW.Set(false)
 			m.LoginShowClientSecret.Set(false)
-			if !m.CanReturnToUnlock() || m.ReSignInServer.Get() == "" {
+			if !m.signInPinned() || m.ReSignInServer.Get() == "" {
 				m.LoginServer.Set(prof.ServerURL)
+				m.LoginPreset.Set(ServerPresetOf(prof.ServerURL))
 			}
-			if !m.CanReturnToUnlock() {
+			if !m.signInPinned() {
 				m.LoginEmail.Set(prof.Email)
 			}
 			if prof.AuthMode == loginprofile.AuthModeAPIKey {
@@ -276,7 +279,7 @@ func (m *AppModel) ConfirmProfileExport(cx *core.Scope) {
 	pw2 := m.ProfileExportPW2.Get()
 
 	if server == "" || email == "" {
-		m.ProfileExportError.Set(m.T("profile.error.export_fields_required"))
+		m.ProfileExportError.Set(locales.ProfileExportFieldsRequired(m.Scope))
 		return
 	}
 	prof := loginprofile.Profile{
@@ -286,7 +289,7 @@ func (m *AppModel) ConfirmProfileExport(cx *core.Scope) {
 	}
 	if mode == AuthModeAPIKey {
 		if clientID == "" || clientSecret == "" {
-			m.ProfileExportError.Set(m.T("profile.error.export_apikey_required"))
+			m.ProfileExportError.Set(locales.ProfileExportApiKeyRequired(m.Scope))
 			return
 		}
 		prof.ClientID = clientID
@@ -297,11 +300,11 @@ func (m *AppModel) ConfirmProfileExport(cx *core.Scope) {
 		return
 	}
 	if utf8.RuneCountInString(pw) < loginprofile.MinPassphraseRunes {
-		m.ProfileExportError.Set(m.Tf("profile.error.min_length", loginprofile.MinPassphraseRunes))
+		m.ProfileExportError.Set(locales.ProfileExportMinLength(m.Scope, loginprofile.MinPassphraseRunes))
 		return
 	}
 	if pw != pw2 {
-		m.ProfileExportError.Set(m.T("profile.error.mismatch"))
+		m.ProfileExportError.Set(locales.ProfileExportMismatch(m.Scope))
 		return
 	}
 
@@ -329,11 +332,11 @@ func (m *AppModel) ConfirmProfileExport(cx *core.Scope) {
 			}
 			m.CloseProfileExportDialog()
 			name := "govault-login-profile-" + time.Now().Format("20060102") + ".gvprofile"
-			m.chooseSavePathWithTitle(cx, name, m.T("profile.export.save_title"), func(target saveTarget, err error) {
+			m.chooseSavePath(cx, name, func(target saveTarget, err error) {
 				if err != nil || target.dir == "" || !m.StillUnlocked(gen) {
 					crypto.ZeroBytes(data)
 					if err != nil {
-						m.ShowToast(ui.ToastError, m.T("profile.export.toast_failed"), err.Error())
+						m.ShowToast(ui.ToastError, locales.ProfileExportFailed(cx), err.Error())
 					}
 					return
 				}
@@ -342,9 +345,9 @@ func (m *AppModel) ConfirmProfileExport(cx *core.Scope) {
 					m.Scope.Post(func() {
 						switch {
 						case err != nil:
-							m.ShowToast(ui.ToastError, m.T("profile.export.toast_failed"), err.Error())
+							m.ShowToast(ui.ToastError, locales.ProfileExportFailed(cx), err.Error())
 						case published:
-							m.ShowToast(ui.ToastSuccess, m.T("profile.export.toast_saved"), filepath.Base(path))
+							m.ShowToast(ui.ToastSuccess, locales.ProfileExportSaved(cx), filepath.Base(path))
 						}
 					})
 				}()
@@ -354,6 +357,7 @@ func (m *AppModel) ConfirmProfileExport(cx *core.Scope) {
 }
 
 func profileImportDialog(m *AppModel) core.Node {
+	cx := m.Scope
 	return ui.Dialog{
 		TestID: "profile-import-dialog",
 		Open:   m.ProfileImportOpen.Get,
@@ -363,18 +367,18 @@ func profileImportDialog(m *AppModel) core.Node {
 			}
 		},
 		OnConfirm: m.ConfirmProfileImport,
-		Title:     m.T("profile.import.title"),
+		Title:     locales.ProfileImportTitle(cx),
 		DescriptionFunc: func() string {
 			if name := m.ProfileImportName.Get(); name != "" {
-				return m.Tf("profile.import.desc_named", name)
+				return locales.ProfileImportDescNamed(m.Scope, name)
 			}
-			return m.T("profile.import.desc_default")
+			return locales.ProfileImportDescDefault(m.Scope)
 		},
 		Children: []core.Node{
 			ui.Input{
 				TestID:        "profile-import-passphrase",
 				OnBlur:        settleSecureInput,
-				Placeholder:   m.T("profile.import.passphrase_placeholder"),
+				Placeholder:   locales.ProfilePassphrase(cx),
 				Masked:        true,
 				AutoFocus:     true,
 				NoAutoCorrect: true,
@@ -393,14 +397,14 @@ func profileImportDialog(m *AppModel) core.Node {
 		Footer: []core.Node{
 			ui.Button{
 				TestID:   "profile-import-cancel",
-				Text:     m.T("common.cancel"),
+				Text:     locales.Cancel(cx),
 				Variant:  ui.ButtonSecondary,
 				Disabled: m.ProfileImportBusy.Get,
 				OnPress:  m.CloseProfileImportDialog,
 			},
 			ui.Button{
 				TestID:  "profile-import-confirm",
-				Text:    m.T("profile.import.unlock_btn"),
+				Text:    locales.Decrypt(cx),
 				Variant: ui.ButtonPrimary,
 				Busy:    m.ProfileImportBusy.Get,
 				OnPress: m.ConfirmProfileImport,
@@ -421,16 +425,16 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 			}
 		},
 		OnConfirm:   func() { m.ConfirmProfileExport(cx) },
-		Title:       m.T("profile.export.title"),
-		Description: m.T("profile.export.desc"),
+		Title:       locales.ProfileExportTitle(cx),
+		Description: locales.ProfileExportDesc(cx),
 		Children: []core.Node{
 			ui.Tabs[LoginAuthMode]{
 				TestID: "profile-export-mode",
 				Equal:  true,
-				Label:  m.T("profile.export.mode_label"),
+				Label:  locales.LoginModeLabel(cx),
 				Options: []ui.Option[LoginAuthMode]{
-					{Value: AuthModePassword, Label: m.T("login.mode.password"), TestID: "profile-export-mode-password", Disabled: busy},
-					{Value: AuthModeAPIKey, Label: m.T("login.mode.apikey"), TestID: "profile-export-mode-apikey", Disabled: busy},
+					{Value: AuthModePassword, Label: locales.LoginModePassword(cx), TestID: "profile-export-mode-password", Disabled: busy},
+					{Value: AuthModeAPIKey, Label: locales.LoginModeApiKey(cx), TestID: "profile-export-mode-apikey", Disabled: busy},
 				},
 				Value: m.ProfileExportMode.Get,
 				OnChange: func(mode LoginAuthMode) {
@@ -438,7 +442,7 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 					m.ProfileExportError.Set("")
 				},
 			},
-			formField(m.T("login.server_url"), authInput(base.Input{
+			formField(locales.ServerURL(cx), authInput(base.Input{
 				TestID:        "profile-export-server",
 				Placeholder:   "https://vault.example.com",
 				NoAutoCorrect: true,
@@ -446,9 +450,9 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 				OnChange:      m.ProfileExportServer.Set,
 				Disabled:      busy,
 			})),
-			formField(m.T("login.email"), authInput(base.Input{
+			formField(locales.Email(cx), authInput(base.Input{
 				TestID:        "profile-export-email",
-				Placeholder:   "name@example.com",
+				Placeholder:   locales.EmailPlaceholder(cx),
 				NoAutoCorrect: true,
 				Value:         m.ProfileExportEmail.Get,
 				OnChange:      m.ProfileExportEmail.Set,
@@ -460,7 +464,7 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 					return core.View{
 						Class: "gap-3",
 						Children: []core.Node{
-							formField(m.T("login.apikey.client_id"), authInput(base.Input{
+							formField(locales.ClientId(cx), authInput(base.Input{
 								TestID:        "profile-export-client-id",
 								Placeholder:   "user.xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
 								NoAutoCorrect: true,
@@ -468,10 +472,10 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 								OnChange:      m.ProfileExportClientID.Set,
 								Disabled:      busy,
 							})),
-							formField(m.T("login.apikey.client_secret"), authInput(base.Input{
+							formField(locales.ClientSecret(cx), authInput(base.Input{
 								TestID:        "profile-export-client-secret",
 								OnBlur:        settleSecureInput,
-								Placeholder:   m.T("login.apikey.client_secret_placeholder"),
+								Placeholder:   locales.ClientSecretPlaceholder(cx),
 								Masked:        true,
 								NoAutoCorrect: true,
 								Value:         m.ProfileExportClientSecret.Get,
@@ -482,10 +486,10 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 					}
 				},
 			},
-			formField(m.T("profile.export.passphrase"), authInput(base.Input{
+			formField(locales.ProfilePassphrase(cx), authInput(base.Input{
 				TestID:        "profile-export-passphrase",
 				OnBlur:        settleSecureInput,
-				Placeholder:   m.T("profile.export.passphrase_placeholder"),
+				Placeholder:   locales.ProfilePassphraseMinPlaceholder(cx),
 				Masked:        true,
 				AutoFocus:     true,
 				NoAutoCorrect: true,
@@ -493,10 +497,10 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 				OnChange:      m.ProfileExportPW.Set,
 				Disabled:      busy,
 			})),
-			formField(m.T("profile.export.confirm_passphrase"), authInput(base.Input{
+			formField(locales.ProfileConfirmPassphrase(cx), authInput(base.Input{
 				TestID:        "profile-export-passphrase-confirm",
 				OnBlur:        settleSecureInput,
-				Placeholder:   m.T("profile.export.confirm_placeholder"),
+				Placeholder:   locales.ProfileConfirmPassphrase(cx),
 				Masked:        true,
 				NoAutoCorrect: true,
 				Value:         m.ProfileExportPW2.Get,
@@ -514,14 +518,14 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 		Footer: []core.Node{
 			ui.Button{
 				TestID:   "profile-export-cancel",
-				Text:     m.T("common.cancel"),
+				Text:     locales.Cancel(cx),
 				Variant:  ui.ButtonSecondary,
 				Disabled: busy,
 				OnPress:  m.CloseProfileExportDialog,
 			},
 			ui.Button{
 				TestID:  "profile-export-confirm",
-				Text:    m.T("profile.export.confirm_btn"),
+				Text:    locales.Export(cx),
 				Variant: ui.ButtonPrimary,
 				Busy:    busy,
 				OnPress: func() { m.ConfirmProfileExport(cx) },
@@ -533,38 +537,21 @@ func profileExportDialog(cx *core.Scope, m *AppModel) core.Node {
 func (m *AppModel) profileLoadError(err error) string {
 	switch {
 	case errors.Is(err, loginprofile.ErrProfileTooLarge):
-		return m.T("profile.error.too_large")
-	case errors.Is(err, loginprofile.ErrWrongPassphrase):
-		return m.T("profile.error.wrong_passphrase")
-	case errors.Is(err, loginprofile.ErrPassphraseTooShort):
-		return m.Tf("profile.error.min_length", loginprofile.MinPassphraseRunes)
+		return locales.ProfileTooLarge(m.Scope)
 	case errors.Is(err, loginprofile.ErrInvalidProfile):
-		return m.T("profile.error.invalid")
+		return locales.ProfileInvalidFormat(m.Scope)
+	case errors.Is(err, loginprofile.ErrWrongPassphrase):
+		return locales.ProfileWrongPassphrase(m.Scope)
 	default:
-		return err.Error()
+		return locales.ProfileReadFailed(m.Scope, err.Error())
 	}
 }
 
 func sameServerOrigin(a, b string) bool {
-	return normalizeServerOrigin(a) != "" && normalizeServerOrigin(a) == normalizeServerOrigin(b)
-}
-
-func normalizeServerOrigin(raw string) string {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Host == "" {
-		return ""
+	pa, errA := url.Parse(strings.TrimSpace(a))
+	pb, errB := url.Parse(strings.TrimSpace(b))
+	if errA != nil || errB != nil {
+		return strings.EqualFold(strings.TrimRight(strings.TrimSpace(a), "/"), strings.TrimRight(strings.TrimSpace(b), "/"))
 	}
-	scheme := strings.ToLower(u.Scheme)
-	host := strings.ToLower(u.Hostname())
-	port := u.Port()
-	if (scheme == "https" && port == "443") || (scheme == "http" && port == "80") {
-		port = ""
-	}
-	if strings.Contains(host, ":") {
-		host = "[" + host + "]"
-	}
-	if port != "" {
-		host += ":" + port
-	}
-	return scheme + "://" + host
+	return strings.EqualFold(pa.Scheme, pb.Scheme) && strings.EqualFold(pa.Host, pb.Host)
 }

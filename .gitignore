@@ -23,3 +23,9 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Local guardian, backups & secrets
+.claude-guardian/
+*.gvprofile
+.env
+.env.*

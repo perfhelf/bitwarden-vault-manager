@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
+	"github.com/txchen/govault/cmd/govault/locales"
 )
 
 func GeneratorView(cx *core.Scope, m *AppModel) core.Node {
@@ -19,43 +20,82 @@ func GeneratorView(cx *core.Scope, m *AppModel) core.Node {
 			core.View{
 				Class: "w-full max-w-[600px] self-center px-7 pt-6 pb-10 gap-5",
 				Children: []core.Node{
-					generatorOutput(cx, m),
-					ui.Tabs[string]{
-						TestID: "generator-mode-tabs",
-						Equal:  true,
-						Options: []ui.Option[string]{
-							{Value: "password", Label: m.T("field.password")},
-							{Value: "passphrase", Label: m.T("generator.passphrase")},
+					generatorOutput(cx, m, "px-6 pt-7 pb-5 gap-5",
+						ui.Button{
+							TestID:  "generator-regenerate",
+							Text:    locales.Regenerate(cx),
+							Icon:    lucide.RefreshCw,
+							Variant: ui.ButtonSecondary,
+							Flex:    1,
+							OnPress: m.RegenerateSecret,
 						},
-						Value: func() string {
-							if m.Prefs.Get().GeneratorMode == "passphrase" {
-								return "passphrase"
-							}
-							return "password"
+						ui.Button{
+							TestID:  "generator-copy",
+							Text:    locales.Copy(cx),
+							Icon:    lucide.Copy,
+							Variant: ui.ButtonPrimary,
+							Flex:    1,
+							OnPress: func() { m.CopySecretValue(locales.GeneratedCopied(cx), m.GenResult.Get()) },
 						},
-						OnChange: func(mode string) {
-							m.UpdatePrefs(func(p UserPrefs) UserPrefs {
-								p.GeneratorMode = mode
-								return p
-							})
-							m.RegenerateSecret()
-						},
-					},
-					core.Show{
-						When: func() bool { return m.Prefs.Get().GeneratorMode == "passphrase" },
-						Then: func(cx *core.Scope) core.Node { return passphraseOptionsView(m) },
-						Else: func(cx *core.Scope) core.Node { return passwordOptionsView(m) },
-					},
+					),
+					generatorModeTabs(cx, m),
+					generatorOptions(m),
 				},
 			},
 		},
 	}
 }
 
+// generatorModeTabs switch the generator between passwords and
+// passphrases.
+func generatorModeTabs(cx *core.Scope, m *AppModel) core.Node {
+	return ui.Tabs[string]{
+		TestID: "generator-mode-tabs",
+		Equal:  true,
+		Options: []ui.Option[string]{
+			{Value: "password", Label: locales.PasswordMode(cx)},
+			{Value: "passphrase", Label: locales.PassphraseMode(cx)},
+		},
+		Value: func() string {
+			if m.Prefs.Get().GeneratorMode == "passphrase" {
+				return "passphrase"
+			}
+			return "password"
+		},
+		OnChange: func(mode string) {
+			m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+				p.GeneratorMode = mode
+				return p
+			})
+			m.RegenerateSecret()
+		},
+	}
+}
+
+// generatorOptions are the choices of the generator's mode.
+func generatorOptions(m *AppModel) core.Node {
+	return core.Show{
+		When: func() bool { return m.Prefs.Get().GeneratorMode == "passphrase" },
+		Then: func(cx *core.Scope) core.Node { return passphraseOptionsView(m) },
+		Else: func(cx *core.Scope) core.Node { return passwordOptionsView(m) },
+	}
+}
+
 type strength struct {
 	bits  float64
-	label string
 	level int
+}
+
+func (s strength) label(cx *core.Scope) string {
+	switch s.level {
+	case 1:
+		return locales.StrengthWeak(cx)
+	case 2:
+		return locales.StrengthFair(cx)
+	case 3:
+		return locales.StrengthStrong(cx)
+	}
+	return locales.StrengthVeryStrong(cx)
 }
 
 func (m *AppModel) generatorStrength() strength {
@@ -87,17 +127,19 @@ func (m *AppModel) generatorStrength() strength {
 	}
 	switch {
 	case bits < 45:
-		return strength{bits, m.T("generator.strength.weak"), 1}
+		return strength{bits, 1}
 	case bits < 64:
-		return strength{bits, m.T("generator.strength.fair"), 2}
+		return strength{bits, 2}
 	case bits < 90:
-		return strength{bits, m.T("generator.strength.strong"), 3}
+		return strength{bits, 3}
 	default:
-		return strength{bits, m.T("generator.strength.very_strong"), 4}
+		return strength{bits, 4}
 	}
 }
 
-func generatorOutput(cx *core.Scope, m *AppModel) core.Node {
+// generatorOutput shows the generated secret and its strength over the
+// actions given, in a card padded by class.
+func generatorOutput(cx *core.Scope, m *AppModel, class string, actions ...core.Node) core.Node {
 	levelColor := func(level int) string {
 		switch level {
 		case 1:
@@ -122,7 +164,7 @@ func generatorOutput(cx *core.Scope, m *AppModel) core.Node {
 		}
 	}
 	return card(core.View{
-		Class: "px-6 pt-7 pb-5 gap-5",
+		Class: class,
 		Children: []core.Node{
 			core.View{
 				Class: "min-h-[56px] items-center justify-center",
@@ -144,39 +186,19 @@ func generatorOutput(cx *core.Scope, m *AppModel) core.Node {
 						Children: []core.Node{
 							core.Text{
 								Class:       "text-[12px] font-semibold text-gv-fg",
-								ContentFunc: func() string { return m.generatorStrength().label },
+								ContentFunc: func() string { return m.generatorStrength().label(cx) },
 							},
 							core.Text{
 								Class: "text-[11.5px] text-gv-fg3 tabular-nums",
 								ContentFunc: func() string {
-									return m.Tf("generator.entropy_bits", int(math.Round(m.generatorStrength().bits)))
+									return locales.EntropyBits(cx, int(math.Round(m.generatorStrength().bits)))
 								},
 							},
 						},
 					},
 				},
 			},
-			core.View{
-				Class: "flex-row gap-2",
-				Children: []core.Node{
-					ui.Button{
-						TestID:  "generator-regenerate",
-						Text:    m.T("generator.regenerate"),
-						Icon:    lucide.RefreshCw,
-						Variant: ui.ButtonSecondary,
-						Flex:    1,
-						OnPress: m.RegenerateSecret,
-					},
-					ui.Button{
-						TestID:  "generator-copy",
-						Text:    m.T("common.copy"),
-						Icon:    lucide.Copy,
-						Variant: ui.ButtonPrimary,
-						Flex:    1,
-						OnPress: func() { m.CopySecretValue(m.T("generator.generated_secret"), m.GenResult.Get()) },
-					},
-				},
-			},
+			core.View{Class: "flex-row gap-2", Children: actions},
 		},
 	})
 }
@@ -199,7 +221,7 @@ func sliderRow(title string, value func() int, lo, hi int, onChange func(int)) c
 	return core.View{
 		Class: "flex-row items-center gap-4 px-4 py-3 min-h-[50px]",
 		Children: []core.Node{
-			core.Text{Class: "w-[84px] text-[13px] text-gv-fg", Content: title},
+			core.Text{Class: "min-w-[70px] max-w-[160px] text-[13px] text-gv-fg", Content: title},
 			ui.Slider{
 				Label: title,
 				Min:   float64(lo),
@@ -211,7 +233,7 @@ func sliderRow(title string, value func() int, lo, hi int, onChange func(int)) c
 						onChange(n)
 					}
 				},
-				Style: core.Style{FlexGrow: 1, FlexShrink: 1},
+				Style: core.Style{FlexGrow: 1},
 			},
 			core.View{
 				Class: "w-[40px] h-[24px] rounded-[6px] items-center justify-center bg-gv-fill",
@@ -227,6 +249,7 @@ func sliderRow(title string, value func() int, lo, hi int, onChange func(int)) c
 }
 
 func passwordOptionsView(m *AppModel) core.Node {
+	cx := m.Scope
 	toggle := func(testID, title, desc string, get func(p UserPrefs) bool, set func(p *UserPrefs, v bool)) core.Node {
 		return optionRow(title, desc, ui.Switch{
 			TestID:  testID,
@@ -241,14 +264,14 @@ func passwordOptionsView(m *AppModel) core.Node {
 	return core.View{
 		Class: "gap-4",
 		Children: []core.Node{
-			card(sliderRow(m.T("generator.length"), func() int { return m.Prefs.Get().PasswordOpts.Length }, 8, 128, func(n int) {
+			card(sliderRow(locales.Length(cx), func() int { return m.Prefs.Get().PasswordOpts.Length }, 8, 128, func(n int) {
 				m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.PasswordOpts.Length = n; return p })
 				m.RegenerateSecret()
 			})),
-			section(m.T("generator.characters"), card(
-				toggle("generator-upper", m.T("generator.uppercase"), "A–Z", func(p UserPrefs) bool { return p.PasswordOpts.Uppercase }, func(p *UserPrefs, v bool) { p.PasswordOpts.Uppercase = v }),
-				toggle("generator-lower", m.T("generator.lowercase"), "a–z", func(p UserPrefs) bool { return p.PasswordOpts.Lowercase }, func(p *UserPrefs, v bool) { p.PasswordOpts.Lowercase = v }),
-				toggle("generator-numbers", m.T("generator.numbers"), "0–9", func(p UserPrefs) bool { return p.PasswordOpts.Numbers }, func(p *UserPrefs, v bool) {
+			section(locales.Characters(cx), card(
+				toggle("generator-upper", locales.Uppercase(cx), "A–Z", func(p UserPrefs) bool { return p.PasswordOpts.Uppercase }, func(p *UserPrefs, v bool) { p.PasswordOpts.Uppercase = v }),
+				toggle("generator-lower", locales.Lowercase(cx), "a–z", func(p UserPrefs) bool { return p.PasswordOpts.Lowercase }, func(p *UserPrefs, v bool) { p.PasswordOpts.Lowercase = v }),
+				toggle("generator-numbers", locales.Numbers(cx), "0–9", func(p UserPrefs) bool { return p.PasswordOpts.Numbers }, func(p *UserPrefs, v bool) {
 					p.PasswordOpts.Numbers = v
 					if !v {
 						p.PasswordOpts.MinNumbers = 0
@@ -256,7 +279,7 @@ func passwordOptionsView(m *AppModel) core.Node {
 						p.PasswordOpts.MinNumbers = 1
 					}
 				}),
-				toggle("generator-special", m.T("generator.symbols"), "! @ # $ % ^ & *", func(p UserPrefs) bool { return p.PasswordOpts.Special }, func(p *UserPrefs, v bool) {
+				toggle("generator-special", locales.Symbols(cx), "! @ # $ % ^ & *", func(p UserPrefs) bool { return p.PasswordOpts.Special }, func(p *UserPrefs, v bool) {
 					p.PasswordOpts.Special = v
 					if !v {
 						p.PasswordOpts.MinSpecial = 0
@@ -264,13 +287,14 @@ func passwordOptionsView(m *AppModel) core.Node {
 						p.PasswordOpts.MinSpecial = 1
 					}
 				}),
-				toggle("generator-ambiguous", m.T("generator.avoid_ambiguous"), m.T("generator.avoid_ambiguous_desc"), func(p UserPrefs) bool { return p.PasswordOpts.AvoidAmbiguous }, func(p *UserPrefs, v bool) { p.PasswordOpts.AvoidAmbiguous = v }),
+				toggle("generator-ambiguous", locales.AvoidAmbiguous(cx), locales.AvoidAmbiguousDetail(cx), func(p UserPrefs) bool { return p.PasswordOpts.AvoidAmbiguous }, func(p *UserPrefs, v bool) { p.PasswordOpts.AvoidAmbiguous = v }),
 			)),
 		},
 	}
 }
 
 func passphraseOptionsView(m *AppModel) core.Node {
+	cx := m.Scope
 	toggle := func(title, desc string, get func(p UserPrefs) bool, set func(p *UserPrefs, v bool)) core.Node {
 		return optionRow(title, desc, ui.Switch{
 			Label:   title,
@@ -284,12 +308,12 @@ func passphraseOptionsView(m *AppModel) core.Node {
 	return core.View{
 		Class: "gap-4",
 		Children: []core.Node{
-			card(sliderRow(m.T("generator.words"), func() int { return m.Prefs.Get().PassphraseOpts.NumWords }, 3, 12, func(n int) {
+			card(sliderRow(locales.Words(cx), func() int { return m.Prefs.Get().PassphraseOpts.NumWords }, 3, 12, func(n int) {
 				m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.PassphraseOpts.NumWords = n; return p })
 				m.RegenerateSecret()
 			})),
-			section(m.T("generator.options"), card(
-				optionRow(m.T("generator.word_separator"), m.T("generator.word_separator_desc"), sizedInput(base.Input{
+			section(locales.Options(cx), card(
+				optionRow(locales.WordSeparator(cx), locales.WordSeparatorDetail(cx), sizedInput(base.Input{
 					TestID:      "generator-separator",
 					Placeholder: "-",
 					Value:       func() string { return m.Prefs.Get().PassphraseOpts.Separator },
@@ -299,9 +323,73 @@ func passphraseOptionsView(m *AppModel) core.Node {
 					},
 					Style: core.Style{Width: core.Pt(64), TextAlign: core.TextAlignCenter},
 				}, 28)),
-				toggle(m.T("generator.capitalize_words"), m.T("generator.capitalize_words_desc"), func(p UserPrefs) bool { return p.PassphraseOpts.Capitalize }, func(p *UserPrefs, v bool) { p.PassphraseOpts.Capitalize = v }),
-				toggle(m.T("generator.include_number"), m.T("generator.include_number_desc"), func(p UserPrefs) bool { return p.PassphraseOpts.IncludeNum }, func(p *UserPrefs, v bool) { p.PassphraseOpts.IncludeNum = v }),
+				toggle(locales.CapitalizeWords(cx), locales.CapitalizeWordsExample(cx), func(p UserPrefs) bool { return p.PassphraseOpts.Capitalize }, func(p *UserPrefs, v bool) { p.PassphraseOpts.Capitalize = v }),
+				toggle(locales.IncludeNumber(cx), locales.IncludeNumberDetail(cx), func(p UserPrefs) bool { return p.PassphraseOpts.IncludeNum }, func(p *UserPrefs, v bool) { p.PassphraseOpts.IncludeNum = v }),
 			)),
+		},
+	}
+}
+
+// passwordGeneratorDialog is the editor's password generator: the
+// Generator's output and choices, with a button that puts the secret in
+// the draft.
+func passwordGeneratorDialog(cx *core.Scope, m *AppModel) core.Node {
+	// The dialog belongs to the draft it was opened for: a save with
+	// Command-S or anything else that ends the editing closes it, so it
+	// cannot open again over the next draft.
+	cx.Effect(func() {
+		if m.EditDraft.Get() == nil {
+			cx.Untrack(func() {
+				if m.PasswordGenOpen.Get() {
+					m.PasswordGenOpen.Set(false)
+				}
+			})
+		}
+	})
+	return ui.Dialog{
+		TestID: "password-generator-dialog",
+		Open:   func() bool { return m.PasswordGenOpen.Get() && m.EditDraft.Get() != nil },
+		OnOpenChange: func(open bool, _ base.Reason) {
+			if !open {
+				m.PasswordGenOpen.Set(false)
+			}
+		},
+		OnConfirm: m.UseGeneratedPassword,
+		Title:     locales.GeneratePassword(cx),
+		Children: []core.Node{
+			core.Scroll{
+				TestID: "password-generator-options",
+				Style:  core.Style{FlexShrink: core.Shrink(1)},
+				Children: []core.Node{
+					core.View{
+						Class: "gap-4 pb-1",
+						Children: []core.Node{
+							generatorOutput(cx, m, "px-4 pt-4 pb-3 gap-3",
+								ui.Button{
+									TestID:  "password-generator-regenerate",
+									Text:    locales.Regenerate(cx),
+									Icon:    lucide.RefreshCw,
+									Variant: ui.ButtonSecondary,
+									Flex:    1,
+									OnPress: m.RegenerateSecret,
+								},
+							),
+							generatorModeTabs(cx, m),
+							generatorOptions(m),
+						},
+					},
+				},
+			},
+		},
+		Footer: []core.Node{
+			ui.Button{Text: locales.Cancel(cx), Variant: ui.ButtonSecondary, OnPress: func() { m.PasswordGenOpen.Set(false) }},
+			ui.Button{
+				TestID:   "password-generator-use",
+				Text:     locales.UsePassword(cx),
+				Variant:  ui.ButtonPrimary,
+				Disabled: func() bool { return m.GenResult.Get() == "" },
+				OnPress:  m.UseGeneratedPassword,
+			},
 		},
 	}
 }

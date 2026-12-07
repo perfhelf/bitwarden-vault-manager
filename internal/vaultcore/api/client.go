@@ -21,17 +21,41 @@ import (
 
 const defaultUserAgent = "GoVault/0.1"
 
+// ClientVersion is the Bitwarden client release whose protocol GoVault
+// follows. Every API request sends it as Bitwarden-Client-Version, and
+// servers gate features on it: Vaultwarden 1.33 and later send SSH key
+// items only to 2024.12.0 and newer, and Vaultwarden after 1.37.5 refuses
+// logins without the header and V2-encryption accounts below 2026.10.1
+// (2026.10.2 for desktop device types).
+//
+// Bump it when GoVault supports what a newer Bitwarden release added, after
+// checking which server gates the new version opens, since a server trusts
+// it to understand everything that release does. The gv contract fixtures
+// in internal/cli/testdata/bw are recorded from the same bw release.
+const ClientVersion = "2026.11.0"
+
 type ClientConfig struct {
-	ServerURL  string
-	DeviceID   string
-	DeviceName string
-	DeviceType int
+	ServerURL string
+	// APIURL and IdentityURL override the API and identity services, which
+	// otherwise live at ServerURL/api and ServerURL/identity.
+	APIURL      string
+	IdentityURL string
+	DeviceID    string
+	DeviceName  string
+	DeviceType  int
+	// ClientID is the OAuth client the tokens are issued to; "desktop"
+	// when empty.
+	ClientID string
+	// ClientName is sent as Bitwarden-Client-Name; "desktop" when empty.
+	ClientName string
 	HTTPClient *http.Client
 }
 
 type Client struct {
-	baseURL    string
-	httpClient *http.Client
+	baseURL     string
+	apiURL      string
+	identityURL string
+	httpClient  *http.Client
 	// apiHTTP sends every request to the server's API: login, two-factor,
 	// token refresh and authenticated calls. It never follows a redirect
 	// to another scheme, host or port, so credentials stay on the origin
@@ -41,16 +65,31 @@ type Client struct {
 	deviceName string
 	deviceType int
 	userAgent  string
+	clientID   string
+	headers    map[string]string
 }
 
 func NewClient(cfg ClientConfig) (*Client, error) {
 	base := strings.TrimRight(strings.TrimSpace(cfg.ServerURL), "/")
-	if base == "" {
+	apiURL := strings.TrimRight(strings.TrimSpace(cfg.APIURL), "/")
+	identityURL := strings.TrimRight(strings.TrimSpace(cfg.IdentityURL), "/")
+	if base == "" && (apiURL == "" || identityURL == "") {
 		return nil, errors.New("api: ServerURL is required")
 	}
-	u, err := url.Parse(base)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return nil, fmt.Errorf("api: invalid ServerURL %q", cfg.ServerURL)
+	if apiURL == "" {
+		apiURL = base + "/api"
+	}
+	if identityURL == "" {
+		identityURL = base + "/identity"
+	}
+	if base == "" {
+		base = apiURL
+	}
+	for _, raw := range []string{base, apiURL, identityURL} {
+		u, err := url.Parse(raw)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return nil, fmt.Errorf("api: invalid server URL %q", raw)
+		}
 	}
 
 	httpClient := cfg.HTTPClient
@@ -64,7 +103,7 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 		if len(via) >= 10 {
 			return errors.New("api: too many redirects")
 		}
-		if !sameOrigin(next.URL, u) {
+		if !sameOrigin(next.URL, via[0].URL) {
 			return fmt.Errorf("%w to %s://%s", ErrRedirectRefused, next.URL.Scheme, next.URL.Host)
 		}
 		if inner != nil {
@@ -73,16 +112,36 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 		return nil
 	}
 
+	clientID := cfg.ClientID
+	if clientID == "" {
+		clientID = "desktop"
+	}
+	clientName := cfg.ClientName
+	if clientName == "" {
+		clientName = "desktop"
+	}
+	headers := map[string]string{
+		"Bitwarden-Client-Name":    clientName,
+		"Bitwarden-Client-Version": ClientVersion,
+		"Device-Type":              strconv.Itoa(cfg.DeviceType),
+	}
 	return &Client{
-		baseURL:    base,
-		httpClient: httpClient,
-		apiHTTP:    &apiHTTP,
-		deviceID:   cfg.DeviceID,
-		deviceName: cfg.DeviceName,
-		deviceType: cfg.DeviceType,
-		userAgent:  defaultUserAgent,
+		baseURL:     base,
+		apiURL:      apiURL,
+		identityURL: identityURL,
+		httpClient:  httpClient,
+		apiHTTP:     &apiHTTP,
+		deviceID:    cfg.DeviceID,
+		deviceName:  cfg.DeviceName,
+		deviceType:  cfg.DeviceType,
+		userAgent:   defaultUserAgent,
+		clientID:    clientID,
+		headers:     headers,
 	}, nil
 }
+
+// SetUserAgent replaces the User-Agent sent with every request.
+func (c *Client) SetUserAgent(ua string) { c.userAgent = ua }
 
 func (c *Client) Prelogin(ctx context.Context, email string) (crypto.KDFConfig, error) {
 	var cfg crypto.KDFConfig
@@ -93,7 +152,9 @@ func (c *Client) Prelogin(ctx context.Context, email string) (crypto.KDFConfig, 
 		return cfg, err
 	}
 
-	raw, err := c.do(ctx, http.MethodPost, "/identity/accounts/prelogin", "application/json", "", nil, body)
+	// Without an Electron User-Agent, Bitwarden Cloud returns a fallback KDF for desktop.
+	// Use cli only for prelogin to get the account KDF without changing token requests.
+	raw, err := c.do(ctx, http.MethodPost, "/identity/accounts/prelogin", "application/json", "", map[string]string{"Bitwarden-Client-Name": "cli"}, body)
 	if err != nil {
 		return cfg, err
 	}
@@ -104,13 +165,29 @@ func (c *Client) Prelogin(ctx context.Context, email string) (crypto.KDFConfig, 
 }
 
 func (c *Client) LoginPassword(ctx context.Context, email, masterPasswordHash string, twoFactor *TwoFactorLogin) (*TokenResponse, error) {
+	return c.LoginPasswordWith(ctx, email, masterPasswordHash, PasswordLoginOptions{TwoFactor: twoFactor})
+}
+
+// PasswordLoginOptions are the optional parts of a password grant.
+type PasswordLoginOptions struct {
+	TwoFactor *TwoFactorLogin
+	// NewDeviceOTP answers a *NewDeviceVerificationRequiredError with the
+	// code the server emailed.
+	NewDeviceOTP string
+}
+
+// LoginPasswordWith signs in with the password grant. It returns a
+// *TwoFactorRequiredError or *NewDeviceVerificationRequiredError when the
+// server asks for a code.
+func (c *Client) LoginPasswordWith(ctx context.Context, email, masterPasswordHash string, opts PasswordLoginOptions) (*TokenResponse, error) {
+	twoFactor := opts.TwoFactor
 	normEmail := crypto.NormalizeEmail(email)
 	form := url.Values{
 		"grant_type":       {"password"},
 		"username":         {normEmail},
 		"password":         {masterPasswordHash},
 		"scope":            {"api offline_access"},
-		"client_id":        {"desktop"},
+		"client_id":        {c.clientID},
 		"deviceIdentifier": {c.deviceID},
 		"deviceName":       {c.deviceName},
 		"deviceType":       {strconv.Itoa(c.deviceType)},
@@ -124,21 +201,73 @@ func (c *Client) LoginPassword(ctx context.Context, email, masterPasswordHash st
 			form.Set("twoFactorRemember", "0")
 		}
 	}
+	if otp := strings.Join(strings.Fields(opts.NewDeviceOTP), ""); otp != "" {
+		form.Set("newDeviceOtp", otp)
+	}
 	headers := map[string]string{
 		"Auth-Email": base64.RawURLEncoding.EncodeToString([]byte(normEmail)),
 	}
 
-	return c.postTokenForm(ctx, form, headers)
+	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", headers, []byte(form.Encode()))
+	if err != nil {
+		return nil, err
+	}
+	var resp TokenResponse
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
 }
 
-// LoginAPIKey signs in using a Personal API Key (grant_type=client_credentials)
-// and returns the token response, including any optional KDF parameters.
-func (c *Client) LoginAPIKey(ctx context.Context, clientID, clientSecret string) (*TokenResponse, error) {
-	clientID = strings.TrimSpace(clientID)
-	clientSecret = strings.TrimSpace(clientSecret)
-	if clientID == "" || clientSecret == "" {
-		return nil, errors.New("api: client_id and client_secret are required")
+// SSOLoginOptions are the parameters of an authorization_code grant after
+// the browser SSO callback completes.
+type SSOLoginOptions struct {
+	Code         string
+	CodeVerifier string
+	RedirectURI  string
+	TwoFactor    *TwoFactorLogin
+}
+
+// LoginSSO exchanges an SSO authorization code and PKCE verifier for an
+// access token and refresh token. It returns a *TwoFactorRequiredError
+// when the server asks for two-step verification.
+func (c *Client) LoginSSO(ctx context.Context, opts SSOLoginOptions) (*TokenResponse, error) {
+	form := url.Values{
+		"grant_type":       {"authorization_code"},
+		"code":             {opts.Code},
+		"code_verifier":    {opts.CodeVerifier},
+		"redirect_uri":     {opts.RedirectURI},
+		"scope":            {"api offline_access"},
+		"client_id":        {c.clientID},
+		"deviceIdentifier": {c.deviceID},
+		"deviceName":       {c.deviceName},
+		"deviceType":       {strconv.Itoa(c.deviceType)},
 	}
+	if tf := opts.TwoFactor; tf != nil {
+		form.Set("twoFactorProvider", strconv.Itoa(int(tf.Provider)))
+		form.Set("twoFactorToken", strings.Join(strings.Fields(tf.Token), ""))
+		if tf.Remember {
+			form.Set("twoFactorRemember", "1")
+		} else {
+			form.Set("twoFactorRemember", "0")
+		}
+	}
+
+	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", nil, []byte(form.Encode()))
+	if err != nil {
+		return nil, err
+	}
+	var resp TokenResponse
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// LoginAPIKey exchanges a personal API key for an access token with the
+// client credentials grant. The server issues no refresh token: the same
+// exchange renews the token.
+func (c *Client) LoginAPIKey(ctx context.Context, clientID, clientSecret string) (*TokenResponse, error) {
 	form := url.Values{
 		"grant_type":       {"client_credentials"},
 		"scope":            {"api"},
@@ -148,23 +277,25 @@ func (c *Client) LoginAPIKey(ctx context.Context, clientID, clientSecret string)
 		"deviceName":       {c.deviceName},
 		"deviceType":       {strconv.Itoa(c.deviceType)},
 	}
-	return c.postTokenForm(ctx, form, nil)
+	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", nil, []byte(form.Encode()))
+	if err != nil {
+		return nil, err
+	}
+	var resp TokenResponse
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
 }
 
 func (c *Client) RefreshToken(ctx context.Context, refreshToken string) (*TokenResponse, error) {
 	form := url.Values{
 		"grant_type":    {"refresh_token"},
 		"refresh_token": {refreshToken},
-		"client_id":     {"desktop"},
+		"client_id":     {c.clientID},
 	}
-	return c.postTokenForm(ctx, form, nil)
-}
 
-func (c *Client) postTokenForm(ctx context.Context, form url.Values, headers map[string]string) (*TokenResponse, error) {
-	body := []byte(form.Encode())
-	defer crypto.ZeroBytes(body)
-
-	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", headers, body)
+	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", nil, []byte(form.Encode()))
 	if err != nil {
 		return nil, err
 	}
@@ -245,6 +376,20 @@ func (c *Client) SoftDeleteCipher(ctx context.Context, accessToken, cipherID str
 	return err
 }
 
+// MoveCiphers puts the items of ids in folderID, or in no folder for nil.
+// Folders are per user, so this changes nothing else of them.
+func (c *Client) MoveCiphers(ctx context.Context, accessToken string, ids []string, folderID *string) error {
+	body, err := json.Marshal(struct {
+		IDs      []string `json:"ids"`
+		FolderID *string  `json:"folderId"`
+	}{ids, folderID})
+	if err != nil {
+		return err
+	}
+	_, err = c.do(ctx, http.MethodPut, "/api/ciphers/move", "application/json", accessToken, nil, body)
+	return err
+}
+
 func (c *Client) RestoreCipher(ctx context.Context, accessToken, cipherID string) (*EncryptedCipher, error) {
 	raw, err := c.do(ctx, http.MethodPut, "/api/ciphers/"+url.PathEscape(cipherID)+"/restore", "", accessToken, nil, nil)
 	if err != nil {
@@ -284,54 +429,6 @@ func (c *Client) putCipherAction(ctx context.Context, accessToken, cipherID, act
 func (c *Client) HardDeleteCipher(ctx context.Context, accessToken, cipherID string) error {
 	_, err := c.do(ctx, http.MethodDelete, "/api/ciphers/"+url.PathEscape(cipherID), "", accessToken, nil, nil)
 	return err
-}
-
-func (c *Client) bulkCiphers(ctx context.Context, method, path, accessToken string, payload any) error {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	_, err = c.do(ctx, method, path, "application/json", accessToken, nil, body)
-	return err
-}
-
-func nonNilIDs(ids []string) []string {
-	if ids == nil {
-		return []string{}
-	}
-	return ids
-}
-
-// BulkSoftDeleteCiphers moves ciphers to Trash on the server.
-func (c *Client) BulkSoftDeleteCiphers(ctx context.Context, accessToken string, ids []string) error {
-	return c.bulkCiphers(ctx, http.MethodPut, "/api/ciphers/delete", accessToken, struct {
-		IDs []string `json:"ids"`
-	}{IDs: nonNilIDs(ids)})
-}
-
-// BulkMoveCiphers moves ciphers to folderID (or removes them from any folder when folderID is nil).
-func (c *Client) BulkMoveCiphers(ctx context.Context, accessToken string, ids []string, folderID *string) error {
-	if folderID != nil && *folderID == "" {
-		folderID = nil
-	}
-	return c.bulkCiphers(ctx, http.MethodPut, "/api/ciphers/move", accessToken, struct {
-		IDs      []string `json:"ids"`
-		FolderID *string  `json:"folderId"`
-	}{IDs: nonNilIDs(ids), FolderID: folderID})
-}
-
-// BulkRestoreCiphers restores trashed ciphers on the server.
-func (c *Client) BulkRestoreCiphers(ctx context.Context, accessToken string, ids []string) error {
-	return c.bulkCiphers(ctx, http.MethodPut, "/api/ciphers/restore", accessToken, struct {
-		IDs []string `json:"ids"`
-	}{IDs: nonNilIDs(ids)})
-}
-
-// BulkHardDeleteCiphers permanently deletes ciphers on the server.
-func (c *Client) BulkHardDeleteCiphers(ctx context.Context, accessToken string, ids []string) error {
-	return c.bulkCiphers(ctx, http.MethodDelete, "/api/ciphers/delete", accessToken, struct {
-		IDs []string `json:"ids"`
-	}{IDs: nonNilIDs(ids)})
 }
 
 func (c *Client) CreateFolder(ctx context.Context, accessToken, encryptedName string) (*EncryptedFolder, error) {
@@ -404,12 +501,15 @@ func (c *Client) do(
 		bodyReader = bytes.NewReader(body)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, bodyReader)
+	req, err := http.NewRequestWithContext(ctx, method, c.resolve(path), bodyReader)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", c.userAgent)
 	req.Header.Set("Accept", "application/json")
+	for k, v := range c.headers {
+		req.Header.Set(k, v)
+	}
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -426,9 +526,11 @@ func (c *Client) do(
 			return nil, ctx.Err()
 		}
 		if errors.Is(err, ErrRedirectRefused) {
-			return nil, err
+			// The refused target is not repeated: it can carry a
+			// signature.
+			return nil, ErrRedirectRefused
 		}
-		return nil, fmt.Errorf("%w: %v", ErrNetworkOffline, err)
+		return nil, fmt.Errorf("%w: %s", ErrNetworkOffline, transportDiagnostic(err))
 	}
 	defer resp.Body.Close()
 
@@ -440,6 +542,17 @@ func (c *Client) do(
 		return raw, nil
 	}
 	return nil, classifyError(resp.StatusCode, raw)
+}
+
+// resolve maps a path under /api or /identity to its service URL.
+func (c *Client) resolve(path string) string {
+	switch {
+	case strings.HasPrefix(path, "/api/"):
+		return c.apiURL + strings.TrimPrefix(path, "/api")
+	case strings.HasPrefix(path, "/identity/"):
+		return c.identityURL + strings.TrimPrefix(path, "/identity")
+	}
+	return c.baseURL + path
 }
 
 func classifyError(status int, body []byte) error {
@@ -456,6 +569,9 @@ func classifyError(status int, body []byte) error {
 	if status == http.StatusBadRequest {
 		if tfErr, ok := parseTwoFactorChallenge(body); ok {
 			return tfErr
+		}
+		if ndErr := newDeviceError(status, body); ndErr != nil {
+			return ndErr
 		}
 	}
 
@@ -495,6 +611,7 @@ func classifyError(status int, body []byte) error {
 	return &APIError{
 		StatusCode: status,
 		Message:    msg,
+		Code:       parsed.Error,
 		Body:       string(body),
 	}
 }
@@ -541,7 +658,7 @@ func (c *Client) GetAttachment(ctx context.Context, accessToken, cipherID, attac
 // is only sent to the origin of the server, and it is stripped from every
 // redirect hop that leaves that origin.
 func (c *Client) DownloadAttachmentBytes(ctx context.Context, accessToken, downloadURL string) ([]byte, error) {
-	base, err := url.Parse(c.baseURL)
+	base, err := url.Parse(c.apiURL)
 	if err != nil {
 		return nil, err
 	}
@@ -581,7 +698,7 @@ func (c *Client) DownloadAttachmentBytes(ctx context.Context, accessToken, downl
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		return nil, fmt.Errorf("%w: %v", ErrNetworkOffline, err)
+		return nil, fmt.Errorf("%w: %s", ErrNetworkOffline, transportDiagnostic(err))
 	}
 	defer resp.Body.Close()
 	if resp.ContentLength > MaxAttachmentWireSize {

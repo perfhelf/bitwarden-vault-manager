@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
 	"github.com/txchen/govault/internal/vaultcore/export"
@@ -107,7 +109,7 @@ func TestImportReviewLeavesConflictsUntilApproved(t *testing.T) {
 	encrypted := writeBackup(t, dir, "encrypted.json", backup, "correct horse")
 	pick := plain
 	app, m, _ := startSecurityApp(t, svc, PlatformHooks{})
-	app.PickFiles = func(core.FilesRequest) []core.File {
+	app.PickFiles = func(nsgotest.FilePick) []core.File {
 		return []core.File{{Name: filepath.Base(pick), Path: pick}}
 	}
 
@@ -174,7 +176,7 @@ func TestExportEncryptedBackup(t *testing.T) {
 	app.Post(func() { m.BackupPW2.Set("long backup pass"); m.ConfirmBackupDialog(m.Scope) })
 	app.WaitUntil(10*time.Second, func() bool { _, err := os.Stat(dest); return err == nil })
 
-	if fi, _ := os.Stat(dest); fi.Mode().Perm() != 0o600 {
+	if fi, _ := os.Stat(dest); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Fatalf("backup mode = %v", fi.Mode().Perm())
 	}
 	data, _ := os.ReadFile(dest)

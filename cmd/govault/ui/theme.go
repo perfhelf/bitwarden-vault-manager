@@ -128,8 +128,6 @@ func FilledStar() *core.SVG { return filledStar }
 
 var shieldMark = core.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 4.6 5.4v5.8c0 4.7 3.1 8.6 7.4 10.2 4.3-1.6 7.4-5.5 7.4-10.2V5.4z" fill="currentColor" fill-opacity="0.18"/><circle cx="12" cy="10.6" r="2.3"/><path d="M12 12.9v3.4"/></svg>`))
 
-func ShieldMark() *core.SVG { return shieldMark }
-
 // brandEmblem renders the app's mark on a deep-blue squircle.
 func brandEmblem(size core.Points) core.Node {
 	return core.View{
@@ -242,7 +240,7 @@ func itemEmblem(name string, t api.CipherType, brand string, size core.Points) c
 	}
 	return core.View{
 		Style: core.Style{
-			Width: core.Pt(size), Height: core.Pt(size), FlexShrink: 0,
+			Width: core.Pt(size), Height: core.Pt(size), FlexShrink: core.NoShrink,
 			CornerRadius: size * 0.26, BorderCurve: core.BorderCurveContinuous,
 			AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Gradients: []core.Gradient{core.LinearGradient(180, core.RGB(p.top), core.RGB(p.bottom))},
@@ -256,7 +254,7 @@ func itemEmblem(name string, t api.CipherType, brand string, size core.Points) c
 func iconTile(glyph func() *core.SVG, color uint32) core.Node {
 	return core.View{
 		Style: core.Style{
-			Width: core.Pt(20), Height: core.Pt(20), FlexShrink: 0,
+			Width: core.Pt(20), Height: core.Pt(20), FlexShrink: core.NoShrink,
 			CornerRadius: 5.5, BorderCurve: core.BorderCurveContinuous,
 			AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Background: core.RGB(color),
@@ -295,7 +293,7 @@ func card(children ...core.Node) core.Node {
 			continue
 		}
 		if len(rows) > 0 && i > 0 {
-			rows = append(rows, core.View{Class: "h-px ms-4 bg-gv-line-soft"})
+			rows = append(rows, core.View{Class: "h-px ml-4 bg-gv-line-soft"})
 		}
 		rows = append(rows, c)
 	}
@@ -381,7 +379,7 @@ func initials(email string) string {
 func avatar(email func() string, size core.Points) core.Node {
 	return core.View{
 		Style: core.Style{
-			Width: core.Pt(size), Height: core.Pt(size), FlexShrink: 0, CornerRadius: size / 2,
+			Width: core.Pt(size), Height: core.Pt(size), FlexShrink: core.NoShrink, CornerRadius: size / 2,
 			AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Gradients: []core.Gradient{core.LinearGradient(160, core.RGB(0x8e9bb0), core.RGB(0x5b6678))},
 		},

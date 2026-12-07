@@ -5,15 +5,17 @@ import (
 	_ "embed"
 	"path/filepath"
 	"runtime"
-	"sync"
 	"time"
+
+	"github.com/txchen/govault/cmd/govault/clitool"
+	"github.com/txchen/govault/cmd/govault/demo"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
-	"github.com/nsgo-dev/nsgo/updater"
-	"github.com/txchen/govault/cmd/govault/demo"
+
+	"github.com/txchen/govault/cmd/govault/locales"
 	govaultui "github.com/txchen/govault/cmd/govault/ui"
-	"github.com/txchen/govault/internal/vaultcore/i18n"
+	"github.com/txchen/govault/internal/vaultcore/keyring"
 	"github.com/txchen/govault/internal/vaultcore/state"
 	"github.com/txchen/govault/internal/vaultcore/store"
 )
@@ -40,13 +42,14 @@ type DesktopShell struct {
 	service   *state.Service
 	model     *govaultui.AppModel
 
-	mainWin   *desktop.Window
-	demoWin   *desktop.Window
-	winTrack  *govaultui.WindowTracker
-	trayScope *core.Scope
-
-	rtMu      sync.Mutex
-	rtRunning bool
+	mainWin     *desktop.Window
+	demoWin     *desktop.Window
+	windowScope *core.Scope
+	winTrack    *govaultui.WindowTracker
+	trayScope   *core.Scope
+	tray        trayIcon
+	// newTray adds the tray icon; tests record it instead.
+	newTray func(cx *core.Scope, opts desktop.TrayOptions) trayIcon
 }
 
 func NewDesktopShell(app *core.Scope, demoMode bool) *DesktopShell {
@@ -56,8 +59,16 @@ func NewDesktopShell(app *core.Scope, demoMode bool) *DesktopShell {
 	}
 
 	dataDir := ensureDataDir(app)
-	secrets := NewBiometricSecretStore(NewSecretStoreAdapter(app.Secrets()), newHardwareKeychain())
+	keychain := NewBiometricSecretStore(NewSecretStoreAdapter(app.Secrets()), newHardwareKeychain())
+	var secrets store.SecretStore = keychain
+	var session *sessionKeys
+	if runtime.GOOS == "windows" {
+		session = &sessionKeys{credentials: keychain.fallback}
+		secrets = session
+		app.Cleanup(session.Clear)
+	}
 	clip := NewClipboardAdapter(app)
+	app.Effect(func() { keychain.SetPrompt(locales.For(app).KeychainPromptReason()) })
 
 	shell := &DesktopShell{
 		scope:     app,
@@ -79,39 +90,47 @@ func NewDesktopShell(app *core.Scope, demoMode bool) *DesktopShell {
 	}
 
 	svc, err := state.NewService(state.ServiceConfig{
-		Store:      store.NewFileStore(dataDir),
-		Secrets:    secrets,
-		AccountID:  accountID,
-		DeviceID:   initialPrefs.DeviceID,
-		DeviceName: "GoVault Desktop",
-		DeviceType: deviceTypeForOS(),
-		OnStatusChange: func(st state.LockStatus) {
+		LocalUnlockStore: keyring.System,
+		Store:            store.NewFileStore(dataDir),
+		Secrets:          secrets,
+		AccountID:        accountID,
+		DeviceID:         initialPrefs.DeviceID,
+		DeviceName:       "GoVault Plus Desktop",
+		DeviceType:       deviceTypeForOS(),
+		OnStatusChange: func(st state.LockStatus, attempt uint64) {
+			if shell.service.AuthAttempt() != attempt {
+				return
+			}
 			if st != state.StatusUnlocked {
-				shell.sshAgent.Clear()
 				if m := shell.model; m != nil {
 					m.RevokePending()
 				}
+				if st == state.StatusLocked {
+					shell.sshAgent.Lock()
+				} else {
+					shell.sshAgent.Clear()
+				}
 			}
 			app.Post(func() {
-				if shell.model == nil {
+				if shell.model == nil || shell.service.Status() != st || shell.service.AuthAttempt() != attempt {
 					return
 				}
 				if st != state.StatusUnlocked {
-					shell.model.ServiceLeftUnlocked(st)
+					if shell.model.LockState.Get() != st {
+						shell.model.ServiceLeftUnlocked(st)
+					}
 					return
 				}
-				// A sleep or Back to Unlock may have locked the session
-				// again before this callback ran.
-				if shell.service.Status() != state.StatusUnlocked {
-					return
+				if !shell.model.AddingAccount.Get() {
+					shell.model.LockState.Set(st)
 				}
-				shell.model.LockState.Set(st)
-				shell.startRealtimeAsync()
+				_ = shell.service.StartRealtime(context.Background())
 			})
 		},
 		OnVaultUpdated: func() {
+			attempt := shell.service.AuthAttempt()
 			app.Post(func() {
-				if shell.model != nil && shell.model.LockState.Get() == state.StatusUnlocked {
+				if shell.model != nil && shell.service.AuthAttempt() == attempt && shell.model.LockState.Get() == state.StatusUnlocked {
 					shell.model.RefreshVaultData()
 				}
 			})
@@ -123,18 +142,40 @@ func NewDesktopShell(app *core.Scope, demoMode bool) *DesktopShell {
 	shell.service = svc
 
 	hooks := shell.platformHooks(secrets)
-	hooks.BiometricHardwareBound = secrets.HardwareBound
-	hooks.DiscoverSnapshot = func(preferred string) *govaultui.AccountSnapshotMeta {
-		return DiscoverAccountSnapshot(dataDir, preferred)
+	hooks.LocalUnlock = svc
+	hooks.BiometricHardwareBound = keychain.HardwareBound
+	if session != nil {
+		session.hello = platformHelloStore(svc.TrustedServerURL)
+		if h := session.hello; h != nil {
+			hooks.EnrollHello = func(id string, attempt uint64, reason string) error {
+				return svc.EnrollUserKey(id, attempt, func(raw []byte, commit func(func() error) error) error { return h.enroll(id, raw, reason, commit) })
+			}
+			hooks.UnlockHello = h.unlock
+			hooks.HasPersistentHello = h.hasReceipt
+		}
+		hooks.SessionKeyAvailable = session.Has
+		hooks.ClearSessionKey = session.Clear
 	}
+	hooks.ListAccounts = func() []govaultui.AccountSnapshotMeta { return ListAccountSnapshots(dataDir) }
+	hooks.SwitchAccount = svc.SwitchAccount
+	hooks.ClearSessionEnrollment = svc.ClearSessionEnrollment
+	hooks.SetAccountBiometric = svc.SetAccountBiometric
 	hooks.VerifyMasterPassword = func(accountID string, password []byte) error {
 		return VerifyMasterPasswordOffline(dataDir, accountID, password)
 	}
-	hooks.OpenDemo = shell.OpenDemoWindow
 
 	shell.model = govaultui.NewAppModel(app, svc, hooks)
 	if meta != nil {
-		shell.model.SyncAccountMetaFromSnapshot()
+		shell.model.ApplySnapshotMeta(meta)
+	}
+	if session != nil && session.hello != nil && accountID != "" && session.hello.hasReceipt(accountID) {
+		shell.model.UpdatePrefs(func(p govaultui.UserPrefs) govaultui.UserPrefs {
+			if p.AccountID == accountID {
+				p.PersistentHello = true
+				p.BiometricEnabled = true
+			}
+			return p
+		})
 	}
 	shell.finishSetup()
 	return shell
@@ -160,10 +201,16 @@ func (s *DesktopShell) platformHooks(secrets store.SecretStore) govaultui.Platfo
 		SleepLockSupported: sleepLockSupported,
 		Favicons:           s.favicons,
 		ChooseSavePath:     chooseSavePath,
-		DetectSystemLocale: i18n.DetectSystemLocale,
+		OpenDemo:           s.OpenDemoWindow,
 	}
 	if s.sshAgent != nil {
 		hooks.SSHAgent = s.sshAgent
+		hooks.ShowSSHApproval = s.OpenMainWindow
+	}
+	if runtime.GOOS == "darwin" {
+		if tool, err := clitool.New(); err == nil {
+			hooks.CommandLineTool = tool
+		}
 	}
 	return hooks
 }
@@ -173,16 +220,12 @@ func (s *DesktopShell) finishSetup() {
 	shell := s
 	clip := s.clipboard
 
-	app.Effect(func() {
-		shell.model.Locale.Get()
-		desktop.SetApplicationMenu(app, applicationMenuLocalized(runtime.GOOS, shell.model.T, func() { updater.Check(app) }))
-	})
+	installApplicationMenu(app, runtime.GOOS, shell.accountMenu)
 
 	p := shell.model.Prefs.Get()
-	if runtime.GOOS == "darwin" && p.HideDockIcon && p.ShowTrayIcon {
-		desktop.SetDockVisible(app, false)
-	}
+	shell.restoreHiddenDock()
 	shell.SetTrayVisible(p.ShowTrayIcon)
+	shell.model.BindGlobalShortcut(app, shell.toggleMainWindow)
 
 	desktop.OnReopen(app, shell.OpenMainWindow)
 
@@ -210,9 +253,7 @@ func (s *DesktopShell) finishSetup() {
 			shell.winTrack.Flush()
 		}
 		clip.ClearOnQuit()
-		if shell.trayScope != nil {
-			shell.trayScope.Dispose()
-		}
+		shell.removeTray()
 	})
 
 	if !desktop.LaunchedAtLogin(app) || !p.ShowTrayIcon {
@@ -220,50 +261,73 @@ func (s *DesktopShell) finishSetup() {
 	}
 }
 
-func (s *DesktopShell) startRealtimeAsync() {
-	s.rtMu.Lock()
-	if s.rtRunning {
-		s.rtMu.Unlock()
-		return
-	}
-	s.rtRunning = true
-	s.rtMu.Unlock()
-
-	go func() {
-		_ = s.service.StartRealtime(context.Background())
-		s.rtMu.Lock()
-		s.rtRunning = false
-		s.rtMu.Unlock()
-	}()
-}
-
 func (s *DesktopShell) trayMenu() []desktop.MenuItem {
 	unlocked := s.model.LockState.Get() == state.StatusUnlocked
 	offline := s.model.SyncState.Get() == govaultui.SyncOffline
+	msgs := locales.For(s.scope)
 	items := []desktop.MenuItem{
-		{Label: s.model.T("tray.open"), OnSelect: s.OpenMainWindow},
-		{Label: s.model.T("menu.check_updates"), OnSelect: func() { updater.Check(s.scope) }},
+		{Label: msgs.OpenGoVault(), OnSelect: s.OpenMainWindow},
 		{Separator: true},
 		{
-			Label:    s.model.T("tray.sync_now"),
+			Label:    msgs.SyncNowMenu(),
 			Disabled: !unlocked || offline,
 			OnSelect: func() { s.model.SyncNow(false) },
 		},
 	}
 	if unlocked {
 		items = append(items, desktop.MenuItem{
-			Label:    s.model.T("tray.lock_now"),
+			Label:    msgs.LockNow(),
 			OnSelect: s.model.Lock,
 		})
 	}
+	if accounts := s.accountMenu(); accounts != nil {
+		items = append(items, desktop.MenuItem{Label: msgs.Account(), Items: accounts})
+	}
 	items = append(items,
 		desktop.MenuItem{Separator: true},
-		desktop.MenuItem{Label: s.model.T("tray.quit"), OnSelect: s.scope.Quit},
+		desktop.MenuItem{Label: msgs.QuitGoVault(), OnSelect: s.scope.Quit},
 	)
 	return items
 }
 
+func (s *DesktopShell) accountMenu() []desktop.MenuItem {
+	items := s.model.AccountMenuItems()
+	for i := range items {
+		if selected := items[i].OnSelect; selected != nil {
+			items[i].OnSelect = func() {
+				s.OpenMainWindow()
+				selected()
+			}
+		}
+	}
+	return items
+}
+
+func (s *DesktopShell) toggleMainWindow() {
+	cx := s.windowScope
+	if cx != nil && s.mainWin.Visible() && !desktop.Minimized(cx) && cx.Env().Lifecycle() == core.LifecycleActive {
+		if cx.Env().OS() != core.OSMacOS && !s.model.Prefs.Get().ShowTrayIcon {
+			desktop.MinimizeWindow(cx)
+		} else {
+			s.mainWin.Hide()
+			s.restoreHiddenDock()
+		}
+		return
+	}
+	s.OpenMainWindow()
+	s.scope.Post(s.model.FocusShortcutTarget)
+}
+
+// LaunchServices can promote a running accessory app when reopening its bundle.
+func (s *DesktopShell) restoreHiddenDock() {
+	p := s.model.Prefs.Get()
+	if p.HideDockIcon && p.ShowTrayIcon && s.model.Hooks.SetDockVisible != nil {
+		s.model.Hooks.SetDockVisible(false)
+	}
+}
+
 func (s *DesktopShell) OpenMainWindow() {
+	s.restoreHiddenDock()
 	if s.mainWin != nil && !s.mainWin.Closed() {
 		s.mainWin.Focus()
 		return
@@ -273,7 +337,7 @@ func (s *DesktopShell) OpenMainWindow() {
 	track := govaultui.NewWindowTracker(s.model.SaveMainWindow, s.scope.Post)
 	s.winTrack = track
 	s.mainWin = desktop.OpenWindow(s.scope, desktop.WindowOptions{
-		Title:  "GoVault",
+		Title:  "GoVault Plus",
 		Key:    "main",
 		Width:  width,
 		Height: height,
@@ -283,6 +347,8 @@ func (s *DesktopShell) OpenMainWindow() {
 			MinHeight: govaultui.MainWindowMinHeight,
 		},
 	}, func(cx *core.Scope) core.Node {
+		s.windowScope = cx
+		cx.Cleanup(func() { s.windowScope = nil })
 		win := desktop.CurrentWindow(cx)
 		if runtime.GOOS != "darwin" {
 			desktop.SetMenuBar(cx, desktop.MenuBarAutoHide)
@@ -317,6 +383,7 @@ func (s *DesktopShell) OpenMainWindow() {
 		cx.Cleanup(func() {
 			track.Flush()
 			s.model.SetMainWindowVisible(false)
+			s.restoreHiddenDock()
 		})
 		return govaultui.MainWindowView(cx, s.model)
 	})
@@ -330,7 +397,7 @@ func (s *DesktopShell) OpenDemoWindow() {
 	}
 	_, width, height, _ := govaultui.MainWindowPlacement(nil)
 	s.demoWin = desktop.OpenWindow(s.scope, desktop.WindowOptions{
-		Title:  "GoVault (Demo)",
+		Title:  "GoVault Plus (Demo)",
 		Key:    "demo",
 		Width:  width,
 		Height: height,
@@ -357,7 +424,6 @@ func (s *DesktopShell) OpenDemoWindow() {
 			p.AccountID = demo.AccountID
 			p.Email = demo.Email
 			p.ServerURL = demo.ServerURL
-			p.KDFSummary = demo.KDF
 			p.BiometricEnabled = true
 			p.AutoPromptBiometric = false
 			return p
@@ -384,20 +450,51 @@ func (s *DesktopShell) SetTrayVisible(on bool) {
 		return
 	}
 	if !on {
-		s.trayScope.Dispose()
-		s.trayScope = nil
+		s.removeTray()
 		return
 	}
-	s.trayScope = s.scope.Child()
+	// NSGo gives a new scope, and a tray icon, to the owner running as they
+	// are made, not to the scope they are made from. The Settings switch
+	// runs under its own row, which a re-render of Settings disposes, so
+	// the scope is made under the app scope and the icon under that scope.
+	s.scope.Run(func() { s.trayScope = s.scope.Child() })
 	icon, template := trayColorPNG, false
 	if runtime.GOOS == "darwin" {
 		icon, template = trayTemplatePNG, true
 	}
-	desktop.NewTray(s.trayScope, desktop.TrayOptions{
+	opts := desktop.TrayOptions{
 		Icon:     icon,
 		Template: template,
-		Tooltip:  "GoVault",
+		Tooltip:  "GoVault Plus",
 		OnClick:  s.OpenMainWindow,
 		Menu:     s.trayMenu,
-	})
+	}
+	newTray := s.newTray
+	if newTray == nil {
+		newTray = addTray
+	}
+	scope := s.trayScope
+	scope.Run(func() { s.tray = newTray(scope, opts) })
+}
+
+// trayIcon is the part of a tray icon the shell uses.
+type trayIcon interface{ Remove() }
+
+func addTray(cx *core.Scope, opts desktop.TrayOptions) trayIcon {
+	if tr := desktop.NewTray(cx, opts); tr != nil {
+		return tr
+	}
+	return nil
+}
+
+// removeTray takes the tray icon off the menu bar or notification area now.
+func (s *DesktopShell) removeTray() {
+	if s.tray != nil {
+		s.tray.Remove()
+		s.tray = nil
+	}
+	if s.trayScope != nil {
+		s.trayScope.Dispose()
+		s.trayScope = nil
+	}
 }

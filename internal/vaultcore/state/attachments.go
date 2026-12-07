@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
@@ -107,15 +108,29 @@ func (s *Service) UploadAttachment(ctx context.Context, cipherID, fileName strin
 	if err != nil {
 		return nil, err
 	}
-	if created.FileUploadType != api.FileUploadTypeDirect {
-		o.discardAttachment(cipherID, created.AttachmentID)
-		return nil, ErrUnsupportedUpload
+	switch created.FileUploadType {
+	case api.FileUploadTypeDirect:
+		_, err = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
+			return struct{}{}, o.client.UploadAttachmentData(ctx, tok, cipherID, created.AttachmentID, encName, data)
+		})
+	case api.FileUploadTypeAzure:
+		// The server validates the blob once storage reports it.
+		uploadURL := created.URL
+		if api.AzureUploadExpired(uploadURL, time.Now()) {
+			uploadURL, err = withAuth(o, func(ctx context.Context, tok string) (string, error) {
+				return o.client.RenewAttachmentUploadURL(ctx, tok, cipherID, created.AttachmentID)
+			})
+		}
+		if err == nil {
+			err = o.client.UploadAzureBlob(o.ctx, uploadURL, data)
+		}
+	default:
+		err = ErrUnsupportedUpload
 	}
-	_, err = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
-		return struct{}{}, o.client.UploadAttachmentData(ctx, tok, cipherID, created.AttachmentID, encName, data)
-	})
 	if err != nil {
-		o.discardAttachment(cipherID, created.AttachmentID)
+		if derr := o.discardAttachment(cipherID, created.AttachmentID); derr != nil {
+			return nil, errors.Join(err, derr)
+		}
 		return nil, err
 	}
 	return o.refreshCipher(c, created.CipherResponse)
@@ -141,13 +156,37 @@ func (s *Service) DeleteAttachment(ctx context.Context, cipherID, attachmentID s
 	return o.refreshCipher(c, nil)
 }
 
-func (o *op) discardAttachment(cipherID, attachmentID string) {
+// discardTimeout bounds the removal of an unfinished attachment.
+const discardTimeout = 30 * time.Second
+
+// discardAttachment removes an attachment the server allocated but did not
+// receive. It runs on a fresh context, so a cancelled upload still cleans
+// up, and reports a removal that failed.
+func (o *op) discardAttachment(cipherID, attachmentID string) error {
 	if attachmentID == "" {
-		return
+		return nil
 	}
-	_, _ = withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(o.ctx), discardTimeout)
+	defer cancel()
+	outer := o.ctx
+	o.ctx = ctx
+	defer func() { o.ctx = outer }()
+	_, err := withAuth(o, func(ctx context.Context, tok string) (struct{}, error) {
 		return struct{}{}, o.client.DeleteAttachment(ctx, tok, cipherID, attachmentID)
 	})
+	if err != nil {
+		return &AttachmentNotRemovedError{AttachmentID: attachmentID}
+	}
+	return nil
+}
+
+// AttachmentNotRemovedError means an upload failed and the attachment the
+// server allocated for it could not be removed; the item lists it until
+// it is deleted.
+type AttachmentNotRemovedError struct{ AttachmentID string }
+
+func (e *AttachmentNotRemovedError) Error() string {
+	return "state: the unfinished attachment " + e.AttachmentID + " could not be removed from the server; delete it"
 }
 
 // lookupAttachment finds the attachment after checking the organization

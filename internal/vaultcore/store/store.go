@@ -21,15 +21,43 @@ var (
 )
 
 type Snapshot struct {
-	SchemaVersion int              `json:"schemaVersion"`
-	AccountID     string           `json:"accountId"`
-	ServerURL     string           `json:"serverUrl"`
-	Email         string           `json:"email"`
-	KDF           crypto.KDFConfig `json:"kdf"`
-	ProtectedKey  string           `json:"protectedKey"`
-	RevisionDate  time.Time        `json:"revisionDate"`
-	LastSyncAt    time.Time        `json:"lastSyncAt"`
-	RawSyncJSON   json.RawMessage  `json:"rawSyncJson"`
+	SchemaVersion int    `json:"schemaVersion"`
+	AccountID     string `json:"accountId"`
+	ServerURL     string `json:"serverUrl"`
+	Email         string `json:"email"`
+	// KDFSalt is the verbatim salt for master-password key derivation when
+	// the server supplied one (MasterPasswordUnlock.Salt), which may differ
+	// from Email or be case-sensitive. Empty falls back to normalized Email.
+	KDFSalt      string                 `json:"kdfSalt,omitempty"`
+	KDF          crypto.KDFConfig       `json:"kdf"`
+	ProtectedKey string                 `json:"protectedKey"`
+	RevisionDate time.Time              `json:"revisionDate"`
+	LastSyncAt   time.Time              `json:"lastSyncAt"`
+	RawSyncJSON  json.RawMessage        `json:"rawSyncJson"`
+	LocalUnlock  *LocalUnlockEnrollment `json:"localUnlock,omitempty"`
+	// Sequence counts the snapshots a profile store saved, so a writer can
+	// tell whether another one committed since it loaded.
+	Sequence uint64 `json:"sequence,omitempty"`
+}
+
+// LocalUnlockEnrollment identifies the credential authorized for this
+// snapshot. The wrapped key and the credential salt live in the OS keyring.
+type LocalUnlockEnrollment struct {
+	ID         string   `json:"id"`
+	Persistent bool     `json:"persistent,omitempty"`
+	Binding    [32]byte `json:"binding"`
+}
+
+// EffectiveKDFSalt returns the salt to pass verbatim to
+// crypto.DeriveKeyFromPassword: KDFSalt when stored, else normalized Email.
+func (s *Snapshot) EffectiveKDFSalt() string {
+	if s != nil && s.KDFSalt != "" {
+		return s.KDFSalt
+	}
+	if s == nil {
+		return ""
+	}
+	return crypto.NormalizeEmail(s.Email)
 }
 
 type Store interface {
@@ -42,6 +70,13 @@ type SecretStore interface {
 	Get(account string) (string, bool, error)
 	Set(account, value string) error
 	Delete(account string) error
+}
+
+// SessionUserKeys keeps biometric keys in mutable process memory. SetUserKey
+// copies its input; the caller owns and wipes the result of CopyUserKey.
+type SessionUserKeys interface {
+	SetUserKey(accountID string, raw []byte)
+	CopyUserKey(accountID string) []byte
 }
 
 type FileStore struct {
@@ -69,6 +104,9 @@ func (s *FileStore) LoadSnapshot(accountID string) (*Snapshot, error) {
 	var snap Snapshot
 	if err := json.Unmarshal(data, &snap); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidSnapshot, err)
+	}
+	if snap.AccountID != accountID {
+		return nil, ErrInvalidSnapshot
 	}
 	if snap.SchemaVersion != CurrentSchemaVersion {
 		return nil, fmt.Errorf("%w: unsupported schema version %d", ErrInvalidSnapshot, snap.SchemaVersion)

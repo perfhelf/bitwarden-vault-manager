@@ -57,6 +57,14 @@ type TwoFactorLogin struct {
 type TwoFactorChallenge struct {
 	Providers    []TwoFactorProvider
 	ProviderData map[TwoFactorProvider]json.RawMessage
+	// Email is the authoritative account email returned at the top level of
+	// an SSO two-factor challenge by Bitwarden (distinct from the redacted
+	// delivery address inside TwoFactorProviders2["1"]).
+	Email string
+	// SSOEmail2FASessionToken is issued during an SSO login when email
+	// two-factor is available, standing in for a master password hash when
+	// asking the server to email a code.
+	SSOEmail2FASessionToken string
 }
 
 func (c TwoFactorChallenge) Has(p TwoFactorProvider) bool {
@@ -82,6 +90,30 @@ func (c TwoFactorChallenge) EmailHint() string {
 	return ""
 }
 
+// YubiKeyOTPLength is the length of a Yubico OTP: a 12-character public
+// ID and a 32-character encrypted part, all in modhex. Vaultwarden refuses
+// any other length ("Invalid Yubikey OTP length",
+// src/api/core/two_factor/yubikey.rs).
+const YubiKeyOTPLength = 44
+
+const modhexAlphabet = "cbdefghijklnrtuv"
+
+// NormalizeYubiKeyOTP returns the OTP a YubiKey typed without whitespace,
+// in lowercase modhex, and whether it has the shape of a Yubico OTP.
+// Caps Lock types it in capitals, so case is folded.
+func NormalizeYubiKeyOTP(s string) (string, bool) {
+	otp := strings.ToLower(strings.Join(strings.Fields(s), ""))
+	if len(otp) != YubiKeyOTPLength {
+		return otp, false
+	}
+	for i := 0; i < len(otp); i++ {
+		if strings.IndexByte(modhexAlphabet, otp[i]) < 0 {
+			return otp, false
+		}
+	}
+	return otp, true
+}
+
 type TwoFactorRequiredError struct {
 	Challenge TwoFactorChallenge
 	Message   string
@@ -102,7 +134,7 @@ func parseTwoFactorChallenge(body []byte) (*TwoFactorRequiredError, bool) {
 	if err := json.Unmarshal(body, &fields); err != nil {
 		return nil, false
 	}
-	var listRaw, dataRaw, descRaw json.RawMessage
+	var listRaw, dataRaw, descRaw, emailRaw, ssoTokenRaw json.RawMessage
 	for k, v := range fields {
 		switch strings.ToLower(k) {
 		case "twofactorproviders":
@@ -111,6 +143,10 @@ func parseTwoFactorChallenge(body []byte) (*TwoFactorRequiredError, bool) {
 			dataRaw = v
 		case "error_description":
 			descRaw = v
+		case "email":
+			emailRaw = v
+		case "ssoemail2fasessiontoken":
+			ssoTokenRaw = v
 		}
 	}
 	if len(listRaw) == 0 && len(dataRaw) == 0 {
@@ -118,6 +154,8 @@ func parseTwoFactorChallenge(body []byte) (*TwoFactorRequiredError, bool) {
 	}
 
 	ch := TwoFactorChallenge{ProviderData: map[TwoFactorProvider]json.RawMessage{}}
+	_ = json.Unmarshal(emailRaw, &ch.Email)
+	_ = json.Unmarshal(ssoTokenRaw, &ch.SSOEmail2FASessionToken)
 	var data map[string]json.RawMessage
 	if json.Unmarshal(dataRaw, &data) == nil {
 		for k, v := range data {
@@ -161,5 +199,32 @@ func (c *Client) SendEmailTwoFactorLogin(ctx context.Context, email, masterPassw
 		return err
 	}
 	_, err = c.do(ctx, http.MethodPost, "/api/two-factor/send-email-login", "application/json", "", nil, body)
+	return err
+}
+
+// SendEmailTwoFactorLoginSSO asks the server to email a two-step login
+// code during an SSO login, where there is no master password hash.
+// When ssoSessionToken is present (Bitwarden), the request sends the
+// challenge's authoritative email and token; when absent (Vaultwarden), it
+// sends the device-only form because Vaultwarden rejects an email without a
+// masterPasswordHash and resolves the user by device identifier.
+func (c *Client) SendEmailTwoFactorLoginSSO(ctx context.Context, email, ssoSessionToken string) error {
+	payload := struct {
+		Email                   string `json:"email,omitempty"`
+		SSOEmail2FASessionToken string `json:"ssoEmail2faSessionToken,omitempty"`
+		DeviceIdentifier        string `json:"deviceIdentifier"`
+	}{
+		DeviceIdentifier: c.deviceID,
+	}
+	if ssoSessionToken != "" {
+		payload.Email = crypto.NormalizeEmail(email)
+		payload.SSOEmail2FASessionToken = ssoSessionToken
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	headers := map[string]string{"Device-Identifier": c.deviceID}
+	_, err = c.do(ctx, http.MethodPost, "/api/two-factor/send-email-login", "application/json", "", headers, body)
 	return err
 }

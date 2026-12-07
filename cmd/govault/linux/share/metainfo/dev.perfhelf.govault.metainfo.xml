@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for software centers and the AppImage catalog.
+     scripts/build-release.sh puts it in Linux packages as
+     usr/share/metainfo/dev.perfhelf.govault.appdata.xml. -->
+<component type="desktop-application">
+  <id>dev.perfhelf.govault</id>
+  <name>GoVault Plus</name>
+  <summary>Native desktop client for Vaultwarden and Bitwarden servers</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="dev.txchen">
+    <name>Tianxiang Chen</name>
+  </developer>
+  <description>
+    <p>
+      GoVault is a small, fast, native desktop client for Vaultwarden and
+      Bitwarden-compatible servers. It keeps an encrypted copy of your vault
+      on the device, so it opens and searches instantly, even offline.
+    </p>
+    <ul>
+      <li>Logins with live verification codes, cards, identities, secure notes, SSH keys and attachments</li>
+      <li>Two-step login with an authenticator app or email</li>
+      <li>Organizations and shared collections</li>
+      <li>Vault Health: reused and weak passwords, expiring cards and unsecured websites, checked on your device</li>
+      <li>Password and passphrase generator, encrypted backups and a reviewed import</li>
+      <li>Copied secrets clear themselves from the clipboard, and the vault locks after inactivity</li>
+    </ul>
+    <p>
+      GoVault speaks English, Chinese (Simplified and Traditional), Japanese,
+      Korean, German, French, Spanish, Portuguese (Brazil) and Russian.
+    </p>
+  </description>
+  <launchable type="desktop-id">dev.perfhelf.govault.desktop</launchable>
+  <url type="homepage">https://github.com/txchen/govault</url>
+  <url type="bugtracker">https://github.com/txchen/govault/issues</url>
+  <url type="vcs-browser">https://github.com/txchen/govault</url>
+  <categories>
+    <category>Utility</category>
+    <category>Security</category>
+  </categories>
+  <keywords>
+    <keyword>password</keyword>
+    <keyword>password manager</keyword>
+    <keyword>Bitwarden</keyword>
+    <keyword>Vaultwarden</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The vault with the sidebar, the item list and an item's details</caption>
+      <image type="source" width="1600" height="1047">https://raw.githubusercontent.com/txchen/govault/v0.3.4/docs/screenshots/vault-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The vault in dark appearance</caption>
+      <image type="source" width="1600" height="1047">https://raw.githubusercontent.com/txchen/govault/v0.3.4/docs/screenshots/vault-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <releases>
+    <release version="0.9.5" date="2026-12-05">
+      <description>
+        <p>Upgrade to NSGo v0.5.0 and preserve desktop layout when resizing the vault and password generator.</p>
+      </description>
+    </release>
+    <release version="0.9.4" date="2026-12-04">
+      <description><ul>
+        <li>Add a username generator dialog to the login editor with random word, plus-addressed email, and catch-all email options (#24, #26).</li>
+        <li>Open a password generator dialog from the login editor so you can configure password or passphrase options before inserting (#25, #27).</li>
+      </ul></description>
+    </release>
+    <release version="0.9.3" date="2026-12-02">
+      <description><p>On macOS, the Dock icon stays hidden after reopening or closing the main window (#23).</p></description>
+    </release>
+    <release version="0.9.2" date="2026-12-01">
+      <description><ul>
+        <li>Keep the Settings scroll position when changing a preference (#19).</li>
+        <li>Use the correct website icon host for Bitwarden Cloud accounts (#21).</li>
+      </ul></description>
+    </release>
+    <release version="0.9.1" date="2026-12-01">
+      <description><p>Fix desktop sign-in for Bitwarden Cloud Argon2id accounts by requesting the account’s KDF settings during prelogin.</p></description>
+    </release>
+    <release version="0.9.0" date="2026-11-30">
+      <description><p>Stay signed in to multiple desktop accounts and switch between them. Switching locks the previous vault and preserves each account’s security preferences.</p></description>
+    </release>
+    <release version="0.8.0" date="2026-11-30">
+      <description><p>Unlock the cached vault with an optional device-local app password or PIN, for this session or across restarts.</p></description>
+    </release>
+    <release version="0.7.5" date="2026-11-30">
+      <description><p>Add SSH signing approval and restore scroll position after search.</p></description>
+    </release>
+    <release version="0.7.4" date="2026-11-30">
+      <description><p>Adds an optional, configurable global shortcut to show or hide GoVault.</p></description>
+    </release>
+    <release version="0.7.3" date="2026-11-30">
+      <description>
+        <p>Windows Hello unlock now uses SID-qualified Passport KSP keys and an RSA-PKCS1 + AES-256-GCM hybrid envelope. Unlock was verified across app restarts and system reboots on Windows 11.</p>
+      </description>
+    </release>
+    <release version="0.7.2" date="2026-11-29">
+      <description>
+        <p>Windows Hello can unlock GoVault across restarts using Microsoft Passport KSP. When persistent protection is unavailable, quick unlock is limited to the current session.</p>
+      </description>
+    </release>
+    <release version="0.7.1" date="2026-11-29">
+      <description>
+        <p>Fixes a Windows rendering crash that could occur when opening Settings.</p>
+      </description>
+    </release>
+    <release version="0.7.0" date="2026-11-28">
+      <description>
+        <p>The desktop app and gv now support browser-based SSO/OIDC sign-in with Vaultwarden 1.37.4+ or Bitwarden. The desktop app adds Windows Hello quick unlock for the current session and uses NSGo v0.4.0.</p>
+      </description>
+    </release>
+    <release version="0.6.1" date="2026-11-24">
+      <description>
+        <p>GoVault is also built for Intel Macs.</p>
+      </description>
+    </release>
+    <release version="0.6.0" date="2026-11-23">
+      <description>
+        <p>Select several items to move, trash, archive, restore or delete them together, find duplicate logins in Vault Health, sort the list, choose the server and appearance, and get real-time sync on bitwarden.com and bitwarden.eu.</p>
+      </description>
+    </release>
+    <release version="0.5.0" date="2026-11-23">
+      <description>
+        <p>Built on the official NSGo 0.3.0 release, with safer handling of the Windows Path and a fixed data race in the gv command-line client.</p>
+      </description>
+    </release>
+    <release version="0.4.1" date="2026-11-22">
+      <description>
+        <p>The gv command-line client shows verification codes on free bitwarden.com accounts too, computed on the device like the app.</p>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-11-22">
+      <description>
+        <p>GoVault adds gv, a command-line client compatible with the Bitwarden CLI, YubiKey OTP two-step login, new device verification, and attachment uploads on bitwarden.com.</p>
+      </description>
+    </release>
+    <release version="0.3.5" date="2026-11-22">
+      <description>
+        <p>On Linux, GoVault appears under Utilities in application menus and ships AppStream metadata for software centers.</p>
+      </description>
+    </release>
+    <release version="0.3.4" date="2026-11-22">
+      <description>
+        <p>SSH key items sync from Vaultwarden 1.37.5, the menu bar icon setting applies immediately, and screen readers read each sidebar row once.</p>
+      </description>
+    </release>
+    <release version="0.3.3" date="2026-11-22">
+      <description>
+        <p>GoVault speaks 10 languages and follows the system language, with a choice in Settings.</p>
+      </description>
+    </release>
+    <release version="0.3.2" date="2026-11-22"/>
+    <release version="0.3.1" date="2026-11-22"/>
+    <release version="0.3.0" date="2026-11-22"/>
+  </releases>
+</component>

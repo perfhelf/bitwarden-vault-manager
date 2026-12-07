@@ -20,27 +20,32 @@ const (
 )
 
 var (
-	ErrLocked                  = errors.New("state: vault is locked")
-	ErrLoggedOut               = errors.New("state: no active account")
-	ErrCipherNotFound          = errors.New("state: cipher not found")
-	ErrFolderNotFound          = errors.New("state: folder not found")
-	ErrUnsupportedCipherFormat = errors.New("state: unsupported v2 sealed blob cipher format")
-	ErrInvalidSecretStore      = errors.New("state: secret store is required")
-	ErrReadOnlyCipher          = errors.New("state: item is read-only")
-	ErrOrganizationKeyMissing  = errors.New("state: organization key unavailable")
-	ErrAttachmentNotFound      = errors.New("state: attachment not found")
-	ErrHiddenByOrganization    = errors.New("state: hidden by your organization")
-	ErrUnsupportedUpload       = errors.New("state: server requested an unsupported attachment upload method")
-	ErrSyncDeferred            = errors.New("state: changes kept landing during sync; nothing was synced yet")
-	ErrServerMismatch          = errors.New("state: the saved sign-in belongs to a different server than this vault copy; sign in again")
-	ErrSignInRequired          = errors.New("state: sign in again to sync; the vault is available offline until then")
-	ErrDifferentAccount        = errors.New("state: this signs in to a different account than the vault on this device; to use a different account, log out first")
-	ErrArchiveUnsupported      = errors.New("state: this server does not support Archive; it needs Vaultwarden 1.36 or later")
-	ErrArchiveNotConfirmed     = errors.New("state: the server did not confirm the change; GoVault synced to show where the item is now")
-	ErrPremiumRequired         = errors.New("state: archiving items needs a premium membership")
-	ErrCipherInTrash           = errors.New("state: the item is in Trash")
-	ErrAccountChanged          = errors.New("state: the account changed since this was confirmed")
-	ErrSnapshotNotUpdated      = errors.New("state: the server has the change, but the local copy could not be updated; sync to refresh it")
+	ErrLocked                      = errors.New("state: vault is locked")
+	ErrLoggedOut                   = errors.New("state: no active account")
+	ErrCipherNotFound              = errors.New("state: cipher not found")
+	ErrFolderNotFound              = errors.New("state: folder not found")
+	ErrUnsupportedCipherFormat     = errors.New("state: unsupported v2 sealed blob cipher format")
+	ErrInvalidSecretStore          = errors.New("state: secret store is required")
+	ErrReadOnlyCipher              = errors.New("state: item is read-only")
+	ErrOrganizationKeyMissing      = errors.New("state: organization key unavailable")
+	ErrAttachmentNotFound          = errors.New("state: attachment not found")
+	ErrHiddenByOrganization        = errors.New("state: hidden by your organization")
+	ErrUnsupportedUpload           = errors.New("state: server requested an unsupported attachment upload method")
+	ErrSyncDeferred                = errors.New("state: changes kept landing during sync; nothing was synced yet")
+	ErrServerMismatch              = errors.New("state: the saved sign-in belongs to a different server than this vault copy; sign in again")
+	ErrSignInRequired              = errors.New("state: sign in again to sync; the vault is available offline until then")
+	ErrDifferentAccount            = errors.New("state: this signs in to a different account than the vault on this device; to use a different account, log out first")
+	ErrArchiveUnsupported          = errors.New("state: this server does not support Archive; it needs Vaultwarden 1.36 or later")
+	ErrArchiveNotConfirmed         = errors.New("state: the server did not confirm the change; GoVault synced to show where the item is now")
+	ErrPremiumRequired             = errors.New("state: archiving items needs a premium membership")
+	ErrCipherInTrash               = errors.New("state: the item is in Trash")
+	ErrAccountIDUnknown            = errors.New("state: could not confirm your account ID with the server; sync and try again")
+	ErrAccountChanged              = errors.New("state: the account changed since this was confirmed")
+	ErrSnapshotNotUpdated          = errors.New("state: the server has the change, but the local copy could not be updated; sync to refresh it")
+	ErrSSOMasterPasswordRequired   = errors.New("state: this SSO account has no master password yet; set one in the web vault first")
+	ErrSSOForcePasswordReset       = errors.New("state: your organization requires a master password reset; reset it in the web vault first")
+	ErrSSOKeyConnectorUnsupported  = errors.New("state: SSO with Key Connector is not supported yet")
+	ErrSSOTrustedDeviceUnsupported = errors.New("state: SSO with Trusted Device Encryption is not supported yet")
 )
 
 // LocalCopyError reports a change the server accepted and GoVault now
@@ -70,15 +75,6 @@ const (
 	FilterArchive
 )
 
-type SearchSort string
-
-const (
-	SortNameAsc      SearchSort = "name-asc"
-	SortNameDesc     SearchSort = "name-desc"
-	SortModifiedDesc SearchSort = "modified-desc"
-	SortModifiedAsc  SearchSort = "modified-asc"
-)
-
 type QuickFilter string
 
 const (
@@ -97,28 +93,33 @@ type SearchFilter struct {
 	OrganizationID string
 	CollectionID   string
 	Type           *api.CipherType
-	Sort           SearchSort
 	Quick          []QuickFilter
 }
 
+// UnreadableItem describes a personal cipher that could not be decrypted.
+type UnreadableItem struct {
+	ID     string
+	Reason string
+}
+
 type CipherSummary struct {
-	ID           string
-	Type         api.CipherType
-	FolderID     *string
-	Favorite     bool
-	Deleted      bool
-	Archived     bool
-	Name         string
-	Subtitle     string
+	ID       string
+	Type     api.CipherType
+	FolderID *string
+	Favorite bool
+	Deleted  bool
+	Archived bool
+	Name     string
+	Subtitle string
+	// RevisionDate is when the item last changed, for sorting.
+	RevisionDate *time.Time
 	HasTOTP      bool
 	HasPasskey   bool
 	Reprompt     int
-	RevisionDate *time.Time
 	URIs         []string
 
 	OrganizationID *string
 	CollectionIDs  []string
-	ReadOnly       bool
 }
 
 type Cipher struct {
@@ -322,12 +323,40 @@ type LoginRequest struct {
 	TwoFactorCode     string
 	RememberDevice    bool
 
+	// NewDeviceOTP is the code the server emailed after refusing a login
+	// from this device with *api.NewDeviceVerificationRequiredError.
+	NewDeviceOTP string
+
 	// SameAccount, when set, is the account of the local vault this
 	// sign-in renews (Sign In Again). A login to any other account or
 	// server is refused with ErrDifferentAccount before anything is saved.
 	SameAccount *Account
 }
 
+// SSOLoginRequest exchanges an SSO authorization code and PKCE verifier
+// for an authenticated, locked vault ready to be unlocked with the account's
+// master password.
+type SSOLoginRequest struct {
+	ServerURL    string
+	Code         string
+	CodeVerifier string
+	RedirectURI  string
+	// Email is optional; when set, any remembered two-factor token for this
+	// server and email is tried automatically.
+	Email string
+
+	TwoFactorProvider api.TwoFactorProvider
+	TwoFactorCode     string
+	RememberDevice    bool
+
+	// SameAccount, when set, restricts Sign In Again to this account and
+	// its trusted server.
+	SameAccount *Account
+}
+
+// LoginAPIKeyRequest signs in with a Bitwarden/Vaultwarden Personal API Key
+// (client_credentials) while deriving and verifying the vault key locally from
+// the Master Password.
 type LoginAPIKeyRequest struct {
 	ServerURL      string
 	ClientID       string
@@ -335,9 +364,8 @@ type LoginAPIKeyRequest struct {
 	Email          string
 	MasterPassword []byte
 
-	// SameAccount, when set, is the account of the local vault this
-	// sign-in renews (Sign In Again). A login to any other account or
-	// server is refused with ErrDifferentAccount before anything is saved.
+	// SameAccount, when set, restricts Sign In Again to this account and
+	// its trusted server.
 	SameAccount *Account
 }
 
@@ -365,18 +393,14 @@ type Collection struct {
 	Manage         bool
 }
 
-// UnreadableItem describes a personal item GoVault could not decrypt, along
-// with the failure reason for diagnostic display and recovery actions.
-type UnreadableItem struct {
-	ID     string
-	Reason string
-}
-
 type VaultService interface {
 	Status() LockStatus
 	Login(ctx context.Context, req LoginRequest) error
 	LoginWithAPIKey(ctx context.Context, req LoginAPIKeyRequest) error
+	LoginSSO(ctx context.Context, req SSOLoginRequest) error
 	SendEmailTwoFactorCode(ctx context.Context, req LoginRequest) error
+	SendEmailTwoFactorCodeSSO(ctx context.Context, serverURL, email, ssoSessionToken string) error
+	ResendNewDeviceOTP(ctx context.Context, req LoginRequest) error
 	UnlockWithPassword(ctx context.Context, masterPassword []byte) error
 	UnlockWithUserKey(ctx context.Context, userKey *crypto.SymmetricKey) error
 	EnableBiometricUnlock(secrets store.SecretStore) error
@@ -391,11 +415,8 @@ type VaultService interface {
 	SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error)
 	SoftDeleteCipher(ctx context.Context, id string) error
 	RestoreCipher(ctx context.Context, id string) error
+	MoveCiphers(ctx context.Context, ids []string, folderID *string) error
 	HardDeleteCipher(ctx context.Context, id string) error
-	BulkSoftDelete(ctx context.Context, ids []string) error
-	BulkMoveFolder(ctx context.Context, ids []string, folderID *string) error
-	BulkRestore(ctx context.Context, ids []string, targetFolderID *string) error
-	BulkHardDelete(ctx context.Context, ids []string) error
 	TrashSelection() TrashSelection
 	ArchiveCipher(ctx context.Context, id string) error
 	UnarchiveCipher(ctx context.Context, id string) error

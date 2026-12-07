@@ -20,8 +20,10 @@ const (
 	AccountID = "demo-account"
 	Email     = "alex.morgan@northwind.dev"
 	ServerURL = "https://vault.northwind.dev"
-	KDF       = "Argon2id · 64 MiB · 3 iterations · 4 threads"
 )
+
+// KDF is the demo account's key derivation settings.
+var KDF = crypto.KDFConfig{Type: crypto.KDFArgon2id, Iterations: 3, MemoryMB: 64, Parallelism: 4}
 
 type Service struct {
 	mu      sync.RWMutex
@@ -138,7 +140,7 @@ func (s *Service) Login(_ context.Context, req state.LoginRequest) error {
 }
 
 func (s *Service) LoginWithAPIKey(_ context.Context, req state.LoginAPIKeyRequest) error {
-	if strings.TrimSpace(req.ClientID) == "" || strings.TrimSpace(req.ClientSecret) == "" || len(req.MasterPassword) == 0 {
+	if len(req.MasterPassword) == 0 || strings.TrimSpace(req.ClientID) == "" || strings.TrimSpace(req.ClientSecret) == "" {
 		return api.ErrUnauthorized
 	}
 	time.Sleep(350 * time.Millisecond)
@@ -146,7 +148,17 @@ func (s *Service) LoginWithAPIKey(_ context.Context, req state.LoginAPIKeyReques
 	return nil
 }
 
+func (s *Service) LoginSSO(_ context.Context, _ state.SSOLoginRequest) error {
+	time.Sleep(350 * time.Millisecond)
+	s.setStatus(state.StatusLocked)
+	return nil
+}
+
 func (s *Service) SendEmailTwoFactorCode(context.Context, state.LoginRequest) error { return nil }
+func (s *Service) SendEmailTwoFactorCodeSSO(context.Context, string, string, string) error {
+	return nil
+}
+func (s *Service) ResendNewDeviceOTP(context.Context, state.LoginRequest) error { return nil }
 
 func (s *Service) UnlockWithPassword(_ context.Context, pw []byte) error {
 	if len(pw) == 0 {
@@ -190,6 +202,24 @@ func (s *Service) Search(query string, filter state.SearchFilter) []state.Cipher
 		return nil
 	}
 	return state.SearchCiphers(s.ciphers, query, filter)
+}
+
+func subtitle(c *state.Cipher) string {
+	switch {
+	case c.Login != nil:
+		return c.Login.Username
+	case c.Card != nil:
+		n := strings.ReplaceAll(c.Card.Number, " ", "")
+		if len(n) >= 4 {
+			return c.Card.Brand + " •••• " + n[len(n)-4:]
+		}
+		return c.Card.Brand
+	case c.Identity != nil:
+		return strings.TrimSpace(c.Identity.FirstName + " " + c.Identity.LastName)
+	case c.SSHKey != nil:
+		return c.SSHKey.KeyFingerprint
+	}
+	return ""
 }
 
 func (s *Service) AllCiphers() []*state.Cipher {
@@ -262,105 +292,21 @@ func (s *Service) RestoreCipher(_ context.Context, id string) error {
 	return nil
 }
 
+func (s *Service) MoveCiphers(_ context.Context, ids []string, folderID *string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, id := range ids {
+		if c, ok := s.ciphers[id]; ok {
+			c.FolderID = folderID
+		}
+	}
+	return nil
+}
+
 func (s *Service) HardDeleteCipher(_ context.Context, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.ciphers, id)
-	return nil
-}
-
-func (s *Service) validateBulkLocked(ids []string) ([]string, error) {
-	if s.status != state.StatusUnlocked {
-		return nil, state.ErrLocked
-	}
-	seen := make(map[string]struct{}, len(ids))
-	unique := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		c, ok := s.ciphers[id]
-		if !ok {
-			return nil, state.ErrCipherNotFound
-		}
-		if c.ReadOnly {
-			return nil, state.ErrReadOnlyCipher
-		}
-		unique = append(unique, id)
-	}
-	return unique, nil
-}
-
-func (s *Service) BulkSoftDelete(_ context.Context, ids []string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	unique, err := s.validateBulkLocked(ids)
-	if err != nil {
-		return err
-	}
-	now := time.Now()
-	for _, id := range unique {
-		ts := now
-		s.ciphers[id].DeletedDate = &ts
-	}
-	return nil
-}
-
-func (s *Service) BulkMoveFolder(_ context.Context, ids []string, folderID *string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	unique, err := s.validateBulkLocked(ids)
-	if err != nil {
-		return err
-	}
-	var target *string
-	if folderID != nil && *folderID != "" {
-		v := *folderID
-		target = &v
-	}
-	for _, id := range unique {
-		if target == nil {
-			s.ciphers[id].FolderID = nil
-		} else {
-			v := *target
-			s.ciphers[id].FolderID = &v
-		}
-	}
-	return nil
-}
-
-func (s *Service) BulkRestore(_ context.Context, ids []string, targetFolderID *string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	unique, err := s.validateBulkLocked(ids)
-	if err != nil {
-		return err
-	}
-	for _, id := range unique {
-		s.ciphers[id].DeletedDate = nil
-		if targetFolderID != nil {
-			if *targetFolderID == "" {
-				s.ciphers[id].FolderID = nil
-			} else {
-				v := *targetFolderID
-				s.ciphers[id].FolderID = &v
-			}
-		}
-	}
-	return nil
-}
-
-func (s *Service) BulkHardDelete(_ context.Context, ids []string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	unique, err := s.validateBulkLocked(ids)
-	if err != nil {
-		return err
-	}
-	for _, id := range unique {
-		delete(s.ciphers, id)
-	}
 	return nil
 }
 
@@ -662,4 +608,15 @@ func demoSSHKey(comment string) *state.SSHKey {
 		return &state.SSHKey{}
 	}
 	return &state.SSHKey{PrivateKey: k.PrivateKey, PublicKey: k.PublicKey, KeyFingerprint: k.KeyFingerprint}
+}
+
+func loginURIs(c *state.Cipher) []string {
+	if c.Login == nil {
+		return nil
+	}
+	out := make([]string, 0, len(c.Login.URIs))
+	for _, u := range c.Login.URIs {
+		out = append(out, u.URI)
+	}
+	return out
 }
