@@ -212,6 +212,7 @@ func (m *AppModel) switchToAccount(accountID string) {
 	m.SyncState.Set(SyncIdle)
 	m.LocalOnly.Set(false)
 	m.CredentialsNotSaved.Set(false)
+	m.resetAutoLoginState()
 	m.LockState.Set(m.Core.Status())
 	m.Route.Set(RouteVault)
 }

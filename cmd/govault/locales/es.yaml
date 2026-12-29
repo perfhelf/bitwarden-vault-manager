@@ -965,6 +965,11 @@ urlCheckReasonHttp: "HTTP {code, number, integer}"
 urlCheckReasonUnreachable: "Inaccesible"
 toolFolderDialogTitle: "Mover elementos seleccionados a carpeta"
 toolFolderDialogDesc: "Elige una carpeta de destino para {count, plural, one {# elemento} other {# elementos}}."
+autoLoginTitle: "Iniciando sesión automáticamente…"
+autoLoginResume: "Continuar a la bóveda"
+autoLoginRetry: "Reintentar inicio automático"
+autoLoginFailed: "Falló el inicio de sesión automático con el archivo de clave guardado: {error}"
+autoLoginFootnote: "Usando tu archivo de clave local guardado. Cierra sesión para volver al inicio manual."
 
 github.com/nsgo-dev/nsgo/desktop/locales:
   edit: Edición

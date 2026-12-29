@@ -27,6 +27,7 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/dedup"
 	"github.com/txchen/govault/internal/vaultcore/gen"
 	"github.com/txchen/govault/internal/vaultcore/health"
+	"github.com/txchen/govault/internal/vaultcore/loginprofile"
 	"github.com/txchen/govault/internal/vaultcore/sshagent"
 	"github.com/txchen/govault/internal/vaultcore/state"
 	"github.com/txchen/govault/internal/vaultcore/store"
@@ -242,6 +243,9 @@ type PlatformHooks struct {
 	SSOCallbackPorts [2]int
 	// OpenDemo opens an isolated Demo Vault window; nil hides the launcher.
 	OpenDemo func()
+	// AutoLogin persists credentials from a dragged .bwcred key file (Scheme B
+	// 0600 encrypted envelope) so subsequent launches sign in automatically.
+	AutoLogin BWCredAutoLoginStore
 }
 
 var ErrHelloUnsupported = errors.New("persistent Windows Hello unsupported")
@@ -536,16 +540,20 @@ type AppModel struct {
 	// only one of the two shows at a time.
 	NewDevice *core.Signal[*NewDevicePrompt]
 
-	LockPassword     *core.Signal[string]
-	LockBusy         *core.Signal[bool]
-	LockError        *core.Signal[string]
-	LockShowPW       *core.Signal[bool]
-	LockAutoFired    bool
-	enrollingHello   bool
-	helloChange      uint64
-	pendingBiometric *biometricPrompt
-	LockPasswordRef  core.Ref
-	localUnlock      *localUnlockUI
+	LockPassword        *core.Signal[string]
+	LockBusy            *core.Signal[bool]
+	LockError           *core.Signal[string]
+	LockShowPW          *core.Signal[bool]
+	LockAutoFired       bool
+	AutoLoginError      *core.Signal[string]
+	AutoLoginSuppressed *core.Signal[bool]
+	autoLoginAttempted  bool
+	loginFromBWCred     bool
+	enrollingHello      bool
+	helloChange         uint64
+	pendingBiometric    *biometricPrompt
+	LockPasswordRef     core.Ref
+	localUnlock         *localUnlockUI
 
 	SidebarFilter *core.Signal[state.SearchFilter]
 	SearchQuery   *core.Signal[string]
@@ -823,6 +831,8 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 		LockBusy:                  core.NewSignal(app, false),
 		LockError:                 core.NewSignal(app, ""),
 		LockShowPW:                core.NewSignal(app, false),
+		AutoLoginError:            core.NewSignal(app, ""),
+		AutoLoginSuppressed:       core.NewSignal(app, false),
 		SidebarFilter:             core.NewSignalFunc(app, state.SearchFilter{Category: state.FilterAll}, filterEqual),
 		SearchQuery:               core.NewSignal(app, ""),
 		Folders:                   core.NewSignalFunc(app, []state.Folder(nil), nil),
@@ -1492,6 +1502,7 @@ func (m *AppModel) submitSSOLogin(attemptID uint64, req state.SSOLoginRequest) {
 	if !m.isSSOAttempt(attemptID) {
 		return
 	}
+	m.loginFromBWCred = false
 	m.ReleaseSecureInput()
 	m.LoginBusy.Set(true)
 	m.LoginError.Set("")
@@ -1657,6 +1668,8 @@ func (m *AppModel) submitAPIKeyLogin() {
 		MasterPassword: []byte(password),
 		SameAccount:    sameAccount,
 	}
+	saveBWCred := m.loginFromBWCred
+	m.loginFromBWCred = false
 	m.ReleaseSecureInput()
 	m.LoginBusy.Set(true)
 	m.LoginError.Set("")
@@ -1666,6 +1679,20 @@ func (m *AppModel) submitAPIKeyLogin() {
 	go func() {
 		defer crypto.ZeroBytes(req.MasterPassword)
 		err := m.Core.LoginWithAPIKey(ctx, req)
+		var saveErr error
+		if err == nil && saveBWCred && m.Hooks.AutoLogin != nil {
+			acct := m.Core.Account()
+			if acct.ID != "" {
+				saveErr = m.Hooks.AutoLogin.Save(loginprofile.AutoLoginRecord{
+					AccountID:    acct.ID,
+					ServerURL:    req.ServerURL,
+					Email:        req.Email,
+					ClientID:     req.ClientID,
+					ClientSecret: req.ClientSecret,
+					Password:     string(req.MasterPassword),
+				})
+			}
+		}
 		m.Scope.Post(func() {
 			if gen != m.LockGeneration() {
 				return
@@ -1674,6 +1701,9 @@ func (m *AppModel) submitAPIKeyLogin() {
 			if err != nil {
 				m.loginFailed(err, false, 0)
 				return
+			}
+			if saveErr != nil {
+				m.ShowToast(ui.ToastWarning, locales.AutoLoginRetry(m.Scope), locales.AutoLoginFailed(m.Scope, m.errorText(saveErr)))
 			}
 			m.finishLogin(req.ServerURL, req.Email)
 		})
@@ -1736,6 +1766,7 @@ func (m *AppModel) VerifyTwoFactor() {
 var twoFactorSupported = []api.TwoFactorProvider{api.TwoFactorYubiKey, api.TwoFactorAuthenticator, api.TwoFactorEmail}
 
 func (m *AppModel) submitLogin(req state.LoginRequest) {
+	m.loginFromBWCred = false
 	m.ReleaseSecureInput()
 	m.LoginBusy.Set(true)
 	m.LoginError.Set("")
@@ -1768,6 +1799,7 @@ func (m *AppModel) submitLogin(req state.LoginRequest) {
 }
 
 func (m *AppModel) loginFailed(err error, verifying bool, provider api.TwoFactorProvider) {
+	m.loginFromBWCred = false
 	var tfErr *api.TwoFactorRequiredError
 	var apiErr *api.APIError
 	switch {
@@ -2056,6 +2088,7 @@ func (m *AppModel) BackToUnlock() {
 		return
 	}
 	m.LoginBusy.Set(false)
+	m.loginFromBWCred = false
 	m.LoginPassword.Set("")
 	m.LoginError.Set("")
 	m.TwoFactor.Set(nil)
@@ -2097,6 +2130,7 @@ func (m *AppModel) finishLogin(serverURL, email string) {
 	m.SyncAccountMetaFromSnapshot()
 	m.LastSync.Set(time.Now())
 	m.SyncState.Set(SyncIdle)
+	m.resetAutoLoginState()
 	m.LockState.Set(state.StatusUnlocked)
 	m.Route.Set(RouteVault)
 	m.RefreshVaultData()
@@ -2107,6 +2141,7 @@ func (m *AppModel) finishLogin(serverURL, email string) {
 func (m *AppModel) finishUnlock() {
 	m.LockPassword.Set("")
 	m.LockAutoFired = false
+	m.resetAutoLoginState()
 	m.LockState.Set(state.StatusUnlocked)
 	m.RefreshVaultData()
 	if prompt := m.sshApproval.Get(); prompt != nil && prompt.request.Locked {
@@ -2455,8 +2490,13 @@ func (m *AppModel) forgetAccount() {
 	m.AddingAccount.Set(false)
 	m.NewDevice.Set(nil)
 	m.TwoFactor.Set(nil)
+	prevID := m.Prefs.Get().AccountID
+	if m.Hooks.AutoLogin != nil && prevID != "" {
+		_ = m.Hooks.AutoLogin.Delete(prevID)
+	}
+	m.resetAutoLoginState()
 	if f := m.Hooks.Favicons; f != nil {
-		_ = f.ClearAccount(m.Prefs.Get().AccountID)
+		_ = f.ClearAccount(prevID)
 	}
 	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
 		p.AccountID = ""
@@ -2517,6 +2557,9 @@ func (m *AppModel) clearUnlockedUI() {
 	// Locking stays quiet: Touch ID is offered again only once the window is
 	// reopened or the app starts.
 	m.LockAutoFired = true
+	m.AutoLoginSuppressed.Set(true)
+	m.autoLoginAttempted = true
+	m.AutoLoginError.Set("")
 	m.ClearSelection()
 	m.BulkDialog.Set(nil)
 	m.ActiveCipher.Set(nil)
@@ -2573,6 +2616,7 @@ func (m *AppModel) clearAuthInputs() {
 	m.LockPassword.Set("")
 	m.LoginPassword.Set("")
 	m.LoginClientSecret.Set("")
+	m.loginFromBWCred = false
 	m.clearProfileImportState()
 	m.RepromptPW.Set("")
 	m.TwoFactorCode.Set("")

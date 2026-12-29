@@ -14,12 +14,22 @@ import (
 
 func LockView(cx *core.Scope, m *AppModel) core.Node {
 	cx.Effect(func() {
+		if m.autoLoginReady() {
+			if m.MainWinVisible.Get() && !m.autoLoginAttempted && !m.AutoLoginSuppressed.Get() && m.AutoLoginError.Get() == "" && !m.LockBusy.Get() {
+				m.autoLoginAttempted = true
+				m.AutoLoginWithSavedKey(cx)
+			}
+			return
+		}
 		_ = m.sshApproval.Get()
 		if m.MainWinVisible.Get() && !m.LockAutoFired && m.biometricUnlockReady() && m.Prefs.Get().AutoPromptBiometric {
 			m.LockAutoFired = true
 			m.UnlockWithBiometric(cx)
 		}
 	})
+	if m.autoLoginReady() {
+		return autoLoginScreen(cx, m)
+	}
 	return authScreen("lock-screen", []core.Node{
 		core.View{
 			Class: "items-center gap-1 pb-1",

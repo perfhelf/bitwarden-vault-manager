@@ -965,6 +965,11 @@ urlCheckReasonHttp: "HTTP {code, number, integer}"
 urlCheckReasonUnreachable: "연결 불가"
 toolFolderDialogTitle: "선택한 항목을 폴더로 이동"
 toolFolderDialogDesc: "{count, number, integer}개 항목을 이동할 폴더를 선택하세요."
+autoLoginTitle: "자동 로그인 중…"
+autoLoginResume: "금고 열기"
+autoLoginRetry: "자동 로그인 다시 시도"
+autoLoginFailed: "저장된 키 파일로 자동 로그인하지 못했습니다: {error}"
+autoLoginFootnote: "저장된 로컬 키 파일을 사용 중입니다. 수동 로그인으로 전환하려면 로그아웃하세요."
 
 github.com/nsgo-dev/nsgo/desktop/locales:
   edit: 편집

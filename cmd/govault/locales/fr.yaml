@@ -965,6 +965,11 @@ urlCheckReasonHttp: "HTTP {code, number, integer}"
 urlCheckReasonUnreachable: "Inaccessible"
 toolFolderDialogTitle: "Déplacer la sélection vers un dossier"
 toolFolderDialogDesc: "Choisissez un dossier de destination pour {count, plural, one {# élément} other {# éléments}}."
+autoLoginTitle: "Connexion automatique…"
+autoLoginResume: "Ouvrir le coffre"
+autoLoginRetry: "Réessayer la connexion automatique"
+autoLoginFailed: "Échec de la connexion automatique avec le fichier clé enregistré : {error}"
+autoLoginFootnote: "Utilisation du fichier clé local enregistré. Déconnectez-vous pour revenir à la connexion manuelle."
 
 github.com/nsgo-dev/nsgo/desktop/locales:
   edit: Édition

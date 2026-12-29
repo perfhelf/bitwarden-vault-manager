@@ -965,6 +965,11 @@ urlCheckReasonHttp: "HTTP {code, number, integer}"
 urlCheckReasonUnreachable: "Inacessível"
 toolFolderDialogTitle: "Mover itens selecionados para pasta"
 toolFolderDialogDesc: "Escolha a pasta de destino para {count, plural, one {# item} other {# itens}}."
+autoLoginTitle: "Entrando automaticamente…"
+autoLoginResume: "Continuar para o cofre"
+autoLoginRetry: "Tentar login automático novamente"
+autoLoginFailed: "Falha no login automático com o arquivo de chave salvo: {error}"
+autoLoginFootnote: "Usando o arquivo de chave local salvo. Saia para voltar ao login manual."
 
 github.com/nsgo-dev/nsgo/desktop/locales:
   edit: Editar

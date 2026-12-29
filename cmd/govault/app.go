@@ -16,6 +16,7 @@ import (
 	"github.com/txchen/govault/cmd/govault/locales"
 	govaultui "github.com/txchen/govault/cmd/govault/ui"
 	"github.com/txchen/govault/internal/vaultcore/keyring"
+	"github.com/txchen/govault/internal/vaultcore/loginprofile"
 	"github.com/txchen/govault/internal/vaultcore/state"
 	"github.com/txchen/govault/internal/vaultcore/store"
 )
@@ -143,6 +144,7 @@ func NewDesktopShell(app *core.Scope, demoMode bool) *DesktopShell {
 
 	hooks := shell.platformHooks(secrets)
 	hooks.LocalUnlock = svc
+	hooks.AutoLogin = loginprofile.NewAutoLoginStore(dataDir)
 	hooks.BiometricHardwareBound = keychain.HardwareBound
 	if session != nil {
 		session.hello = platformHelloStore(svc.TrustedServerURL)

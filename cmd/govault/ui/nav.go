@@ -107,6 +107,10 @@ func (m *AppModel) clearHistory() {
 func (m *AppModel) SetMainWindowVisible(visible bool) {
 	if visible && !m.MainWinVisible.GetUntracked() && m.LockState.GetUntracked() == state.StatusLocked {
 		m.LockAutoFired = false
+		if m.autoLoginReadyUntracked() && m.AutoLoginError.GetUntracked() == "" {
+			m.autoLoginAttempted = false
+			m.AutoLoginSuppressed.Set(false)
+		}
 	}
 	m.MainWinVisible.Set(visible)
 }

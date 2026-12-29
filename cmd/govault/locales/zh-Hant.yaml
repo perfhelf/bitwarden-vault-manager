@@ -965,6 +965,11 @@ urlCheckReasonHttp: "HTTP {code, number, integer}"
 urlCheckReasonUnreachable: "無法存取"
 toolFolderDialogTitle: "批次移入資料夾"
 toolFolderDialogDesc: "為已選的 {count, number, integer} 個項目選擇目標資料夾。"
+autoLoginTitle: "正在自動登入…"
+autoLoginResume: "自動解鎖進入"
+autoLoginRetry: "重試自動登入"
+autoLoginFailed: "使用已儲存的金鑰檔案自動登入失敗：{error}"
+autoLoginFootnote: "已啟用本機金鑰檔案自動登入；登出後將恢復手動登入。"
 
 github.com/nsgo-dev/nsgo/desktop/locales:
   edit: 編輯

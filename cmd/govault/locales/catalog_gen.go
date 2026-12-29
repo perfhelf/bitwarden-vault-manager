@@ -1490,6 +1490,7 @@ var Parameters = map[string][]string{
 	"UrlCheckScanningProgress":      {"done", "total"},
 	"UrlCheckReasonHttp":            {"code"},
 	"ToolFolderDialogDesc":          {"count"},
+	"AutoLoginFailed":               {"error_"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -1637,6 +1638,7 @@ type Translation struct {
 	UrlCheckScanningProgress      func(done int, total int) string
 	UrlCheckReasonHttp            func(code int) string
 	ToolFolderDialogDesc          func(count int) string
+	AutoLoginFailed               func(error_ string) string
 }
 
 var supplied = map[string]Translation{}
@@ -2397,6 +2399,10 @@ const (
 	textUrlCheckReasonInvalid
 	textUrlCheckReasonUnreachable
 	textToolFolderDialogTitle
+	textAutoLoginTitle
+	textAutoLoginResume
+	textAutoLoginRetry
+	textAutoLoginFootnote
 	numTexts
 )
 
@@ -3157,6 +3163,10 @@ var keyOfText = [numTexts]string{
 	"urlCheckReasonInvalid",
 	"urlCheckReasonUnreachable",
 	"toolFolderDialogTitle",
+	"autoLoginTitle",
+	"autoLoginResume",
+	"autoLoginRetry",
+	"autoLoginFootnote",
 }
 
 // textsEn are the messages without arguments in en.
@@ -3914,7 +3924,11 @@ var textsEn = i18n.NewTexts(""+
 	"TLS certificate error"+
 	"Invalid URL"+
 	"Unreachable"+
-	"Move Selected Items to Folder",
+	"Move Selected Items to Folder"+
+	"Signing in automatically…"+
+	"Continue to Vault"+
+	"Retry Auto-Login"+
+	"Using your saved local key file. Log out to switch back to manual sign-in.",
 	[]uint16{
 		25,
 		15,
@@ -4670,6 +4684,10 @@ var textsEn = i18n.NewTexts(""+
 		11,
 		11,
 		29,
+		27,
+		17,
+		16,
+		74,
 	})
 
 // textsDe are the messages without arguments in de.
@@ -5427,7 +5445,11 @@ var textsDe = i18n.NewTexts(""+
 	"TLS-Zertifikatsfehler"+
 	"Ungültige URL"+
 	"Nicht erreichbar"+
-	"Ausgewählte Einträge in Ordner verschieben",
+	"Ausgewählte Einträge in Ordner verschieben"+
+	"Automatische Anmeldung…"+
+	"Weiter zum Tresor"+
+	"Automatische Anmeldung erneut versuchen"+
+	"Gespeicherte lokale Schlüsseldatei wird verwendet. Zum manuellen Anmelden abmelden.",
 	[]uint16{
 		42,
 		23,
@@ -6183,6 +6205,10 @@ var textsDe = i18n.NewTexts(""+
 		14,
 		16,
 		44,
+		25,
+		17,
+		39,
+		84,
 	})
 
 // textsEs are the messages without arguments in es.
@@ -6940,7 +6966,11 @@ var textsEs = i18n.NewTexts(""+
 	"Error de certificado TLS"+
 	"URL inválida"+
 	"Inaccesible"+
-	"Mover elementos seleccionados a carpeta",
+	"Mover elementos seleccionados a carpeta"+
+	"Iniciando sesión automáticamente…"+
+	"Continuar a la bóveda"+
+	"Reintentar inicio automático"+
+	"Usando tu archivo de clave local guardado. Cierra sesión para volver al inicio manual.",
 	[]uint16{
 		35,
 		12,
@@ -7696,6 +7726,10 @@ var textsEs = i18n.NewTexts(""+
 		13,
 		11,
 		39,
+		37,
+		22,
+		29,
+		87,
 	})
 
 // textsFr are the messages without arguments in fr.
@@ -8453,7 +8487,11 @@ var textsFr = i18n.NewTexts(""+
 	"Erreur de certificat TLS"+
 	"URL invalide"+
 	"Inaccessible"+
-	"Déplacer la sélection vers un dossier",
+	"Déplacer la sélection vers un dossier"+
+	"Connexion automatique…"+
+	"Ouvrir le coffre"+
+	"Réessayer la connexion automatique"+
+	"Utilisation du fichier clé local enregistré. Déconnectez-vous pour revenir à la connexion manuelle.",
 	[]uint16{
 		41,
 		24,
@@ -9209,6 +9247,10 @@ var textsFr = i18n.NewTexts(""+
 		12,
 		12,
 		39,
+		24,
+		16,
+		35,
+		103,
 	})
 
 // textsJa are the messages without arguments in ja.
@@ -9966,7 +10008,11 @@ var textsJa = i18n.NewTexts(""+
 	"TLS 証明書エラー"+
 	"無効な URL"+
 	"到達不可"+
-	"選択項目をフォルダーへ移動",
+	"選択項目をフォルダーへ移動"+
+	"自動ログインしています…"+
+	"保管庫を開く"+
+	"自動ログインを再試行"+
+	"保存済みのローカルキーファイルを使用中です。手動ログインに戻すにはログアウトしてください。",
 	[]uint16{
 		57,
 		30,
@@ -10722,6 +10768,10 @@ var textsJa = i18n.NewTexts(""+
 		13,
 		12,
 		39,
+		36,
+		18,
+		30,
+		135,
 	})
 
 // textsKo are the messages without arguments in ko.
@@ -11479,7 +11529,11 @@ var textsKo = i18n.NewTexts(""+
 	"TLS 인증서 오류"+
 	"잘못된 URL"+
 	"연결 불가"+
-	"선택한 항목을 폴더로 이동",
+	"선택한 항목을 폴더로 이동"+
+	"자동 로그인 중…"+
+	"금고 열기"+
+	"자동 로그인 다시 시도"+
+	"저장된 로컬 키 파일을 사용 중입니다. 수동 로그인으로 전환하려면 로그아웃하세요.",
 	[]uint16{
 		37,
 		16,
@@ -12235,6 +12289,10 @@ var textsKo = i18n.NewTexts(""+
 		13,
 		13,
 		36,
+		23,
+		13,
+		30,
+		113,
 	})
 
 // textsPtBR are the messages without arguments in pt-BR.
@@ -12992,7 +13050,11 @@ var textsPtBR = i18n.NewTexts(""+
 	"Erro de certificado TLS"+
 	"URL inválida"+
 	"Inacessível"+
-	"Mover itens selecionados para pasta",
+	"Mover itens selecionados para pasta"+
+	"Entrando automaticamente…"+
+	"Continuar para o cofre"+
+	"Tentar login automático novamente"+
+	"Usando o arquivo de chave local salvo. Saia para voltar ao login manual.",
 	[]uint16{
 		37,
 		13,
@@ -13748,6 +13810,10 @@ var textsPtBR = i18n.NewTexts(""+
 		13,
 		12,
 		35,
+		27,
+		22,
+		34,
+		72,
 	})
 
 // textsRu are the messages without arguments in ru.
@@ -14505,7 +14571,11 @@ var textsRu = i18n.NewTexts(""+
 	"Ошибка сертификата TLS"+
 	"Некорректный URL"+
 	"Недоступен"+
-	"Переместить выбранные в папку",
+	"Переместить выбранные в папку"+
+	"Выполняется автоматический вход…"+
+	"Открыть хранилище"+
+	"Повторить авто-вход"+
+	"Используется сохранённый локальный файл ключа. Выйдите, чтобы вернуться к ручному входу.",
 	[]uint16{
 		86,
 		35,
@@ -15261,6 +15331,10 @@ var textsRu = i18n.NewTexts(""+
 		28,
 		20,
 		55,
+		63,
+		33,
+		36,
+		163,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
@@ -16018,7 +16092,11 @@ var textsZhHans = i18n.NewTexts(""+
 	"TLS 证书错误"+
 	"无效网址"+
 	"无法访问"+
-	"批量移入文件夹",
+	"批量移入文件夹"+
+	"正在自动登录…"+
+	"自动解锁进入"+
+	"重试自动登录"+
+	"已启用本地密钥文件自动登录；退出登录后将恢复手动登录。",
 	[]uint16{
 		39,
 		15,
@@ -16774,6 +16852,10 @@ var textsZhHans = i18n.NewTexts(""+
 		12,
 		12,
 		21,
+		21,
+		18,
+		18,
+		81,
 	})
 
 // textsZhHant are the messages without arguments in zh-Hant.
@@ -17531,7 +17613,11 @@ var textsZhHant = i18n.NewTexts(""+
 	"TLS 憑證錯誤"+
 	"無效網址"+
 	"無法存取"+
-	"批次移入資料夾",
+	"批次移入資料夾"+
+	"正在自動登入…"+
+	"自動解鎖進入"+
+	"重試自動登入"+
+	"已啟用本機金鑰檔案自動登入；登出後將恢復手動登入。",
 	[]uint16{
 		39,
 		15,
@@ -18287,6 +18373,10 @@ var textsZhHant = i18n.NewTexts(""+
 		12,
 		12,
 		21,
+		21,
+		18,
+		18,
+		75,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -18775,6 +18865,9 @@ func Supply(lang string, t Translation) {
 	}
 	if t.ToolFolderDialogDesc != nil {
 		s.ToolFolderDialogDesc = t.ToolFolderDialogDesc
+	}
+	if t.AutoLoginFailed != nil {
+		s.AutoLoginFailed = t.AutoLoginFailed
 	}
 	supplied[lang] = s
 	Catalog.Add(lang)
@@ -35937,6 +36030,72 @@ func (msgs Messages) ToolFolderDialogDesc(count int) string {
 		}
 	}
 }
+
+// AutoLoginTitle says "Signing in automatically…"
+// in the language the app shows under cx.
+func AutoLoginTitle(cx *core.Scope) string { return For(cx).AutoLoginTitle() }
+
+// AutoLoginTitle is the package's AutoLoginTitle in the language of msgs.
+func (msgs Messages) AutoLoginTitle() string { return msgs.text(textAutoLoginTitle) }
+
+// AutoLoginResume says "Continue to Vault"
+// in the language the app shows under cx.
+func AutoLoginResume(cx *core.Scope) string { return For(cx).AutoLoginResume() }
+
+// AutoLoginResume is the package's AutoLoginResume in the language of msgs.
+func (msgs Messages) AutoLoginResume() string { return msgs.text(textAutoLoginResume) }
+
+// AutoLoginRetry says "Retry Auto-Login"
+// in the language the app shows under cx.
+func AutoLoginRetry(cx *core.Scope) string { return For(cx).AutoLoginRetry() }
+
+// AutoLoginRetry is the package's AutoLoginRetry in the language of msgs.
+func (msgs Messages) AutoLoginRetry() string { return msgs.text(textAutoLoginRetry) }
+
+// AutoLoginFailed says "Automatic sign-in with your saved key file failed: {error}"
+// in the language the app shows under cx.
+func AutoLoginFailed(cx *core.Scope, error_ string) string { return For(cx).AutoLoginFailed(error_) }
+
+// AutoLoginFailed is the package's AutoLoginFailed in the language of msgs.
+func (msgs Messages) AutoLoginFailed(error_ string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AutoLoginFailed(error_))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].AutoLoginFailed; f != nil {
+			return f(error_)
+		}
+		switch lang {
+		case "", "en":
+			return "Automatic sign-in with your saved key file failed: " + msgs.arg(error_)
+		case "de":
+			return "Automatische Anmeldung mit der gespeicherten Schlüsseldatei fehlgeschlagen: " + error_
+		case "es":
+			return "Falló el inicio de sesión automático con el archivo de clave guardado: " + error_
+		case "fr":
+			return "Échec de la connexion automatique avec le fichier clé enregistré : " + error_
+		case "ja":
+			return "保存されたキーファイルでの自動ログインに失敗しました: " + error_
+		case "ko":
+			return "저장된 키 파일로 자동 로그인하지 못했습니다: " + error_
+		case "pt-BR":
+			return "Falha no login automático com o arquivo de chave salvo: " + error_
+		case "ru":
+			return "Не удалось выполнить автоматический вход с сохранённым файлом ключа: " + error_
+		case "zh-Hans":
+			return "使用已保存的密钥文件自动登录失败：" + error_
+		case "zh-Hant":
+			return "使用已儲存的金鑰檔案自動登入失敗：" + error_
+		}
+	}
+}
+
+// AutoLoginFootnote says "Using your saved local key file. Log out to switch back to manual sign-in."
+// in the language the app shows under cx.
+func AutoLoginFootnote(cx *core.Scope) string { return For(cx).AutoLoginFootnote() }
+
+// AutoLoginFootnote is the package's AutoLoginFootnote in the language of msgs.
+func (msgs Messages) AutoLoginFootnote() string { return msgs.text(textAutoLoginFootnote) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

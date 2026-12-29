@@ -965,6 +965,11 @@ urlCheckReasonHttp: "HTTP {code, number, integer}"
 urlCheckReasonUnreachable: "Недоступен"
 toolFolderDialogTitle: "Переместить выбранные в папку"
 toolFolderDialogDesc: "Выберите папку назначения для записей ({count, number, integer})."
+autoLoginTitle: "Выполняется автоматический вход…"
+autoLoginResume: "Открыть хранилище"
+autoLoginRetry: "Повторить авто-вход"
+autoLoginFailed: "Не удалось выполнить автоматический вход с сохранённым файлом ключа: {error}"
+autoLoginFootnote: "Используется сохранённый локальный файл ключа. Выйдите, чтобы вернуться к ручному входу."
 
 github.com/nsgo-dev/nsgo/desktop/locales:
   edit: Правка

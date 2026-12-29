@@ -965,6 +965,11 @@ urlCheckReasonHttp: "HTTP {code, number, integer}"
 urlCheckReasonUnreachable: "Nicht erreichbar"
 toolFolderDialogTitle: "Ausgewählte Einträge in Ordner verschieben"
 toolFolderDialogDesc: "Wähle einen Zielordner für {count, plural, one {# Eintrag} other {# Einträge}}."
+autoLoginTitle: "Automatische Anmeldung…"
+autoLoginResume: "Weiter zum Tresor"
+autoLoginRetry: "Automatische Anmeldung erneut versuchen"
+autoLoginFailed: "Automatische Anmeldung mit der gespeicherten Schlüsseldatei fehlgeschlagen: {error}"
+autoLoginFootnote: "Gespeicherte lokale Schlüsseldatei wird verwendet. Zum manuellen Anmelden abmelden."
 
 github.com/nsgo-dev/nsgo/desktop/locales:
   edit: Bearbeiten

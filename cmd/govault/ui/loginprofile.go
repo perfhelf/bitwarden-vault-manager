@@ -235,9 +235,11 @@ func (m *AppModel) applyBWCred(cred *loginprofile.BWCred) {
 	m.LoginPassword.Set(cred.Password)
 
 	if cred.Password != "" {
+		m.loginFromBWCred = true
 		m.Login()
 		return
 	}
+	m.loginFromBWCred = false
 	m.LoginPasswordRef.Focus()
 	m.Scope.Post(func() {
 		if m.showingSignInScreen() && !m.ProfileImportOpen.Get() {

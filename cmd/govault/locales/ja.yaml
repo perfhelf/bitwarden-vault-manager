@@ -965,6 +965,11 @@ urlCheckReasonHttp: "HTTP {code, number, integer}"
 urlCheckReasonUnreachable: "到達不可"
 toolFolderDialogTitle: "選択項目をフォルダーへ移動"
 toolFolderDialogDesc: "{count, number, integer} 件の移動先フォルダーを選択してください。"
+autoLoginTitle: "自動ログインしています…"
+autoLoginResume: "保管庫を開く"
+autoLoginRetry: "自動ログインを再試行"
+autoLoginFailed: "保存されたキーファイルでの自動ログインに失敗しました: {error}"
+autoLoginFootnote: "保存済みのローカルキーファイルを使用中です。手動ログインに戻すにはログアウトしてください。"
 
 github.com/nsgo-dev/nsgo/desktop/locales:
   edit: 編集
