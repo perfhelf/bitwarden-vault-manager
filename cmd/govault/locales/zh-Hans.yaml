@@ -290,7 +290,6 @@ passwordReprompt: 主密码二次验证
 inTrash: 在回收站中
 archived: 已归档
 deletePermanently: 永久删除
-toggleFavorite: 切换收藏
 cloneItem: 克隆项目
 timeRemaining: 剩余时间
 secondsLeft: "{seconds, plural, other {# 秒}}"

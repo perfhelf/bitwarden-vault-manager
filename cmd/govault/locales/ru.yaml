@@ -290,7 +290,6 @@ passwordReprompt: Запрос пароля
 inTrash: В корзине
 archived: В архиве
 deletePermanently: Удалить окончательно
-toggleFavorite: Избранное
 cloneItem: Клонировать элемент
 timeRemaining: Осталось времени
 secondsLeft: "{seconds, plural, one {# с} few {# с} many {# с} other {# с}}"

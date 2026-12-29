@@ -105,7 +105,7 @@ func (m *AppModel) clearHistory() {
 // SetMainWindowVisible tracks whether the main window is on screen. Showing a
 // locked vault again lets Touch ID prompt automatically once more.
 func (m *AppModel) SetMainWindowVisible(visible bool) {
-	if visible && !m.MainWinVisible.GetUntracked() && m.LockState.GetUntracked() == state.StatusLocked && m.sshApproval.GetUntracked() == nil {
+	if visible && !m.MainWinVisible.GetUntracked() && m.LockState.GetUntracked() == state.StatusLocked {
 		m.LockAutoFired = false
 	}
 	m.MainWinVisible.Set(visible)

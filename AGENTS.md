@@ -20,7 +20,7 @@
 - **演进记录**：
   1. **旧版（Web 版，已退役）**：原为 Vite/JS 前端 + Cloudflare Pages Functions（`archive/web-v1` / `bb8ffa2`），已于 `2026-11-22` 下线。
   2. **v0.3.1 个人增强版（归档标签 `archive/personal-v0.3-pre-merge`）**：`2026-11-22` 基于上游 `277686dc` 迁入 8 大增强模块与 6 语言/RTL。
-  3. **现役版（v0.9.5 个人增强版 · GoVault Plus）**：`2026-12-07` 完成自适应升级合并至上游 `txchen/govault` `v0.9.5`（NSGo `v0.5.0`、Go `1.27.4`），完整吸收上游多账号切换、设备本地 PIN/密码解锁、`gv` CLI、全局快捷键、用户名/密码生成弹窗、Argon2id Bitwarden Cloud prelogin 修复、Vaultwarden 422 `encryptedFor` 修复、新设备验证与 macOS Dock 隐藏修复，同时完整保留并移植全部个人独占增强能力，并修复上游 `v0.9.5` 搜索索引机密字段的安全回退。
+  3. **现役版（GoVault Plus v1.0.0 · 个人增强版）**：`2026-12-29` 起启用独立 `1.0.0` 版本号，继续锚定 MIT 许可的上游 `txchen/govault` `v0.9.5`（NSGo `v0.5.0`、Go `1.27.4`，严格排除 `0723d8c` 起的 `LicenseRef-MITNC-1.0` 提交），干净合入 MIT 提交 `4009342`（SSH 锁屏签名自动生物识别解锁）与 `506a709`（详情操作按钮 Tooltip 与动态收藏文案），补齐 4 处 `@zombie-exempt` 豁免及官方 Bitwarden `/core` 协议雷达；此前于 `2026-12-07` 完成合并至 `v0.9.5` 并完整保留全部个人独占增强与安全回退修复。
 - **日常维护技能**：使用 `/bitwarden`（`/bitwarden status`、`/bitwarden 合并更新`、`/bitwarden snapshot`、`/bitwarden install`）按自适应退让/保留策略跟踪上游更新。
 
 ---
@@ -92,7 +92,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet ./...
 
 # 6. 构建 macOS ARM64 应用包并固定签名安装到 /Applications/GoVault Plus.app
 ./scripts/build-release.sh -target macos_arm64
-APP="dist/GoVault Plus-0.9.5-macos_arm64/GoVault Plus.app"
+APP="dist/GoVault Plus-1.0.0-macos_arm64/GoVault Plus.app"
 codesign --force --options runtime --sign "465729F023567E4D0089477C3D5B9EF0F039EBE9" "$APP/Contents/MacOS/gv"
 codesign --force --deep --options runtime --sign "465729F023567E4D0089477C3D5B9EF0F039EBE9" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"

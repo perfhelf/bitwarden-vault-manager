@@ -1,0 +1,59 @@
+{
+  "version": "1.0",
+  "project": "GoVault Plus",
+  "updated_at": "2026-12-29",
+  "modules": [
+    {
+      "id": "clipboard-other-cancel",
+      "blueprint_node": "platform-clipboard-non-darwin",
+      "path": "cmd/govault/clipboard_other.go",
+      "kind": "noop",
+      "temp_behavior": "ConcealedClipboard.Cancel() is an intentional no-op on non-macOS/iOS builds",
+      "owner_phase": "platform-abstraction",
+      "created_at": "2026-12-29",
+      "stale_after_days": 365,
+      "status": "exempt",
+      "proof_tier": "N/A",
+      "decision_note": "//go:build !darwin || ios counterpart to clipboard_darwin.go (NSPasteboard timer). Copy() always returns an error on non-macOS/iOS, while cmd/govault/adapters.go calls Cancel() unconditionally."
+    },
+    {
+      "id": "clipboard-other-clear-pending",
+      "blueprint_node": "platform-clipboard-non-darwin",
+      "path": "cmd/govault/clipboard_other.go",
+      "kind": "noop",
+      "temp_behavior": "ConcealedClipboard.ClearPending() is an intentional no-op on non-macOS/iOS builds",
+      "owner_phase": "platform-abstraction",
+      "created_at": "2026-12-29",
+      "stale_after_days": 365,
+      "status": "exempt",
+      "proof_tier": "N/A",
+      "decision_note": "//go:build !darwin || ios counterpart to clipboard_darwin.go (NSPasteboard pending clear). Copy() always returns an error on non-macOS/iOS, while cmd/govault/adapters.go calls ClearPending() unconditionally."
+    },
+    {
+      "id": "demo-revoke-auth-attempts",
+      "blueprint_node": "demo-vault-service",
+      "path": "cmd/govault/demo/demo.go",
+      "kind": "noop",
+      "temp_behavior": "demo.Service.RevokeAuthAttempts() is an intentional no-op implementing state.VaultService",
+      "owner_phase": "demo-mode",
+      "created_at": "2026-12-29",
+      "stale_after_days": 365,
+      "status": "exempt",
+      "proof_tier": "N/A",
+      "decision_note": "Implements state.VaultService (internal/vaultcore/state/types.go:431). Offline in-memory demo has zero network auth attempts (AuthAttempt() == 0), unlike internal/vaultcore/state/service.go:755."
+    },
+    {
+      "id": "secureinput-other-release",
+      "blueprint_node": "platform-secureinput-non-darwin",
+      "path": "cmd/govault/secureinput_other.go",
+      "kind": "noop",
+      "temp_behavior": "ReleaseSecureInput(force bool) is an intentional no-op on non-macOS/iOS builds",
+      "owner_phase": "platform-abstraction",
+      "created_at": "2026-12-29",
+      "stale_after_days": 365,
+      "status": "exempt",
+      "proof_tier": "N/A",
+      "decision_note": "//go:build !darwin || ios counterpart to secureinput_darwin.go:105 (macOS Carbon DisableSecureEventInput). Hooked and called unconditionally at cmd/govault/app.go:200,234,372."
+    }
+  ]
+}

@@ -43,6 +43,9 @@ func (m *AppModel) confirmSSHSign(ctx context.Context, request sshagent.SignRequ
 				return
 			}
 		}
+		if request.Locked {
+			m.LockAutoFired = false
+		}
 		m.sshApproval.Set(prompt)
 		if m.Hooks.ShowSSHApproval != nil {
 			m.Hooks.ShowSSHApproval()
@@ -54,6 +57,9 @@ func (m *AppModel) confirmSSHSign(ctx context.Context, request sshagent.SignRequ
 	case <-ctx.Done():
 		m.Scope.Post(func() {
 			if m.sshApproval.Get() == prompt {
+				if prompt.request.Locked {
+					m.LockAutoFired = true
+				}
 				m.sshApproval.Set(nil)
 			}
 		})
@@ -67,6 +73,9 @@ func (m *AppModel) finishSSHApproval(approved bool) {
 
 func (m *AppModel) respondSSHApproval(prompt *sshApproval, approved bool) {
 	if prompt != nil && prompt == m.sshApproval.Get() {
+		if !approved && prompt.request.Locked {
+			m.LockAutoFired = true
+		}
 		m.sshApproval.Set(nil)
 		prompt.result <- approved
 	}

@@ -2,11 +2,14 @@ package ui
 
 import (
 	"context"
+	"encoding/base64"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/txchen/govault/internal/vaultcore/api"
@@ -253,14 +256,6 @@ func TestSSHApprovalFollowsVault(t *testing.T) {
 	pending := start(true)
 	app.WaitFor("id:ssh-unlock-notice", 2*time.Second)
 	app.Find("text:Unlock to approve this SSH signing request")
-	app.Post(func() {
-		model.SetMainWindowVisible(false)
-		model.SetMainWindowVisible(true)
-		if !model.LockAutoFired {
-			t.Error("showing SSH prompt rearmed biometric unlock")
-		}
-	})
-	app.Settle()
 	app.Press("id:ssh-unlock-deny")
 	check(pending, false)
 
@@ -270,4 +265,154 @@ func TestSSHApprovalFollowsVault(t *testing.T) {
 	app.Press("id:lock-submit")
 	check(pending, true)
 	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
+}
+
+func TestSSHUnlockAutoPromptsBiometric(t *testing.T) {
+	svc := newMockVaultService(state.StatusLocked)
+	secrets := newTestSecretStore()
+	_ = secrets.Set("userkey:acct-1", base64.StdEncoding.EncodeToString(make([]byte, 64)))
+
+	var model *AppModel
+	var root *core.Scope
+	var mainWin *desktop.Window
+	openMain := func() {
+		if mainWin != nil && !mainWin.Closed() {
+			mainWin.Focus()
+			return
+		}
+		mainWin = desktop.OpenWindow(root, desktop.WindowOptions{Key: "main", Width: 1100, Height: 760}, func(cx *core.Scope) core.Node {
+			win := desktop.CurrentWindow(cx)
+			cx.Effect(func() {
+				model.SetMainWindowVisible(win.Visible() && !desktop.Minimized(cx))
+			})
+			cx.Cleanup(func() { model.SetMainWindowVisible(false) })
+			return MainWindowView(cx, model)
+		})
+		desktop.SetMainWindow(root, mainWin)
+	}
+
+	app := nsgotest.StartApp(t, func(cx *core.Scope) {
+		root = cx
+		model = NewAppModel(cx, svc, PlatformHooks{
+			Secrets:         secrets,
+			SSHAgent:        &fakeAgentHost{},
+			ShowSSHApproval: openMain,
+		})
+		model.UpdatePrefs(func(p UserPrefs) UserPrefs { p.AccountID = "acct-1"; return p })
+		model.UpdatePrefs(func(p UserPrefs) UserPrefs {
+			p.BiometricEnabled = true
+			p.AutoPromptBiometric = true
+			p.SSHAgentEnabled = true
+			p.SSHAgentFollowVault = true
+			return p
+		})
+	}, nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop}))
+	app.BiometricAvailability = core.BiometricFingerprint
+	app.Post(model.RefreshBiometricAvailability)
+	app.WaitUntil(2*time.Second, model.CanUseBiometric)
+
+	startLocked := func() <-chan bool {
+		result := make(chan bool, 1)
+		go func() {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			result <- model.confirmSSHSign(ctx, sshagent.SignRequest{
+				Fingerprint: "SHA256:test-fingerprint", Locked: true,
+			})
+		}()
+		return result
+	}
+	awaitResult := func(result <-chan bool, want bool) {
+		t.Helper()
+		var got bool
+		app.WaitUntil(2*time.Second, func() bool {
+			select {
+			case got = <-result:
+				return true
+			default:
+				return false
+			}
+		})
+		if got != want {
+			t.Fatalf("signature approval = %v, want %v", got, want)
+		}
+	}
+
+	// Closed window opened by SSH request: cancel prompts once, does not loop, and keeps password fallback available.
+	app.Post(func() { app.BiometricAnswer = core.BiometricCancelled })
+	pending := startLocked()
+	app.WaitUntil(2*time.Second, func() bool { return len(app.AuthenticationReasons) == 1 && !model.LockBusy.Get() })
+	app.WaitFor("id:ssh-unlock-notice", 2*time.Second)
+	app.Settle()
+	if got := len(app.AuthenticationReasons); got != 1 {
+		t.Fatalf("biometric prompts after closed-window cancel = %d, want 1", got)
+	}
+	if model.LockState.Get() != state.StatusLocked || model.sshApproval.Get() == nil {
+		t.Fatalf("after cancel: state=%v prompt=%v", model.LockState.Get(), model.sshApproval.Get())
+	}
+	app.Type("id:lock-password", "master-password")
+	app.Press("id:lock-submit")
+	awaitResult(pending, true)
+	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
+
+	// Already-visible locked window raised by SSH request: cancel allows explicit deny without re-prompting.
+	app.Post(func() {
+		app.BiometricAnswer = core.BiometricCancelled
+		model.Lock()
+	})
+	app.WaitFor("id:lock-screen", 2*time.Second)
+	pending = startLocked()
+	app.WaitUntil(2*time.Second, func() bool { return len(app.AuthenticationReasons) == 2 && !model.LockBusy.Get() })
+	app.WaitFor("id:ssh-unlock-notice", 2*time.Second)
+	app.Press("id:ssh-unlock-deny")
+	awaitResult(pending, false)
+	app.Settle()
+	if got := len(app.AuthenticationReasons); got != 2 {
+		t.Fatalf("biometric prompts after deny = %d, want 2", got)
+	}
+
+	// Already-visible locked window raised by SSH request: auto-prompts and unlocks.
+	app.Post(func() { app.BiometricAnswer = core.BiometricSuccess })
+	awaitResult(startLocked(), true)
+	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
+	if got := len(app.AuthenticationReasons); got != 3 {
+		t.Fatalf("biometric prompts after visible-window unlock = %d, want 3", got)
+	}
+
+	// With AutoPromptBiometric disabled, SSH request shows notice without prompting.
+	app.Post(func() {
+		model.UpdatePrefs(func(p UserPrefs) UserPrefs { p.AutoPromptBiometric = false; return p })
+		model.Lock()
+	})
+	app.WaitFor("id:lock-screen", 2*time.Second)
+	pending = startLocked()
+	app.WaitFor("id:ssh-unlock-notice", 2*time.Second)
+	app.Settle()
+	if got := len(app.AuthenticationReasons); got != 3 {
+		t.Fatalf("biometric prompts with AutoPromptBiometric off = %d, want 3", got)
+	}
+	app.Press("id:ssh-unlock-deny")
+	awaitResult(pending, false)
+
+	// Persistent Windows Hello path on hidden window reopen.
+	var helloCalls atomic.Int32
+	app.Post(func() {
+		mainWin.Hide()
+		model.Hooks.UnlockHello = func(id, reason string) ([]byte, error) {
+			helloCalls.Add(1)
+			return make([]byte, 64), nil
+		}
+		model.BiometricKind.Set(core.BiometricWindowsHello)
+		model.UpdatePrefs(func(p UserPrefs) UserPrefs {
+			p.PersistentHello = true
+			p.AutoPromptBiometric = true
+			return p
+		})
+	})
+	app.WaitUntil(2*time.Second, func() bool { return !model.MainWinVisible.Get() })
+	awaitResult(startLocked(), true)
+	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
+	if got := helloCalls.Load(); got != 1 {
+		t.Fatalf("Windows Hello prompts = %d, want 1", got)
+	}
 }

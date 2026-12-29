@@ -318,6 +318,7 @@ func (s *Service) TrustedServerURL(string) string { return "" }
 
 func (s *Service) AuthAttempt() uint64 { return 0 }
 
+// @zombie-exempt(offline in-memory demo stub implementing state.VaultService; zero network auth attempts exist)
 func (s *Service) RevokeAuthAttempts() {}
 
 func (s *Service) LocalOnly() bool { return false }

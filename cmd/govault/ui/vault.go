@@ -1934,8 +1934,12 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 			},
 		}
 	} else {
+		favLabel := locales.AddToFavorites(cx)
+		if c.Favorite {
+			favLabel = locales.RemoveFromFavorites(cx)
+		}
 		actions = []core.Node{
-			ui.Button{
+			ui.IconButton{
 				TestID: "detail-favorite",
 				Icon: func() *core.SVG {
 					if c.Favorite {
@@ -1943,9 +1947,8 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 					}
 					return lucide.Star()
 				},
-				Label:    locales.ToggleFavorite(cx),
-				Variant:  ui.ButtonGhost,
-				Side:     28,
+				Label:    favLabel,
+				Size:     28,
 				IconSize: 16,
 				Tint: func() core.Color {
 					if c.Favorite {
@@ -1957,12 +1960,11 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 				OnPress:  m.ToggleFavorite,
 			},
 			archiveButton(cx, m, c),
-			ui.Button{
+			ui.IconButton{
 				TestID:   "detail-clone",
 				Icon:     lucide.CopyPlus,
 				Label:    locales.CloneItem(cx),
-				Variant:  ui.ButtonGhost,
-				Side:     28,
+				Size:     28,
 				IconSize: 15,
 				Tint:     func() core.Color { return themeColor(cx, "gv-fg2") },
 				Disabled: func() bool { return !m.CanClone(c) },
@@ -2006,24 +2008,22 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 // clients offer it for any item not in Trash.
 func archiveButton(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 	if c.ArchivedDate != nil {
-		return ui.Button{
+		return ui.IconButton{
 			TestID:   "detail-unarchive",
 			Icon:     lucide.ArchiveRestore,
 			Label:    locales.UnarchiveAction(cx),
-			Variant:  ui.ButtonGhost,
-			Side:     28,
+			Size:     28,
 			IconSize: 15,
 			Tint:     func() core.Color { return themeColor(cx, "gv-fg2") },
 			Disabled: func() bool { return !m.CanUnarchiveItem(c) },
 			OnPress:  func() { m.ArchiveActive(cx, false) },
 		}
 	}
-	return ui.Button{
+	return ui.IconButton{
 		TestID:   "detail-archive",
 		Icon:     lucide.Archive,
 		Label:    locales.ArchiveAction(cx),
-		Variant:  ui.ButtonGhost,
-		Side:     28,
+		Size:     28,
 		IconSize: 15,
 		Tint:     func() core.Color { return themeColor(cx, "gv-fg2") },
 		Disabled: func() bool { return !m.CanArchiveItem(c) },

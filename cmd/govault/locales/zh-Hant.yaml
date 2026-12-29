@@ -290,7 +290,6 @@ passwordReprompt: 重新詢問主密碼
 inTrash: 在垃圾桶中
 archived: 已封存
 deletePermanently: 永久刪除
-toggleFavorite: 切換我的最愛
 cloneItem: 複製項目副本
 timeRemaining: 剩餘時間
 secondsLeft: "{seconds, plural, other {# 秒}}"

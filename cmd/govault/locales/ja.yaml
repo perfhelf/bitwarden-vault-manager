@@ -290,7 +290,6 @@ passwordReprompt: マスターパスワードの再要求
 inTrash: ごみ箱内
 archived: アーカイブ済み
 deletePermanently: 完全に削除
-toggleFavorite: お気に入りを切り替え
 cloneItem: アイテムを複製
 timeRemaining: 残り時間
 secondsLeft: "{seconds, plural, other {# 秒}}"

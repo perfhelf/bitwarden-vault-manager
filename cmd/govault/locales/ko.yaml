@@ -290,7 +290,6 @@ passwordReprompt: 마스터 비밀번호 재확인
 inTrash: 휴지통에 있음
 archived: 보관됨
 deletePermanently: 영구 삭제
-toggleFavorite: 즐겨찾기 전환
 cloneItem: 항목 복제
 timeRemaining: 남은 시간
 secondsLeft: "{seconds, plural, other {#초}}"

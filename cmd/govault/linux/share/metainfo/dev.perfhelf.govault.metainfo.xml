@@ -63,6 +63,13 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
+    <release version="1.0.0" date="2026-12-29">
+      <description><ul>
+        <li>Adopt independent GoVault Plus 1.0.0 versioning anchored on the MIT txchen/govault v0.9.5 base.</li>
+        <li>Cherry-pick MIT-clean upstream fixes: auto-prompt biometric unlock on locked SSH signing requests (4009342) and tooltips with stateful labels on item action buttons (506a709).</li>
+        <li>Annotate four intentional platform/demo no-op stubs with @zombie-exempt and register official Bitwarden ecosystem protocol radar entries under /core.</li>
+      </ul></description>
+    </release>
     <release version="0.9.5" date="2026-12-05">
       <description>
         <p>Upgrade to NSGo v0.5.0 and preserve desktop layout when resizing the vault and password generator.</p>

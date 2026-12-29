@@ -290,7 +290,6 @@ passwordReprompt: Ressaisie requise
 inTrash: Dans la corbeille
 archived: Archivé
 deletePermanently: Supprimer définitivement
-toggleFavorite: Basculer en favori
 cloneItem: Cloner l’élément
 timeRemaining: Temps restant
 secondsLeft: "{seconds, plural, one {# s} other {# s}}"

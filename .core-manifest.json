@@ -1,0 +1,320 @@
+{
+  "version": "1.0",
+  "project": "GoVault Plus",
+  "updated_at": "2026-12-29",
+  "license_boundary_policy": "POLICY: Protocol specification & compatibility radar ONLY. Non-MIT repositories (GPL-3.0 / AGPL-3.0 / Bitwarden License v1.0 / Bitwarden SDK License v2.0 / LicenseRef-MITNC-1.0) — ZERO source code, assets, or translations may be copied or ported into GoVault Plus (MIT). Any needed protocol compatibility must be implemented clean-room from public wire behavior and official specs.",
+  "components": [
+    {
+      "id": "govault",
+      "name": "GoVault Plus (MIT fork of txchen/govault)",
+      "track": "forked",
+      "ecosystem": "git-fork",
+      "local_version": "1.0.0",
+      "upstream_repo": "txchen/govault",
+      "license": "MIT",
+      "reviewed_ref": "v0.10.1",
+      "local_guards": [
+        {
+          "id": "M0-identity",
+          "name": "独立应用身份锁定（GoVault Plus / dev.perfhelf.govault）",
+          "policy": "always_keep",
+          "status": "active",
+          "files": [
+            "cmd/govault/nsgo.yaml"
+          ],
+          "must_contain": [
+            "id: dev.perfhelf.govault",
+            "name: GoVault Plus"
+          ],
+          "must_not_contain": []
+        },
+        {
+          "id": "M0-no-updater",
+          "name": "彻底剥离官方自动更新器与 txchen/govault 发布源引用",
+          "policy": "must_stay_removed",
+          "status": "active",
+          "files": [
+            "cmd/govault/nsgo.yaml",
+            "cmd/govault/app.go",
+            "cmd/govault/ui/settings.go"
+          ],
+          "must_contain": [],
+          "must_not_contain": [
+            "github\\.com/nsgo-dev/nsgo/updater",
+            "txchen/govault(?!/cmd/|/internal/)",
+            "dev\\.txchen\\.govault",
+            "updates:"
+          ]
+        },
+        {
+          "id": "M1-search-guard",
+          "name": "非机密扩展搜索安全守卫（银行卡仅索引品牌/持卡人/后四位）",
+          "policy": "always_keep",
+          "status": "active",
+          "files": [
+            "internal/vaultcore/state/search.go"
+          ],
+          "must_contain": [
+            "cardLastFour\\(k\\.Number\\)"
+          ],
+          "must_not_contain": []
+        },
+        {
+          "id": "M9-bwcred-login",
+          "name": ".bwcred 凭据文件识别、解密与拖拽自动登录",
+          "policy": "always_keep",
+          "status": "active",
+          "files": [
+            "internal/vaultcore/loginprofile/bwcred.go",
+            "cmd/govault/ui/loginprofile.go",
+            "cmd/govault/ui/login.go"
+          ],
+          "must_contain": [
+            "func DetectFileKind\\(",
+            "func DecryptBWCred\\(",
+            "FileKindBWCred",
+            "func \\(m \\*AppModel\\) applyBWCred\\(",
+            "DropLoginProfile"
+          ],
+          "must_not_contain": []
+        },
+        {
+          "id": "M10-split-login-ui",
+          "name": "macOS 满屏双栏登录 UI、拖拽区、双语词条与布局回归测试",
+          "policy": "always_keep",
+          "status": "active",
+          "files": [
+            "cmd/govault/ui/login.go",
+            "cmd/govault/ui/bwcred_login_test.go",
+            "cmd/govault/locales/zh-Hans.yaml",
+            "cmd/govault/locales/en.yaml"
+          ],
+          "must_contain": [
+            "func desktopLoginScreen\\(",
+            "login-left-pane",
+            "login-right-pane",
+            "login-drop-zone",
+            "TestDesktopLoginLayoutFitsWithoutClipping",
+            "支持 \\.bwcred 一键登录与 \\.gvprofile 加密配置",
+            "Supports \\.bwcred one-step login & encrypted \\.gvprofile"
+          ],
+          "must_not_contain": []
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-29",
+          "ref": "v0.9.6..v0.9.7 (4009342, 506a709)",
+          "verdict": "atomic_merged",
+          "summary": "MIT-clean cherry-picks merged into GoVault Plus v1.0.0: 4009342 (auto-prompt biometric unlock on locked SSH signing requests) and 506a709 (tooltips and stateful labels on item action buttons). Regenerated locales catalog_gen.go cleanly to preserve custom keys. Final gate verification performed by verifier.",
+          "gates": {
+            "fix": true,
+            "optimise": true,
+            "zombie": true
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "ref": "v0.9.8..v0.10.1 (0723d8c..1cef561)",
+          "verdict": "immune_skip",
+          "summary": "Upstream switched license from MIT to LicenseRef-MITNC-1.0 at commit 0723d8c (v0.9.8) and requires go1.27.5 / nsgo v0.7.0 (which adds a built-in signed updater). Stay on MIT v0.9.5 base plus MIT-clean v0.9.6..v0.9.7 cherry-picks and maintain independent GoVault Plus 1.0.0 versioning; zero code copied from 0723d8c onward.",
+          "gates": {
+            "fix": true,
+            "optimise": true,
+            "zombie": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "nsgo",
+      "name": "NSGo",
+      "track": "package",
+      "ecosystem": "go",
+      "local_version": "v0.5.0",
+      "upstream_repo": "nsgo-dev/nsgo",
+      "license": "Apache-2.0",
+      "reviewed_ref": "v0.8.0",
+      "local_guards": [],
+      "decisions": [
+        {
+          "date": "2026-12-29",
+          "ref": "v0.8.0",
+          "verdict": "deferred",
+          "summary": "Zero unpatched vulndb/GHSA hits on v0.5.0. Note: v0.7.0+ introduced a built-in signed updater replacing Sparkle/WinSparkle; updater package must stay excluded per M0-no-updater when upgrading NSGo.",
+          "gates": {
+            "fix": true,
+            "optimise": true,
+            "zombie": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "websocket",
+      "name": "coder/websocket",
+      "track": "package",
+      "ecosystem": "go",
+      "local_version": "v1.8.15",
+      "upstream_repo": "coder/websocket",
+      "license": "ISC",
+      "reviewed_ref": "v1.8.17",
+      "local_guards": [],
+      "decisions": [
+        {
+          "date": "2026-12-29",
+          "ref": "v1.8.17",
+          "verdict": "deferred",
+          "summary": "GHSA-33vc-2298-wqj8 (High, <1.8.16): excessive memory allocation parsing WS handshake headers. Exposure in GoVault Plus is LOW because usage is outbound client-only websocket.Dial (internal/vaultcore/realtime/client.go:130) with no server listener. Plan bump to v1.8.17 in next dependency pass.",
+          "gates": {
+            "fix": true,
+            "optimise": true,
+            "zombie": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "purego",
+      "name": "ebitengine/purego",
+      "track": "package",
+      "ecosystem": "go",
+      "local_version": "v0.11.3",
+      "upstream_repo": "ebitengine/purego",
+      "license": "Apache-2.0",
+      "reviewed_ref": "v0.11.3",
+      "local_guards": [],
+      "decisions": []
+    },
+    {
+      "id": "dbus",
+      "name": "godbus/dbus",
+      "track": "package",
+      "ecosystem": "go",
+      "local_version": "v5.2.4",
+      "upstream_repo": "godbus/dbus",
+      "license": "BSD-2-Clause",
+      "reviewed_ref": "v5.2.4",
+      "local_guards": [],
+      "decisions": []
+    },
+    {
+      "id": "x-net",
+      "name": "golang.org/x/net",
+      "track": "package",
+      "ecosystem": "go",
+      "local_version": "v0.63.0",
+      "upstream_repo": "golang/net",
+      "license": "BSD-3-Clause",
+      "reviewed_ref": "v0.65.0",
+      "local_guards": [],
+      "decisions": [
+        {
+          "date": "2026-12-29",
+          "ref": "v0.65.0",
+          "verdict": "deferred",
+          "summary": "GO-2026-7051 / CVE-2026-97044 (IDNA CPU DoS, x/net/idna <0.64.0) and GO-2026-7052 / CVE-2026-97047 (ReverseProxy trailers, x/net/http2 <0.64.0) fixed in v0.64.0 (latest v0.65.0). Defer and pair with go1.27.5 stdlib toolchain upgrade (which also fixes GO-2026-7049, GO-2026-7038, GO-2026-7037, GO-2026-7039).",
+          "gates": {
+            "fix": true,
+            "optimise": true,
+            "zombie": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "x-crypto",
+      "name": "golang.org/x/crypto",
+      "track": "package",
+      "ecosystem": "go",
+      "local_version": "v0.59.0",
+      "upstream_repo": "golang/crypto",
+      "license": "BSD-3-Clause",
+      "reviewed_ref": "v0.62.0",
+      "local_guards": [],
+      "decisions": []
+    }
+  ],
+  "protocol_references": [
+    {
+      "id": "bitwarden-clients",
+      "name": "Bitwarden Clients (desktop/web/cli)",
+      "upstream_repo": "bitwarden/clients",
+      "reviewed_ref": "desktop-v2026.11.2",
+      "released_at": "2026-12-17",
+      "license": "GPL-3.0-only / Bitwarden License v1.0",
+      "role": "protocol_radar_only",
+      "license_boundary_policy": "POLICY: Protocol specification & compatibility radar ONLY. Non-MIT repositories (GPL-3.0 / AGPL-3.0 / Bitwarden License v1.0 / Bitwarden SDK License v2.0 / LicenseRef-MITNC-1.0) — ZERO source code, assets, or translations may be copied or ported into GoVault Plus (MIT). Any needed protocol compatibility must be implemented clean-room from public wire behavior and official specs.",
+      "notes": "Tracked for client wire compatibility (web-v2026.11.5, cli-v2026.11.2): XAES user keys (#23645), V2 cipher data-blob export (#23648/#23750), unbounded KDF param fix (PM-42722), httpAuthenticationEnabled login field (#24508/#24847), Bank Account/Passport/Driver's License types."
+    },
+    {
+      "id": "bitwarden-server",
+      "name": "Bitwarden Server",
+      "upstream_repo": "bitwarden/server",
+      "reviewed_ref": "v2026.11.4",
+      "released_at": "2026-12-15",
+      "license": "AGPL-3.0-only / Bitwarden License v1.0",
+      "role": "protocol_radar_only",
+      "license_boundary_policy": "POLICY: Protocol specification & compatibility radar ONLY. Non-MIT repositories (GPL-3.0 / AGPL-3.0 / Bitwarden License v1.0 / Bitwarden SDK License v2.0 / LicenseRef-MITNC-1.0) — ZERO source code, assets, or translations may be copied or ported into GoVault Plus (MIT). Any needed protocol compatibility must be implemented clean-room from public wire behavior and official specs.",
+      "notes": "Tracked for API contract & min client version gates: PM-42030 (#8361) raised min client version for V2 encryption to 2026.10.2 (desktop) / 2026.10.1 (others); PM-40237 (#8252) cipher Name only required when Data is absent; removed obsolete /two-factor/*device-verification-settings (#8893); My Items sharing block (#8588)."
+    },
+    {
+      "id": "bitwarden-sdk-internal",
+      "name": "Bitwarden SDK Internal (Rust)",
+      "upstream_repo": "bitwarden/sdk-internal",
+      "reviewed_ref": "rust-v4.0.0",
+      "released_at": "2026-09-28",
+      "license": "GPL-3.0-only OR Bitwarden SDK License v2.0",
+      "role": "protocol_radar_only",
+      "license_boundary_policy": "POLICY: Protocol specification & compatibility radar ONLY. Non-MIT repositories (GPL-3.0 / AGPL-3.0 / Bitwarden License v1.0 / Bitwarden SDK License v2.0 / LicenseRef-MITNC-1.0) — ZERO source code, assets, or translations may be copied or ported into GoVault Plus (MIT). Any needed protocol compatibility must be implemented clean-room from public wire behavior and official specs.",
+      "notes": "Watch-only for V2 crypto / data-blob wire specification changes referenced by clients and server. Never vendor or copy into GoVault Plus."
+    },
+    {
+      "id": "vaultwarden",
+      "name": "Vaultwarden",
+      "upstream_repo": "dani-garcia/vaultwarden",
+      "reviewed_ref": "1.38.0",
+      "released_at": "2026-12-20",
+      "license": "AGPL-3.0",
+      "role": "protocol_radar_only",
+      "license_boundary_policy": "POLICY: Protocol specification & compatibility radar ONLY. Non-MIT repositories (GPL-3.0 / AGPL-3.0 / Bitwarden License v1.0 / Bitwarden SDK License v2.0 / LicenseRef-MITNC-1.0) — ZERO source code, assets, or translations may be copied or ported into GoVault Plus (MIT). Any needed protocol compatibility must be implemented clean-room from public wire behavior and official specs.",
+      "notes": "1.38.0 enables V2 encryption by default for new accounts (XAES-256-GCM / COSE / ML-DSA-44 signing keys), blob-encrypted ciphers (#7764), passkey PRF login, My Items, bundled web-vault v2026.11.5."
+    }
+  ],
+  "compatibility_gaps": [
+    {
+      "id": "bw-v2-encryption-vs-client-version",
+      "severity": "P1",
+      "status": "open_quarantined",
+      "area": "internal/vaultcore/api/client.go & internal/vaultcore/crypto/encstring.go",
+      "summary": "Client sends Bitwarden-Client-Version: 2026.11.0 (which clears server V2 gate >=2026.10.2), while local crypto only implements V1 EncTypes 0,2,3,4,5,6 (AES-256-CBC+HMAC / RSA-2048-OAEP) without V2 encryption (XAES-256-GCM / COSE / ML-DSA-44 signing keys). Existing V1 vaults remain unaffected; blob-encrypted ciphers are safely quarantined as ErrUnsupportedCipherFormat in internal/vaultcore/state/codec.go.",
+      "clean_room_required": true
+    }
+  ],
+  "clean_room_watchlist": [
+    {
+      "id": "cipher-types-6-7-8-editor",
+      "area": "Bank Account (6), Driver's License (7), Passport (8) full editor",
+      "upstream_signal": "bitwarden/clients desktop-v2026.6.0 & v2026.9.0; txchen/govault v0.9.11 (b54d2ba, MITNC-1.0 — do NOT copy)",
+      "current_state": "Read-only typeData decryption only in GoVault Plus"
+    },
+    {
+      "id": "org-collections-sharing",
+      "area": "Organization collections & item sharing",
+      "upstream_signal": "bitwarden/server v2026.11.2 (#8588 My Items sharing block); txchen/govault v0.10.0 (075b9e4, MITNC-1.0 — do NOT copy)",
+      "current_state": "Watch against server permission rules before clean-room design"
+    },
+    {
+      "id": "per-uri-match-detection",
+      "area": "Per-login URI match detection selector",
+      "upstream_signal": "txchen/govault v0.9.9 (c15b8b2, MITNC-1.0 — do NOT copy)",
+      "current_state": "Tracked for optional clean-room parity"
+    },
+    {
+      "id": "csv-import-validation-hardening",
+      "area": "CSV import validation hardening",
+      "upstream_signal": "txchen/govault v0.9.9 (06a4ab3 / e5e42a4, MITNC-1.0 — do NOT copy)",
+      "current_state": "Tracked for optional clean-room parity"
+    }
+  ]
+}

@@ -473,7 +473,6 @@ archived:
   message: Archived
   description: A badge on an item in the Archive (adjective).
 deletePermanently: Delete Permanently
-toggleFavorite: Toggle favorite
 cloneItem:
   message: Clone item
   description: What screen readers say of the button that opens a copy of the item as a new item.

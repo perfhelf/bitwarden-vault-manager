@@ -290,7 +290,6 @@ passwordReprompt: Pedir senha
 inTrash: Na lixeira
 archived: Arquivado
 deletePermanently: Excluir permanentemente
-toggleFavorite: Alternar favorito
 cloneItem: Clonar item
 timeRemaining: Tempo restante
 secondsLeft: "{seconds, plural, one {# s} other {# s}}"

@@ -1,6 +1,6 @@
 name: GoVault Plus
 id: dev.perfhelf.govault
-version: 0.9.5
+version: 1.0.0
 
 icon:
   png: assets/Icon.png
